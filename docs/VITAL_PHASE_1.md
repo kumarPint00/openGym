@@ -24,7 +24,7 @@ Today, React/Vite/Zustand and the existing offline local state remain the source
 - `frontend`: production Vite build passed; TypeScript typecheck passed. Build emits chunk-size and dynamic-import warnings.
 - New `VitalOverview.test.jsx`: 4/4 passed (progress, absent target, over-target progress, existing navigation/tour controls).
 - Supabase migration applied; owner read/write and forbidden cross-user read/write/insert and invalid input checks passed; anonymous permissions denied; rollback confirmed zero rows. Security advisor returned no findings at this checkpoint.
-- Initial upstream MCP suite: 217/218 passed, one state-file timeout. Full frontend/API suites and focused regression suite started, but do not claim a complete green baseline until final reports are available. The first broad run overlapped edits and used Node 24 rather than CI Node 26; a clean CI run remains necessary.
+- Initial upstream MCP suite: 217/218 passed, one state-file timeout. Focused frontend regression: 12 files, 292/292 tests passed, including Home, progression, sync merging and VITAL overview. Full frontend/API suites started but have not produced a confirmed green result. No push-triggered workflow run was returned immediately after the commit. The first broad run overlapped edits and used Node 24 rather than CI Node 26; a clean CI run remains necessary.
 - No signed APK, hosted deployment, visual device test, or end-to-end Supabase application auth yet. Do not release or collect real wellness data until regression and security gates pass.
 
 Cost constraint: use free service tiers only; do not upgrade or enable paid usage without approval. No secrets, tokens or personal health data in this public fork.
