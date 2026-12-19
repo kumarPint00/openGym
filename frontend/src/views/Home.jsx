@@ -166,6 +166,7 @@ export default function Home() {
       planLabel={t('Plan')} onPlan={() => nav('/plan')}
       settingsLabel={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}
       onSettings={() => nav('/settings')} trouble={trouble} decoration={<SeasonDeco spot="header-bats" />} />
+    <button type="button" className="vital-home-wellness" onClick={() => nav('/wellness')}>Wellness · Daily check-in &amp; food log</button>
     <TrainerNotice />
 
     <div className="card">

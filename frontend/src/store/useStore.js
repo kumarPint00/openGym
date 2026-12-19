@@ -2313,6 +2313,12 @@ export const useStore = create((set, get) => {
         finishBoot({ needsMobileOnboarding: !remote && !hasData(get().S) })
         return
       }
+      // VITAL hosted web has no Node backend. Start with real, empty local training data.
+      if (import.meta.env.VITE_VITAL_HOSTED === '1') {
+        get().setGuest(true)
+        finishBoot()
+        return
+      }
       // Demo build (GitHub Pages): no backend at all — seed once, stay in guest mode.
       if (DEMO) {
         if (!localStorage.getItem(DEMO_SEEDED)) {

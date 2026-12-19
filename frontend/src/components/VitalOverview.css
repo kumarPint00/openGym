@@ -30,3 +30,5 @@
 .vital-overview button:focus-visible { outline: 3px solid #e9faf2; outline-offset: 3px; }
 .vital-plan-action:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) { .vital-plan-action:active { transform: none; } }
+
+.vital-home-wellness{display:block;width:100%;margin-block:0 14px;font:inherit;font-weight:650;min-height:44px;padding:10px 14px;background:#a6f1cb;color:#102b30;border:0;border-radius:12px;cursor:pointer}.vital-home-wellness:focus-visible{outline:3px solid #68c7a0;outline-offset:2px}

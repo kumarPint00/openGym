@@ -89,6 +89,8 @@ import { lazyView as lazyViewOf } from './components/LazyView.jsx'
 const views = []
 const lazyView = load => lazyViewOf(load, views)
 const Admin = lazyView(() => import('./views/Admin.jsx'))
+// No idle prefetch: Supabase is optional and not needed for workout startup.
+const VitalWellness = lazyViewOf(() => import('./views/VitalWellness.jsx'), [])
 const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
 const Connect = lazyView(() => import('./views/Connect.jsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
@@ -402,6 +404,7 @@ function Shell() {
   const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
+      <Route path="/wellness" element={<VitalWellness />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}

@@ -1,0 +1,66 @@
+name: VITAL Android test APK
+on:
+  push:
+    branches: [personal-edition]
+    paths: ['frontend/**', '.github/workflows/vital-android.yml', 'catalogue/**', 'scripts/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vital-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-read-only: true
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: frontend
+      - name: Local wellness tests
+        working-directory: frontend
+        run: npx vitest run src/lib/vital-wellness.test.js src/components/VitalOverview.test.jsx
+      - name: Prepare isolated VITAL Android test identity
+        working-directory: frontend
+        run: |
+          sed -i 's/openGym Test/VITAL Test/g' android/app/src/debug/res/values/strings.xml
+          node -e 'const fs=require("fs"); const file="capacitor.config.json"; const c=JSON.parse(fs.readFileSync(file)); c.appId="com.kumarpint00.vital"; c.appName="VITAL"; fs.writeFileSync(file,JSON.stringify(c,null,2))'
+      - name: Build phone bundle and verify media
+        working-directory: frontend
+        # Public client configuration only. Supabase RLS protects rows; no privileged key is used.
+        env:
+          VITE_SUPABASE_URL: 'https://cdarzccmpvqptpblalkr.supabase.co'
+          VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_4_f9uDy6Bw8gZFEeAuyLRg_jc1ex0TI'
+          VITE_UPDATE_REPO: 'kumarPint00/openGym'
+        run: npm run build:mobile
+      - name: Compile independently installable APK (no upstream in-app updater)
+        working-directory: frontend/android
+        run: ./gradlew --no-daemon -PvitalBuild :app:testPlayDebugUnitTest :app:assemblePlayDebug
+      - name: Verify APK and record checksum
+        working-directory: frontend/android
+        run: |
+          mkdir -p ../../vital-apk
+          cp app/build/outputs/apk/play/debug/*.apk ../../vital-apk/VITAL-test.apk
+          tools_dir=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)
+          "$tools_dir/apksigner" verify --verbose ../../vital-apk/VITAL-test.apk
+          "$tools_dir/aapt" dump badging ../../vital-apk/VITAL-test.apk | grep -F "package: name='com.kumarpint00.vital.test'"
+          (cd ../../vital-apk && sha256sum VITAL-test.apk > VITAL-test.apk.sha256)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: VITAL-test-APK
+          path: vital-apk/
+          retention-days: 7

@@ -1,7 +1,7 @@
 {
-  "name": "openGym",
-  "short_name": "openGym",
-  "description": "Personal gym & body weight tracker",
+  "name": "VITAL",
+  "short_name": "VITAL",
+  "description": "Personal fitness and wellness tracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

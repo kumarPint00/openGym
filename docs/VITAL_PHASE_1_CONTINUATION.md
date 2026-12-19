@@ -1,0 +1,19 @@
+# VITAL — Phase 1 continuation (development preview)
+
+This checkpoint adds a wellness and food journal to the existing openGym app. Feature parity is an ongoing regression requirement; this is not a production release.
+
+- `/wellness` is accessible from Home; per-day sleep, mood, energy, water, supplement notes, and user-entered foods/macros; local dates, saved totals, delete and restore. No fabricated nutrient data or medical scores. Local journal is namespaced to the existing training profile (or local guest), separate from the existing backup/sync model. Clearing site/app storage can erase it; full wellness export and native file persistence are still needed.
+- Supabase account sign-in/signup and explicit per-day backup, restore and deletion against `vital_daily_checkins`. Only sleep, energy, mood and note leave the device on an explicit action. Food, water and supplements stay local. Cloud credentials are not persisted. Training account remains independent. RLS owner checks from Phase 1 remain unchanged; real sign-in email delivery and authenticated end-to-end testing pending. The configured public publishable key is not a privileged credential.
+- Vercel hosted mode (`VITE_VITAL_HOSTED=1`) boots a real local guest profile without demo history or the Node server. Original self-hosted and native paths are unchanged. Vercel must build the media beside the web output using `npm run build && node ../scripts/catalogue/stage-media.mjs dist` from frontend. Node-backend features (trainer accounts, community and workout sync) remain in the repo, not available on the static Vercel-only host. Supabase workout migration is not complete.
+- Android free public-repo CI workflow: Play debug variant (no upstream updater), distinct package `com.kumarpint00.vital.test`, VITAL Test label. It builds the existing mobile package and verifies signing and package ID. This is a debug APK and not a production release; CI's ephemeral debug key cannot be used for reliable upgrades. Preserve official app IDs in normal builds. Watch pairing/Health Connect need physical testing under VITAL's new identity. No store fee or paid runner.
+
+## GymMane reference / feature parity
+
+The original openGym code already provides muscle-map filtering, thousands of exercises and animations, progression, supersets, timers, equipment/gym profiles, strength trends, history/calendar, measurements, activity heatmaps, progress photos, Health Connect, widgets/wearable support, journal, backups/import and MCP. Retain these; no Flutter or GymMane code/art copied. New manual food, water, wellness and supplement logging takes inspiration from capabilities, not assets. Remaining useful candidates: validated Indian food catalogue, food/dish/meal plan and preparation, supplement scheduling/inventory, additional import adapters and NFC start, watch/widget validation, and private local-first sync. Implement and test them incrementally. No requirement to rebuild features already present.
+
+## Verification
+
+- Hosted Vite build and TypeScript check passed before the final lazy-view change; rerun required for the exact new commit.
+- Full original frontend and API suites were launched; initial run showed timeouts and other failures; final green result not established. Focused first pass across new journal, dashboard, Home and App: 87/93 passed; App scroll/swipe tests hit timing issues under concurrent suite load. Lazy-load wellness so it is not part of the initial app or idle prefetch; rerun affected tests.
+- MCP: initial 217/218; isolated state suite (including timed-out test) passed 12/12 with 30s timeout. Full MCP green result still requires a single complete pass.
+- CI Actions enabled in this fork. Production release depends on regression and device gates. Free service tiers only; no paid upgrades, external LLM API, release signing key, or sensitive health data committed.
