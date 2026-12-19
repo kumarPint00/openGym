@@ -17,3 +17,10 @@ The original openGym code already provides muscle-map filtering, thousands of ex
 - Full original frontend and API suites were launched; initial run showed timeouts and other failures; final green result not established. Focused first pass across new journal, dashboard, Home and App: 87/93 passed; App scroll/swipe tests hit timing issues under concurrent suite load. Lazy-load wellness so it is not part of the initial app or idle prefetch; rerun affected tests.
 - MCP: initial 217/218; isolated state suite (including timed-out test) passed 12/12 with 30s timeout. Full MCP green result still requires a single complete pass.
 - CI Actions enabled in this fork. Production release depends on regression and device gates. Free service tiers only; no paid upgrades, external LLM API, release signing key, or sensitive health data committed.
+
+## Deployed milestone (50d6637)
+
+- Vercel reported READY and HTTP 200 at `https://vital-plum.vercel.app/`; staged 6,554 stills and 6,554 animations. Browser QA entered a synthetic day and food, saved, reloaded, verified data, deleted the entry; no cloud data was submitted.
+- Android CI run 50480714950 passed mobile bundle/media checks, 9 tests, Gradle compile/JVM tests, APK v2 signature and package identity. Artifact `VITAL-test-APK` ID 17306802203 (225,367,189 B ZIP), expires 26 Dec 2026. Test build, not a release key or installed device test.
+- GitHub CI run 50480714875: API, MCP, Docker images and original Android jobs passed; frontend 11,911/11,915. Two calendar failures were due to a fixture spanning Nov/Dec; source link expectation deliberately changes to the AGPL fork; VITAL used an em dash rather than the repo's en dash placeholder. Corrective commit keeps the assertions, fixes these cases and directs hosted sign-in to the wellness account. Rerun CI on the corrective commit.
+- Re-ran Supabase RLS SQL successfully, rollback left 0 rows and advisor reported no findings. Supabase organization plan verified free; no paid upgrade. Supabase email confirmation redirect and real email sign-in still not verified (dashboard connection timeout). Do not claim automatic workout sync or complete GymMane parity.

@@ -1438,6 +1438,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           {!offline && <Row icon="cloud" iconTint="var(--indigo)" title={t('Connect to my server')} subtitle={t('Sync this device to your own self-hosted openGym instead.')} accessory="chevron"
             onClick={connectServer} />}
           <KeptChangesRows />
+        </> : import.meta.env.VITE_VITAL_HOSTED === '1' ? <>
+          <Row icon="lock" iconTint="var(--acc)" title="Local training profile" subtitle="Workouts stay on this browser. Export a backup in Data & backup." />
+          <Row icon="cloud" iconTint="var(--indigo)" title="Wellness cloud account" subtitle="Optional backup of daily check-ins only." accessory="chevron" onClick={() => nav('/wellness')} />
         </> : DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />
           <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
@@ -1526,6 +1529,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
       sub: sync && sync.status && sync.status !== 'ok' ? t('Sync needs a look') : MOBILE ? t('Synced with your server') : t('Account, devices and sync'),
     }
     : MOBILE ? { title: t('This phone'), sub: t('All data stays on this phone') }
+    : import.meta.env.VITE_VITAL_HOSTED === '1' ? { title: 'Local profile', sub: 'Training stays on this browser; optional wellness cloud backup.' }
     : { title: t('Guest'), sub: t('Your data lives on this device. Sign in to sync.') }
   // The face: one's own picture (components/Avatar.jsx), else the name's first letter, else the icon.
   const faceName = user && !DEMO ? (String(user.name || '').trim() || '?') : null

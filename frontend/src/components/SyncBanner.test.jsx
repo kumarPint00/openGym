@@ -250,6 +250,19 @@ describe('no server at all', () => {
     expect(mocks.passkeyLogin).not.toHaveBeenCalled()
   })
 
+  it('the VITAL hosted guest uses the wellness cloud page, not an absent Node backend', () => {
+    vi.stubEnv('VITE_VITAL_HOSTED', '1')
+    try {
+      mocks.user = null
+      mocks.guest = true
+      mocks.sync = sync('local')
+      render()
+      act(() => button().click())
+      expect(mocks.navs).toEqual(['/wellness'])
+      expect(mocks.passkeyLogin).not.toHaveBeenCalled()
+    } finally { vi.unstubAllEnvs() }
+  })
+
   it('a browser without passkeys still hears it, with nothing to press', () => {
     mocks.user = null
     mocks.guest = true
