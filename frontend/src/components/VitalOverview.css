@@ -1,0 +1,32 @@
+/* VITAL's first original surface. Scoped to avoid changing upstream workout controls or themes. */
+.vital-overview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-block: 0 18px;
+  padding: 20px;
+  border-radius: 24px;
+  background: #102b30;
+  background-image: radial-gradient(ellipse at 98% 4%, #24594f 0%, transparent 58%);
+  color: #f3fbf8;
+  border: 1px solid #35635f;
+}
+.vital-overview-top, .vital-overview-week { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.vital-wordmark { font-weight: 800; font-size: 1.1rem; letter-spacing: .16em; display: inline-flex; align-items: center; gap: 8px; }
+.vital-wordmark span { display: inline-block; width: 14px; height: 14px; background: #a6f1cb; border-radius: 3px 8px 3px 8px; transform: rotate(-18deg); }
+.vital-overview .vital-settings { color: #e9faf2; background: #ffffff12; border-radius: 14px; min-width: 44px; min-height: 44px; position: relative; }
+.vital-overview-heading { margin-block: 15px 20px; }
+.vital-overview-heading p, .vital-week-label { margin: 0 0 7px; color: #bddbd1; font-size: var(--fs-footnote, .8125rem); line-height: 1.4; }
+.vital-overview-heading h1 { margin: 0; font-size: clamp(1.75rem, 6vw, 2.25rem); letter-spacing: -.04em; line-height: 1.12; overflow-wrap: anywhere; }
+.vital-overview-week { border-block-start: 1px solid #ffffff26; padding-block-start: 16px; flex-wrap: wrap; }
+.vital-overview-week > div { flex: 1 1 130px; min-width: 0; }
+.vital-week-number { line-height: 1.1; font-size: 2rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vital-week-number span { color: #bddbd1; font-size: 1rem; font-weight: 500; }
+.vital-week-progress { display: block; width: 100%; height: 7px; margin-block-start: 10px; border: 0; border-radius: 99px; overflow: hidden; background: #ffffff26; accent-color: #a6f1cb; }
+.vital-week-progress::-webkit-progress-bar { background: #ffffff26; border-radius: 99px; }
+.vital-week-progress::-webkit-progress-value { background: #a6f1cb; border-radius: 99px; }
+.vital-week-progress::-moz-progress-bar { background: #a6f1cb; border-radius: 99px; }
+.vital-plan-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 14px; background: #a6f1cb; color: #102b30; font: inherit; font-weight: 650; cursor: pointer; }
+.vital-overview button:focus-visible { outline: 3px solid #e9faf2; outline-offset: 3px; }
+.vital-plan-action:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .vital-plan-action:active { transform: none; } }
