@@ -3,7 +3,7 @@
 ## Which backup to use
 
 - **Settings → Data & backup → Export with photos & videos (.zip)**: training profile and referenced media from this browser/device. Restore the original ZIP using **Import backup**; do not extract and repackage it. It is not encrypted. The import now reports when referenced media is missing or failed validation or storage, instead of reporting an unqualified success. Preserve your original files until you have reopened and checked the restored profile.
-- **Export training + wellness**: separate local JSON with the training profile and wellness journal, but not the original media bytes. There is still no unified archive that bundles wellness plus those media bytes.
+- **Export training + wellness**: separate local JSON with the training profile and wellness journal, but not the original media bytes. For a single file containing all three, choose **Export training + wellness + media (ZIP)** when this local profile has media. Restore with **Restore training + wellness**; the original combined JSON is still accepted.
 
 ## Verification and limits
 

@@ -83,8 +83,8 @@ export function sanitizeCustomMedia(state) {
  * local store, or — signed in — is fetched into it first (`fetchOne`, lib/media-sync.js
  * fetchToStore). `missing` counts those that could not be had; the export goes ahead without them.
  */
-export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, now } = {}) {
-  const entries = [{ name: BACKUP_JSON, blob: new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }) }]
+export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, now, trainingName = BACKUP_JSON, extraEntries = [], readme = README } = {}) {
+  const entries = [{ name: trainingName, blob: new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }) }, ...extraEntries]
   let missing = 0
   for (const f of referencedFiles(S)) {
     let rec = await media.get(f.hash)
@@ -94,9 +94,9 @@ export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, 
     if (!rec || !MEDIA_MIMES[rec.mime]) { missing++; continue }
     entries.push({ name: `media/${f.hash}.${MEDIA_MIMES[rec.mime].ext}`, blob: rec.blob })
   }
-  entries.push({ name: 'README.txt', blob: new Blob([README], { type: 'text/plain' }) })
+  entries.push({ name: 'README.txt', blob: new Blob([readme], { type: 'text/plain' }) })
   const blob = await zipStore(entries, now ? { now } : undefined)
-  return { blob, included: entries.length - 2, missing }
+  return { blob, included: entries.length - extraEntries.length - 2, missing }
 }
 
 const isBackup = d => !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.workouts) && Array.isArray(d.routines)
@@ -119,14 +119,14 @@ export function backupImportError(e) {
  * to, not yet checked or stored — storeBackupMedia does that, once the import is confirmed.
  * Throws on anything that is not an openGym backup.
  */
-export async function readBackupFile(file) {
+export async function readBackupFile(file, { archiveEntries, trainingName = BACKUP_JSON, parse = JSON.parse } = {}) {
   let state, files = []
-  const zip = await looksLikeZip(file)
+  const zip = archiveEntries ? true : await looksLikeZip(file)
   if (zip) {
-    const entries = await readZip(file)
-    const json = entries.find(e => e.name === BACKUP_JSON)
+    const entries = archiveEntries ?? await readZip(file)
+    const json = entries.find(e => e.name === trainingName)
     if (!json) throw notBackup()
-    state = JSON.parse(await json.blob.text())
+    state = parse(await json.blob.text())
     if (!isBackup(state)) throw notBackup()
     const wanted = new Set(referencedFiles(state).map(f => f.hash))
     const seen = new Set()
@@ -137,7 +137,7 @@ export async function readBackupFile(file) {
       files.push({ hash: m[1], entry: e })
     }
   } else {
-    state = JSON.parse(await file.text())
+    state = parse(await file.text())
     if (!isBackup(state)) throw notBackup()
   }
   // Rows no screen can read (a null among the workouts) stay out: lib/backup-sane.js.

@@ -1,9 +1,13 @@
 // A portable local snapshot. The wellness journal is never added to the training
 // store (which can sync to a server). It uses the existing training snapshot and
 // does not export the separate Supabase authentication session.
+import { looksLikeZip, readZip } from './zip.js'
+import { referencedFiles } from './media-refs.js'
 import { readJournal, validateDay, wellnessKey } from './vital-wellness.js'
 
 const FORMAT = 'vital-local-backup'
+const ZIP_TRAINING = 'vital-training.json'
+const ZIP_WELLNESS = 'vital-wellness.json'
 const MAX_TEXT_BYTES = 32 * 1024 * 1024
 const isRecord = value => value != null && typeof value === 'object' && !Array.isArray(value)
 
@@ -26,12 +30,44 @@ export function createVitalBackup(training, owner, storage = localStorage) {
   return text
 }
 
-export async function readVitalBackup(file) {
-  if (!file || file.size > MAX_TEXT_BYTES) throw new Error('Choose a VITAL backup under 32 MB.')
-  const data = JSON.parse(await file.text(), (key, value) => {
+export async function createVitalArchive(training, owner, storage = localStorage, { media } = {}) {
+  const text = JSON.stringify({ format: FORMAT, version: 1, wellness: checkedJournal(readJournal(owner, storage)) })
+  if (new Blob([JSON.stringify(training, null, 2)]).size + new Blob([text]).size > MAX_TEXT_BYTES) throw new Error('Backup data exceeds 32 MB. Use the separate training backup for very large histories.')
+  const { exportBackupZip } = await import('./backup-media.js')
+  return exportBackupZip(training, {
+    media,
+    trainingName: ZIP_TRAINING,
+    extraEntries: [{ name: ZIP_WELLNESS, blob: new Blob([text], { type: 'application/json' }) }],
+    readme: 'VITAL combined training + wellness + media backup. Not encrypted. Restore the original ZIP using VITAL → Settings → Data & backup → Restore training + wellness. Do not unpack and repack it. Account sessions are not included.',
+  })
+}
+
+function safeJson(text) {
+  return JSON.parse(text, (key, value) => {
     if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new Error('Unsupported field in backup.')
     return value
   })
+}
+
+export async function readVitalBackup(file) {
+  if (!file) throw new Error('Choose a VITAL combined backup.')
+  if (await looksLikeZip(file)) {
+    const entries = await readZip(file)
+    const journal = entries.filter(entry => entry.name === ZIP_WELLNESS)
+    const trainingEntries = entries.filter(entry => entry.name === ZIP_TRAINING)
+    if (journal.length !== 1 || trainingEntries.length !== 1) throw new Error('Choose an original VITAL combined ZIP, not a workout-only backup.')
+    if (journal[0].size + trainingEntries[0].size > MAX_TEXT_BYTES) throw new Error('Backup data exceeds 32 MB.')
+    const manifest = safeJson(await journal[0].blob.text())
+    if (manifest?.format !== FORMAT || manifest.version !== 1) throw new Error('Choose a version 1 VITAL combined ZIP.')
+    const wellness = checkedJournal(manifest.wellness)
+    const { readBackupFile } = await import('./backup-media.js')
+    const { state: training, files } = await readBackupFile(file, { archiveEntries: entries, trainingName: ZIP_TRAINING, parse: safeJson })
+    const found = new Set(files.map(file => file.hash))
+    const absent = referencedFiles(training).filter(file => !found.has(file.hash)).length
+    return { training, wellness, mediaFiles: files, mediaAbsent: absent }
+  }
+  if (file.size > MAX_TEXT_BYTES) throw new Error('Choose a VITAL backup under 32 MB.')
+  const data = safeJson(await file.text())
   if (data?.format !== FORMAT || data.version !== 1 || !isRecord(data.training)) {
     throw new Error('Choose a version 1 VITAL combined backup, not a workout-only backup.')
   }

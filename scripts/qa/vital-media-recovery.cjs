@@ -28,11 +28,20 @@ async function importZip(page, buffer) {
   await page.locator('input[type=file][accept^=".json,.zip"]').setInputFiles({ name: 'media-qa.zip', mimeType: 'application/zip', buffer })
   await page.getByRole('button', { name: 'Import', exact: true }).click()
 }
-async function archive(page) {
+async function archive(page, label = 'Export with photos & videos (.zip)') {
   await route(page, 'settings/data')
   const download = page.waitForEvent('download')
-  await page.getByText('Export with photos & videos (.zip)', { exact: true }).click()
+  await page.getByText(label, { exact: true }).click()
   return readFileSync(await (await download).path())
+}
+async function combinedRestore(page, name, buffer, preview) {
+  await route(page, 'settings/data')
+  await page.getByLabel('Choose combined VITAL backup').setInputFiles({ name, mimeType: name.endsWith('.zip') ? 'application/zip' : 'application/json', buffer })
+  await page.getByRole('heading', { name: 'Restore VITAL backup?', exact: true }).waitFor()
+  if (preview) await page.getByText(preview).waitFor()
+  await removeTour(page)
+  await page.getByRole('button', { name: 'Restore and merge', exact: true }).click()
+  await page.getByText(/VITAL backup restored/).waitFor()
 }
 function mediaFiles(zip) {
   // This app exports stored (not compressed) ZIP local entries.
@@ -54,6 +63,13 @@ function mediaFiles(zip) {
     const original = await source.newPage()
     original.setDefaultTimeout(10000)
     await route(original, 'home')
+    const day = new Intl.DateTimeFormat('sv-SE').format(new Date())
+    const fixture = {
+      format: 'vital-local-backup', version: 1,
+      training: { unit: 'kg', routines: [], workouts: [{ id: 'qa-combined-1', d: day, name: 'Combined QA Session', entries: [{ id: '0025', sets: [{ w: 20, r: 8, done: true }] }] }] },
+      wellness: { [day]: { day, note: 'Combined ZIP journal QA', water: 650, foods: [{ name: 'Combined QA food', kcal: 100 }] } },
+    }
+    await combinedRestore(original, 'qa-old-backup.json', Buffer.from(JSON.stringify(fixture)))
     const image = await original.evaluate(() => {
       const c = document.createElement('canvas')
       c.width = 48; c.height = 48
@@ -78,6 +94,25 @@ function mediaFiles(zip) {
     await fresh.getByText('QA import video', { exact: true }).waitFor()
     assert.deepEqual(mediaFiles(await archive(fresh)), expected)
     console.log('PASS media recovery: custom exercise photo and video restored into a clean browser profile; reopened, and re-exported the exact same bytes.')
+
+    const combinedLabel = 'Export training + wellness + media (ZIP)'
+    const complete = await archive(original, combinedLabel)
+    assert.deepEqual(mediaFiles(complete), expected)
+    const combinedProfile = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' })
+    let combined = await combinedProfile.newPage()
+    await combinedRestore(combined, 'qa-combined.zip', complete, /This archive contains [0-9]+ media file/)
+    await combined.close()
+    combined = await combinedProfile.newPage()
+    await route(combined, 'wellness')
+    await combined.getByText('Combined QA food', { exact: true }).waitFor()
+    assert.equal(await combined.getByLabel('Water (ml)').inputValue(), '650')
+    const saved = () => combined.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).workouts.filter(w => w.id === 'qa-combined-1').length)
+    assert.equal(await saved(), 1)
+    assert.deepEqual(mediaFiles(await archive(combined, combinedLabel)), expected)
+    await combinedRestore(combined, 'qa-combined.zip', complete)
+    assert.equal(await saved(), 1)
+    await combinedProfile.close()
+    console.log('PASS combined ZIP: workouts, wellness, photo and video restored together; verified after reopen and no duplicate workout after reimport.')
 
     // Flip a byte inside one media entry, retaining ZIP structure. Its content digest must fail.
     const broken = Buffer.from(shipped)

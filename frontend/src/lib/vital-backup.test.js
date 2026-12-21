@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createVitalBackup, readVitalBackup, restoreVitalBackup } from './vital-backup.js'
+import { createVitalArchive, createVitalBackup, readVitalBackup, restoreVitalBackup } from './vital-backup.js'
 import { blankDay, readJournal, saveDay, wellnessKey } from './vital-wellness.js'
 
 const storage = () => {
@@ -45,5 +45,49 @@ describe('VITAL combined local backup', () => {
     to.setItem = () => { throw Error('quota') }
     expect(() => restoreVitalBackup({ training, wellness: { [day]: blankDay(day) } }, 'local', apply, to)).toThrow('quota')
     expect(apply).not.toHaveBeenCalled()
+  })
+})
+
+describe('VITAL local combined archive', () => {
+  it('round-trips photo, training and wellness and excludes other profiles', async () => {
+    const { png } = await import('./media-samples.test-util.js')
+    const { sha256Hex } = await import('./sha256.js')
+    const { createMediaStore, memoryBackend } = await import('./media-store.js')
+    const { readBackupFile, storeBackupMedia } = await import('./backup-media.js')
+    const from = storage(), to = storage(), destination = createMediaStore(memoryBackend())
+    const media = createMediaStore(memoryBackend())
+    const bytes = png(), hash = await sha256Hex(bytes)
+    await media.put(hash, new Blob([bytes]), { mime: 'image/png' })
+    const source = { ...training, customEx: [{ id: 'c1', n: 'Photo test', media: { kind: 'image', hash, mime: 'image/png', width: 2, height: 2, size: bytes.length, at: 1 } }] }
+    saveDay('alice', { ...blankDay(day), foods: [food], water: 700 }, from)
+    saveDay('bob', { ...blankDay(day), note: 'not for Alice' }, from)
+    const out = await createVitalArchive(source, 'alice', from, { media })
+    expect(out).toMatchObject({ included: 1, missing: 0 })
+    // A combined archive must not silently drop wellness through the legacy training-only import.
+    await expect(readBackupFile(out.blob)).rejects.toMatchObject({ code: 'not-backup' })
+    const backup = await readVitalBackup(out.blob)
+    expect(backup.training.routines).toEqual(training.routines)
+    expect(backup.wellness[day]).toMatchObject({ foods: [food], water: 700, note: '' })
+    expect(backup).toMatchObject({ mediaAbsent: 0 })
+    expect(await destination.get(hash)).toBeNull()
+    expect(await storeBackupMedia(backup.mediaFiles, { media: destination })).toEqual({ stored: 1, skipped: 0 })
+    expect(new Uint8Array(await (await destination.get(hash)).blob.arrayBuffer())).toEqual(bytes)
+    expect(restoreVitalBackup(backup, 'local', vi.fn(), to)).toEqual({ added: 1, kept: 0 })
+    expect(restoreVitalBackup(backup, 'local', vi.fn(), to)).toEqual({ added: 0, kept: 1 })
+    const missing = await createVitalArchive(source, 'alice', from, { media: createMediaStore(memoryBackend()) })
+    expect(missing).toMatchObject({ included: 0, missing: 1 })
+    expect(await readVitalBackup(missing.blob)).toMatchObject({ mediaFiles: [], mediaAbsent: 1 })
+  })
+
+  it('rejects duplicate metadata, unsafe training JSON, and legacy training-only archives', async () => {
+    const { zipStore } = await import('./zip.js')
+    const { exportBackupZip } = await import('./backup-media.js')
+    const entry = (name, value) => ({ name, blob: new Blob([value]) })
+    const journal = entry('vital-wellness.json', '{"format":"vital-local-backup","version":1,"wellness":{}}')
+    const unsafe = entry('vital-training.json', '{"workouts":[],"routines":[],"nested":{"__proto__":{}}}')
+    await expect(readVitalBackup(await zipStore([journal, journal, unsafe]))).rejects.toThrow('original VITAL combined ZIP')
+    await expect(readVitalBackup(await zipStore([journal, unsafe]))).rejects.toThrow('Unsupported field')
+    const legacy = await exportBackupZip(training)
+    await expect(readVitalBackup(legacy.blob)).rejects.toThrow('not a workout-only backup')
   })
 })

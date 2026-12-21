@@ -391,18 +391,28 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     toast(t('Backup exported'))
   }
   // Combined VITAL snapshots stay local and do not change the openGym file format.
-  const exportVital = async () => {
+  const exportVital = async (includeMedia = false) => {
     try {
       const st = useStore.getState()
-      const { createVitalBackup } = await import('../lib/vital-backup.js')
+      const { createVitalBackup, createVitalArchive } = await import('../lib/vital-backup.js')
       if (useStore.getState().user?.id !== st.user?.id) throw new Error('The training profile changed. Please try again.')
-      const json = createVitalBackup(st.S, st.user?.id)
-      const name = 'vital-combined-' + todayISO() + '.json'
-      if (MOBILE) { await shareExport(json, name); toast('VITAL backup exported'); return }
-      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+      if (st.user) throw new Error('Use a local VITAL profile for a combined export.')
+      const result = includeMedia
+        ? await createVitalArchive(st.S, 'local')
+        : { blob: new Blob([createVitalBackup(st.S, 'local')], { type: 'application/json' }), missing: 0 }
+      if (useStore.getState().user) throw new Error('The training profile changed. Please try again.')
+      const name = 'vital-combined-' + todayISO() + (includeMedia ? '.zip' : '.json')
+      const done = result.missing ? `VITAL backup exported. ${result.missing} referenced media file(s) not available on this device.` : 'VITAL backup exported'
+      if (MOBILE) {
+        if (includeMedia) await shareExportBlob(result.blob, name)
+        else await shareExport(await result.blob.text(), name)
+        toast(done)
+        return
+      }
+      const url = URL.createObjectURL(result.blob)
       const a = document.createElement('a'); a.href = url; a.download = name; a.click()
       setTimeout(() => URL.revokeObjectURL(url), 60000)
-      toast('VITAL backup exported')
+      toast(done)
     } catch (e) { toast(e.message || 'Could not export VITAL backup.') }
   }
   const importVital = async ev => {
@@ -412,20 +422,37 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       const { readVitalBackup, restoreVitalBackup } = await import('../lib/vital-backup.js')
       const backup = await readVitalBackup(file)
       if (useStore.getState().user) throw new Error('Use a local VITAL profile for a combined restore.')
+      const mediaLine = backup.mediaFiles
+        ? `This archive contains ${backup.mediaFiles.length} media file(s) to validate. ${backup.mediaAbsent} referenced file(s) are not included.`
+        : 'This JSON does not contain photo or video files.'
       confirmSheet({
         title: 'Restore VITAL backup?',
-        message: `Restore ${backup.training.workouts.length} workout(s) and ${Object.keys(backup.wellness).length} wellness day(s)? Existing workout history is merged, but backup settings and plans take priority. Wellness dates already on this device are kept. Nothing is uploaded.`,
+        message: `Restore ${backup.training.workouts.length} workout(s) and ${Object.keys(backup.wellness).length} wellness day(s)? Existing workout history is merged, but backup settings and plans take priority. Wellness dates already on this device are kept. ${mediaLine} Nothing is uploaded.`,
         confirmText: 'Restore and merge',
-        onConfirm: () => {
+        onConfirm: async () => {
           try {
-            const st = useStore.getState()
-            if (st.user || st.S.active) throw new Error('Finish your active workout and use a local profile before restoring.')
+            const localProfile = () => {
+              const st = useStore.getState()
+              if (st.user || st.S.active) throw new Error('Finish your active workout and use a local profile before restoring.')
+              return st
+            }
+            localProfile()
+            let skipped = 0
+            if (backup.mediaFiles?.length) {
+              const { storeBackupMedia } = await import('../lib/backup-media.js')
+              localProfile()
+              const result = await storeBackupMedia(backup.mediaFiles)
+              skipped = result.skipped
+            }
+            const st = localProfile()
             const { added, kept } = restoreVitalBackup(backup, 'local', state => {
               if (st.importBackup(state, { mergeWith: { state: st.S, device: true } }) === false) {
                 throw new Error('Training storage could not be confirmed. Wellness was not imported; keep the backup file.')
               }
             })
-            toast(`VITAL backup restored. Wellness: ${added} added, ${kept} kept on this device.`)
+            const missing = skipped + (backup.mediaAbsent || 0)
+            const mediaNotice = missing ? ` ${missing} media file(s) could not be restored.` : ''
+            toast(`VITAL backup restored. Wellness: ${added} added, ${kept} kept on this device.${mediaNotice}`)
           } catch (e) { toast(e.message || 'Could not restore VITAL backup.') }
         },
       })
@@ -1317,9 +1344,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     data: () => <>
       {!DEMO && !user && <Section title="VITAL combined backup">
         <Row icon="share" iconTint="var(--blue)" title="Export training + wellness"
-          subtitle="Unencrypted JSON. Includes food, water and notes, not photo or video files." accessory="chevron" onClick={exportVital} />
+          subtitle="Unencrypted JSON. Includes food, water and notes, not photo or video files." accessory="chevron" onClick={() => exportVital()} />
+        {hasMedia && <Row icon="share" iconTint="var(--blue)" title="Export training + wellness + media (ZIP)"
+          subtitle="Unencrypted archive. Includes media available on this device." accessory="chevron" onClick={() => exportVital(true)} />}
         <Row icon="download" iconTint="var(--teal)" title="Restore training + wellness"
-          subtitle="Merge workout history and keep existing wellness dates." accessory="chevron" onClick={() => vitalBackupRef.current.click()} />
+          subtitle="Accepts the combined JSON or original combined ZIP. Keeps existing wellness dates." accessory="chevron" onClick={() => vitalBackupRef.current.click()} />
       </Section>}
       <Section title={t('Back up')}>
         <Row icon="share" iconTint="var(--blue)" title={t('Export backup (JSON)')} subtitle={hasMedia ? t('Without photos and videos') : undefined} accessory="chevron" onClick={doExport} tour="data-export" />
@@ -1358,7 +1387,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       </Section>
       <input ref={fileRef} type="file" accept=".json,.zip,application/json,application/zip" style={{ display: 'none' }} onChange={doImport} />
       {!DEMO && !user && <input ref={vitalBackupRef} type="file" aria-label="Choose combined VITAL backup"
-        accept=".json,application/json" hidden onChange={importVital} />}
+        accept=".zip,.json,application/zip,application/json" hidden onChange={importVital} />}
       {/* Reset after reading so picking the same file twice still fires onChange. */}
       <input ref={importRef} type="file" accept=".csv,.xml,.json,text/csv,text/xml,application/json" style={{ display: 'none' }}
         onChange={ev => { const f = ev.target.files[0]; if (f) importFromApp(f); ev.target.value = '' }} />
