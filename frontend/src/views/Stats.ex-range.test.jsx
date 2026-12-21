@@ -86,6 +86,23 @@ describe('Stats: exercise progress date range', () => {
     expect(exChart().points.map(p => p.y)).toEqual([90, 80])
   })
 
+  it('shows date-scoped volume and true PR milestones without re-baselining on a range change', () => {
+    mount([session(400, 80), session(60, 100), session(14, 90), session(10, 100), session(3, 105)])
+    const card = exCard()
+    const chip = label => [...card.querySelector('[aria-label="Progress views"]').querySelectorAll('button')].find(el => el.textContent === label)
+    act(() => chip('Volume').click())
+    expect(exChart().points.map(p => p.y)).toEqual([720, 900, 810, 900, 945])
+    press(card, '1M')
+    expect(exChart().points.map(p => p.y)).toEqual([810, 900, 945])
+    act(() => chip('Personal records').click())
+    expect(exChart().points.map(p => p.y)).toEqual([105])
+    expect(card.querySelectorAll('.vital-trend-points li')).toHaveLength(1)
+    press(card, 'All')
+    expect(exChart().points.map(p => p.y)).toEqual([80, 100, 105])
+    act(() => chip('Strength').click())
+    expect(exChart().points.map(p => p.y)).toEqual([80, 100, 90, 100, 105])
+  })
+
   it('leaves the body weight range alone', () => {
     mount([session(400, 100), session(200, 90), session(5, 80)])
     const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')

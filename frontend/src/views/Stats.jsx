@@ -27,6 +27,7 @@ import { ChallengesStatsCard } from '../components/Challenges.jsx'
 import { wrappedYears } from '../lib/wrapped.js'
 import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
 import { useStatsPick } from '../lib/stats-pick.ts'
+import { exerciseTrendSeries } from '../lib/vital-exercise-trends.js'
 import DailyFormCard from '../components/DailyFormCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
 import { streakInfo } from '../lib/streak.ts'
@@ -627,6 +628,15 @@ export default function Stats() {
   const setRelBasis = basis => pickEx({ basis })
   const setExRange = range => pickEx({ range })
   const exFrom = useMemo(() => rangeStart(exRange), [exRange])
+  const [exerciseFocus] = useState(() => {
+    const hash = typeof window === 'undefined' ? '' : window.location.hash || ''
+    return new URLSearchParams(hash.split('?')[1] || '').get('focus') === 'exercise-progress'
+  })
+  useEffect(() => {
+    if (!exerciseFocus) return
+    const frame = window.requestAnimationFrame(() => (document.getElementById('exercise-progress') || document.getElementById('stats-lifts'))?.scrollIntoView?.({ block: 'start' }))
+    return () => window.cancelAnimationFrame(frame)
+  }, [exerciseFocus])
   const inExRange = p => p.t >= exFrom
   const now = Date.now()
   const kind = displayScale(S)
@@ -864,6 +874,12 @@ export default function Stats() {
     t: p.t, y: p.y * 100, d: p.d,
     note: (relUsed === 'e1rm' ? t('Est. 1RM') + ' ' : '') + fmtNum(p.load) + ' ' + XS.unit + ' @ ' + fmtNum(p.bw) + ' ' + XS.unit,
   })), [relPts, relUsed, exFrom, XS.unit])
+  const trend = useMemo(() => exerciseTrendSeries(XS, curEx), [XS, curEx])
+  const onVolume = trend.volume.length > 0 && exMetric === 'volume'
+  const onRecords = trend.records.length > 0 && exMetric === 'records'
+  const trendShown = onVolume || onRecords
+  const recordUnit = trend.metric === 'reps' ? t('reps') : trend.metric === 'sec' ? 's' : trend.metric === 'm' ? 'm' : trend.metric === 'min' ? t('min') : XS.unit
+  const datedTrend = useMemo(() => (onVolume ? trend.volume : trend.records).filter(p => p.t >= exFrom), [trend, onVolume, exFrom])
   const showRel = canRelE1 || canRelTop
   const onRel = showRel && exMetric === 'bodyweight'
   const onSets = !!perSet && exMetric === 'sets'
@@ -876,21 +892,23 @@ export default function Stats() {
     m: exRir[i] == null ? null : 1 - Math.min(4, Math.max(0, exRir[i])) / 4,
     note: exRir[i] == null ? undefined : hd + ' ' + fmtNum(toScale(kind, exRir[i]))
   })).filter(inExRange)
-  const chartPts = onSets ? perSetChart.anchors : onRel ? relChartPts : onMax ? maxChartPts : onEff ? effPts : onE1 ? e1ChartPts : topPts
+  const chartPts = trendShown ? datedTrend : onSets ? perSetChart.anchors : onRel ? relChartPts : onMax ? maxChartPts : onEff ? effPts : onE1 ? e1ChartPts : topPts
   // A line needs two workouts. A range that holds fewer says so, instead of a lone dot or an empty box.
-  const rangeTooShort = exRange !== 0 && chartPts.length < 2
+  const rangeTooShort = !trendShown && exRange !== 0 && chartPts.length < 2
   // The chart menu (stats redesign): the metrics were a segmented control of five or six options
   // that ran past the card ("Bod…") with a second one under it for the body weight basis. Now it is
   // one row that opens a sheet, and the basis is two entries of the same list.
   const relBoth = canRelE1 && canRelTop
   const exOpts = [{ value: 'top', label: t('Top set') }]
+  if (trend.volume.length) exOpts.push({ value: 'volume', label: t('Volume by workout') })
+  if (trend.records.length) exOpts.push({ value: 'records', label: t('Personal record milestones') })
   if (perSet) exOpts.push({ value: 'sets', label: t('Per set') })
   if (showE1) exOpts.push({ value: 'e1rm', label: t('Est. 1RM') })
   if (showEff) exOpts.push({ value: 'effort', label: t('Effort') })
   if (showMax) exOpts.push({ value: 'max', label: t('Max reps') })
   if (relBoth) exOpts.push({ value: 'bw-e1rm', label: t('Bodyweight') + ' · ' + t('Est. 1RM') }, { value: 'bw-top', label: t('Bodyweight') + ' · ' + t('Top set') })
   else if (showRel) exOpts.push({ value: 'bodyweight', label: t('Bodyweight') })
-  const exMetricValue = onRel ? (relBoth ? 'bw-' + relUsed : 'bodyweight') : onMax ? 'max' : onEff ? 'effort' : onE1 ? 'e1rm' : onSets ? 'sets' : 'top'
+  const exMetricValue = onVolume ? 'volume' : onRecords ? 'records' : onRel ? (relBoth ? 'bw-' + relUsed : 'bodyweight') : onMax ? 'max' : onEff ? 'effort' : onE1 ? 'e1rm' : onSets ? 'sets' : 'top'
   // The chart is named for the curve the picker says it is, so the name and the choice cannot drift apart.
   const exChartName = (exOpts.find(o => o.value === exMetricValue) || exOpts[0]).label
   const pickMetric = v => {
@@ -978,10 +996,15 @@ export default function Stats() {
     </div> },
       { id: 'links', node: statsLinks }]
   const liftsItems = [
-      { id: 'progress', node: <div className="card" data-tour="stats-records">
+      { id: 'progress', node: <div id="exercise-progress" className="card" style={{ scrollMarginTop: 20 }} data-tour="stats-records">
       <SeasonDeco spot="stats-peek" />
       <h2>{t('Exercise progress')}</h2>
       {exHist.length ? <>
+        <div className="chips wrap" role="group" aria-label={t('Progress views')} style={{ margin: '8px 0', gap: 6 }}>
+          <button type="button" className={'chip nocap' + (!trendShown ? ' on' : '')} aria-pressed={!trendShown} onClick={() => setExMetric('top')}>{curMode === 'reps' ? t('Strength') : t('Performance')}</button>
+          {trend.volume.length > 0 && <button type="button" className={'chip nocap' + (onVolume ? ' on' : '')} aria-pressed={onVolume} onClick={() => setExMetric('volume')}>{t('Volume')}</button>}
+          {trend.records.length > 0 && <button type="button" className={'chip nocap' + (onRecords ? ' on' : '')} aria-pressed={onRecords} onClick={() => setExMetric('records')}>{t('Personal records')}</button>}
+        </div>
         {/* What to chart, as one grouped list: the exercise, then the chart of it. */}
         <div className="sect-b ex-pick">
           <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId} stackedValue
@@ -1000,7 +1023,10 @@ export default function Stats() {
         </div>}
         <Segmented className="seg-range" of={t('Exercise progress')} value={exRange} onChange={setExRange} options={rangeOptions()} />
         <div className="chart">
-          {rangeTooShort
+          {trendShown
+            ? (datedTrend.length ? <LineChart points={datedTrend} h={150} unit={onVolume ? XS.unit : recordUnit} ariaLabel={exChartName} />
+              : <div className="empty small">{onVolume ? t('No volume logged in this period.') : t('No new personal records in this period.')}</div>)
+            : rangeTooShort
             ? <div className="empty small">{t('Fewer than two workouts in this period. Pick a longer one.')}</div>
             : onSets
             ? <LineChart points={perSetChart.anchors} series={perSetChart.series} h={150} unit={perSet.metric === 'reps' ? t('reps') : XS.unit} ariaLabel={exChartName} />
@@ -1013,7 +1039,13 @@ export default function Stats() {
             : <LineChart points={chartPts} h={150} unit={exUnit} ariaLabel={exChartName} />}
         </div>
         {exLegend && <ChartLegend className="ex-legend" items={perSetChart.ns.map(n => ({ key: n, mark: 'dot', color: SET_COLORS[n - 1], label: t('Set {0}', n) }))} />}
-        <div className="small ex-cap">
+        {trendShown ? <div className="small ex-cap">
+          <p>{onVolume ? t('Completed load × reps per workout. Warm-up volume follows your settings.') : t('The first recorded result and each improvement after it. Matching a record does not create another one.')}</p>
+          {datedTrend.length > 0 && <ol className="vital-trend-points" aria-label={t('Recent points in this period')}>
+            {datedTrend.slice(-5).reverse().map((point, i) => <li key={point.t + ':' + i}>{fmtDate(point.d, true)}{': '}
+              <b>{onVolume ? fmtVol(point.y, XS.unit) : fmtNum(point.y) + ' ' + recordUnit}</b></li>)}
+          </ol>}
+        </div> : <><div className="small ex-cap">
           <span className="dim">{onSets ? (perSet.metric === 'reps' ? t('Reps in each working set, one line per set number') : t('Estimated 1RM of each working set, one line per set number')) : onRel ? (relUsed === 'top' ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')) : onMax ? t('Most reps in a Max set per workout') : onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}</span>
           {onRel ? <> · {t('Best:')}{' '}<b>{fmtNum(Math.max(0, ...relPts.map(p => p.y * 100)))} % BW</b></>
             : onMax ? <> · {t('Best:')}{' '}<b>{maxBest} {t('reps')}</b></>
@@ -1047,7 +1079,7 @@ export default function Stats() {
             <span className="ex-day-s">{top ? setLabel(curEx, strip(top), p.target, speedUnit) : ''}</span>
             <span className="ex-day-e">{rir != null && <span className="ex-eff" style={{ '--m': 1 - Math.min(4, Math.max(0, rir)) / 4 }}>{hd} {fmtNum(toScale(kind, rir))}</span>}</span>
           </div>
-        })}</div>
+        })}</div></>}
       </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
     </div> },
       { id: 'muscles', node: (workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} /> },

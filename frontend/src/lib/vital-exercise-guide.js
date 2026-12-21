@@ -73,8 +73,43 @@ const cues = {
   '1161': ['Secure your feet and sit tall at the catch with knees bent and arms long.', 'Push with legs, swing the torso slightly and pull the handle in. Return arms, torso, then legs.', 'Avoid pulling with the arms first or bending the knees before the handle clears them on the return.'],
   '2258': ['Choose a clear route and begin at an easy pace with your shoulders loose.', 'Walk with relaxed arm swing and a stride you can repeat comfortably.', 'Avoid overstriding to force the pace; take slightly quicker steps instead.'],
   '1377': ['Face a wall with hands supported and one foot behind you, pointing forward.', 'Keep the back knee straight and heel down as you lean gently into the wall.', 'Avoid bouncing, turning the rear foot outward or pushing into pain.'],
+  '0047': ['Set a stable incline and use safeties or a spotter. Plant your feet before unracking.', 'Lower the bar toward your upper chest with wrists over elbows, then press without losing the shoulder position.', 'Avoid setting the bench so upright that the movement becomes an overhead press or bouncing the bar on your chest.'],
+  '0314': ['Set a moderate bench incline and bring the dumbbells to the sides of your chest before the first rep.', 'Press the weights upward, then lower evenly to a depth you can control.', 'Avoid forcing your elbows below your comfortable range or bringing the bells together hard at the top.'],
+  '0030': ['Use a grip about shoulder width and line wrists up over the forearms. Set your feet and rack safeties.', 'Lower toward the lower chest and press back up with elbows moving naturally.', 'Avoid narrowing the grip until your wrists bend sideways or dropping the bar onto your chest.'],
+  '1047': ['Secure your thighs under the pads and hold the close-grip attachment with arms extended.', 'Pull the elbows down until the handle nears your upper chest, then return slowly.', 'Avoid driving the cable with a big backward swing or extending your neck to reach the handle.'],
+  '0017': ['Set enough assistance to move smoothly, use the machine’s step, and settle your knees or feet on its support.', 'Pull upward without swinging, and return slowly to extended arms.', 'Avoid dismounting abruptly or assuming a higher displayed assistance weight means a harder rep.'],
+  '0811': ['Stand centered inside the trap bar and grip both handles evenly. Brace before driving from the floor.', 'Stand tall as the bar rises level, then bend hips and knees so it returns under control.', 'Avoid gripping one end of the handles, tilting the bar or leaning backward at the top.'],
+  '0117': ['Take a wider stance with toes turned out as needed. Grip the bar between your legs and brace before lifting.', 'Push the floor away and stand tall, keeping the bar close. Lower by reversing the motion.', 'Avoid choosing a stance so wide that you cannot keep weight on your whole feet.'],
+  '0499': ['Grip a securely fixed bar and position your heels so your body forms a straight line.', 'Pull your chest toward the bar, then lower without changing hip height.', 'Avoid setting an unsecured bar or reaching the bar by craning your neck.'],
+  '1350': ['Adjust the seat and chest pad so you can reach the handles without rounding forward.', 'Row the handles back with the chest against the support, then reach forward under control.', 'Avoid lifting off the pad or jerking the machine to get the first rep moving.'],
+  '1162': ['Start with the bar at the front of your shoulders. Set your feet, brace and keep wrists over forearms.', 'Move your head just out of the way of the bar, press overhead, then return under control.', 'Avoid driving with your knees or arching farther back as the set gets harder.'],
+  '0178': ['Use a low cable and stand with the working arm away from the stack, holding the handle with a soft elbow.', 'Raise the upper arm out and slightly forward, then lower smoothly against the cable.', 'Avoid rotating toward or away from the stack or shrugging to finish.'],
+  '2290': ['Rest the rear foot on a stable bench and place the front foot far enough forward to balance.', 'Lower by bending the front knee and hip; push through the front foot to stand.', 'Avoid pushing mostly from the back foot or using a bench that shifts under load.'],
+  '2072': ['Set your upper back against a stable bench, plant your feet and let your hips start low.', 'Press through your feet until your hips extend, then lower under control.', 'Avoid throwing your head back or finishing by arching your lower back.'],
+  '0599': ['Adjust the back support so knees line up with the machine pivot and place the moving pad above your heels.', 'Curl the lower legs back, hold briefly, then straighten slowly.', 'Avoid lifting your thighs off the support or letting the weight stack slam.'],
+  '0308': ['Lie on a flat bench with the dumbbells above your chest and your elbows softly bent.', 'Open your arms in an arc to a comfortable stretch, then bring them back above your chest.', 'Avoid making the arms rigid or forcing a deeper stretch when the shoulders lose control.'],
+  '1030': ['Adjust the seat so the machine pads or handles match your shoulder height and your back is supported.', 'Bring your arms together in front of your chest, then slowly reopen.', 'Avoid letting the machine pull your arms back too far or lifting off the seat.'],
+  '0416': ['Stand with feet steady and dumbbells beside your thighs. Keep your upper arms near your ribs.', 'Curl the weights and turn the palms upward as comfortable, then lower slowly.', 'Avoid using a hip swing or letting your shoulders roll back to move more weight.'],
+  '0594': ['Set the pad across your thighs and place the balls of your feet securely on the platform.', 'Raise your heels, pause, then lower them to a comfortable stretch.', 'Avoid bouncing at the bottom or rolling over the outer edge of your foot.'],
+  '0979': ['Anchor the band securely at chest height and stand sideways to the anchor with light tension.', 'Press your hands straight away from your chest and return without letting your torso turn.', 'Avoid stepping so far from the anchor that you cannot stay square or the band is overstretched.'],
+  '8052': ['Start in the kneeling position shown, with your support steady and hips comfortably square.', 'Rotate through your upper back, follow the moving arm with your eyes, then return slowly.', 'Avoid rolling the pelvis to chase more range or forcing your neck to turn farther.'],
 }
 export function movementGuide(id) {
   return Object.hasOwn(cues, id) ? cues[id] : undefined
 }
 export const guidedMovementIds = Object.keys(cues)
+
+// Hand-picked alternatives, not a universal match or a replacement for the exercise's history.
+const alternatives = {
+  '0025': ['0289', '0577', '0662'], '0289': ['0025', '0662', '0577'], '0662': ['0289', '0577'],
+  '0047': ['0314'], '0314': ['0047'], '3593': ['1760', '1197', '8375'],
+  '1760': ['1197', '3593'], '8375': ['0743', '1760'], '0652': ['0017', '2330'],
+  '1326': ['0017', '1047'], '2330': ['1047', '0017'], '0861': ['1350', '3896', '0499'],
+  '0027': ['0293', '1236', '0499'], '0032': ['0811', '0117'], '0085': ['1459'],
+  '1459': ['0085'], '0426': ['0405', '1162'], '0405': ['0426', '1162'],
+  '0334': ['0178'], '0178': ['0334'], '5656': ['1503'], '0336': ['4295', '2290', '0801'],
+  '1060': ['2072'], '0586': ['0599'], '0599': ['0586'], '0463': ['0276'],
+  '1241': ['0276'], '0308': ['1030', '0227'], '0416': ['0868', '0031'],
+  '0201': ['0194', '0430'], '3018': ['5052', '0594'],
+}
+export const substituteMovementIds = id => Object.hasOwn(alternatives, id) ? alternatives[id] : []
