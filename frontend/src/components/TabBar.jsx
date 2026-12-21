@@ -26,7 +26,7 @@ function Tab({ active, icon, label, onClick, dot, tour }) {
 // How long a press on Start is held before it opens the picker instead (#930).
 export const START_HOLD_MS = 450
 
-export default function TabBar({ onStart, onPick }) {
+export default function TabBar({ onStart, onPick, productNav = false }) {
   const nav = useNavigate()
   const hold = useRef(null)
   const loc = useLocation()
@@ -42,6 +42,11 @@ export default function TabBar({ onStart, onPick }) {
   const PARENT = { history: 'stats', 'structural-balance': 'stats', tools: 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: 'home', checkin: 'home', muscles: 'library', trainer: 'home' }
   const parent = cur === 'muscles' && loc.state?.from === '/stats' ? 'stats' : PARENT[cur]
   const on = k => cur === k || parent === k
+  const home = cur === 'home'
+  const explore = cur === 'explore' || cur === 'library' || (cur === 'muscles' && parent !== 'stats')
+  const saved = cur === 'saved' || cur === 'plan'
+  const you = cur === 'you' || on('stats') || cur === 'settings'
+
 
   // Root tabs are peers, not another level to unwind with Android Back. The tab you are already
   // on takes you to the top of its page instead (lib/scroll-top.js).
@@ -54,6 +59,7 @@ export default function TabBar({ onStart, onPick }) {
   const startWorkout = () => {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') { hold.current = null; return }
+    if (!S.active && productNav && S.startPick !== 'ask') { switchTab('/workout'); return }
     if (!S.active) {
       // Settings → Workout → Start button (#930): every tap asks which workout.
       if (S.startPick === 'ask' && onPick) { onPick(); return }
@@ -84,8 +90,9 @@ export default function TabBar({ onStart, onPick }) {
 
   return (
     <nav id="tabbar">
-      <Tab active={on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
-      <Tab active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />
+      <Tab active={productNav ? home : on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
+      {productNav ? <Tab active={explore} icon="search" label={t('Explore')} onClick={() => switchTab('/explore')} />
+        : <Tab active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />}
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
           tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
           were on — the marker is kept in S.active.cur and never moves on its own (#21). The
@@ -93,16 +100,21 @@ export default function TabBar({ onStart, onPick }) {
           A live session you stepped away from shows its running time instead of a word, the
           button still named Resume; a past workout being edited or logged after the fact has no
           clock to run. */}
-      <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
+      <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + ((S.active || productNav) && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
         onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
         onContextMenu={e => { if (!S.active && onPick) e.preventDefault() }}
         aria-label={running ? t('Resume') : undefined}>
         <span className="cir"><Icon name="play" /></span>
         {running ? <span className="tab-time"><Elapsed start={S.active.start} pausedAt={S.active.pausedAt} /></span>
-          : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Start')}</span>}
+          : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : productNav ? t('Workout') : t('Start')}</span>}
       </button>
-      <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
-      <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />
+      {productNav ? <>
+        <Tab active={saved} icon="folder" label={t('Library')} onClick={() => switchTab('/saved')} />
+        <Tab active={you} icon="person" label={t('You')} onClick={() => switchTab('/you')} />
+      </> : <>
+        <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
+        <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />
+      </>}
     </nav>
   )
 }

@@ -40,6 +40,25 @@ export function movePlannedSession(S, from, to, today) {
   return true
 }
 
+// Swapping whole date assignments is separate from moving into a free slot. Never
+// overwrite a logged day or infer a historical date assignment for an earlier day.
+export function swapOptions(S, from, today) {
+  if (from < today || S.queue || S.active?.d === from || previewDay(S, from, today).status !== 'planned') return []
+  const later = shiftDay(today, 21)
+  if (from > later) return []
+  return Array.from({ length: 21 }, (_, i) => shiftDay(today, i))
+    .filter(iso => iso !== from && S.active?.d !== iso && previewDay(S, iso, today).status === 'planned')
+}
+export function swapPlannedDates(S, from, to, today) {
+  if (!swapOptions(S, from, today).includes(to)) return false
+  const source = previewDay(S, from, today).ids
+  const destination = previewDay(S, to, today).ids
+  if (JSON.stringify(source) === JSON.stringify(destination)) return false
+  setDayPick(S, from, destination)
+  setDayPick(S, to, source)
+  return true
+}
+
 export function skipPlannedSession(S, iso, today) {
   const entry = previewDay(S, iso, today)
   if (!['planned','missed'].includes(entry.status) || S.queue || S.active?.d === iso) return false

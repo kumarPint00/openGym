@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { dayOverrideSheet, logPastWorkoutSheet } from '../sheets.jsx'
+import { confirmSheet, dayOverrideSheet, logPastWorkoutSheet } from '../sheets.jsx'
 import { fmtDate, fmtDateRange, todayISO } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
-import { moveOptions, movePlannedSession, previewWeek, skipPlannedSession, snapshotPick, undoPicks } from '../lib/vital-week-preview.js'
+import { moveOptions, movePlannedSession, previewWeek, skipPlannedSession, snapshotPick, swapOptions, swapPlannedDates, undoPicks } from '../lib/vital-week-preview.js'
 import './vital-week-preview.css'
 
 const statusLabel = status => ({
@@ -18,23 +18,25 @@ export default function VitalWeekPreview({ S, update }) {
   const today = todayISO()
   const days = previewWeek(S, today, offset)
   const destinations = moving ? moveOptions(S, moving, today) : []
+  const swaps = moving ? swapOptions(S, moving, today) : []
   const names = ({ ids, workouts }) => (
     workouts.length ? workouts.map(w => w.name).filter(Boolean) : ids.map(id => S.routines.find(r => r.id === id)?.name).filter(Boolean)
   ).join(' + ')
 
-  const change = (from, to = null) => {
+  const change = (from, to = null, swap = false) => {
     const toast = useUI.getState().toast
     let before, after, changed
     update(next => {
       const dates = to ? [from, to] : [from]
       before = Object.fromEntries(dates.map(iso => [iso, snapshotPick(next, iso)]))
-      changed = to ? movePlannedSession(next, from, to, todayISO()) : skipPlannedSession(next, from, todayISO())
+      changed = swap ? swapPlannedDates(next, from, to, todayISO())
+        : to ? movePlannedSession(next, from, to, todayISO()) : skipPlannedSession(next, from, todayISO())
       after = Object.fromEntries(dates.map(iso => [iso, snapshotPick(next, iso)]))
     })
     if (!changed) { toast(t('The schedule changed. Pick the date again.')); return }
     chooseMove(null)
     selectDestination('')
-    toast(to ? t('Workout moved to {0}', fmtDate(to, true)) : t('Session skipped for this date'), {
+    toast(swap ? t('Workout dates swapped') : to ? t('Workout moved to {0}', fmtDate(to, true)) : t('Session skipped for this date'), {
       action: t('Undo'), onAction: () => {
         let undone
         useStore.getState().update(next => { undone = undoPicks(next, before, after) })
@@ -69,13 +71,24 @@ export default function VitalWeekPreview({ S, update }) {
             </>}
             {day.iso < today && <button type="button" className="btn ghost" onClick={() => logPastWorkoutSheet({ iso: day.iso, routineIds: day.status === 'missed' ? day.ids : [] })}>{t('Log past workout')}</button>}
           </div>}
-          {moving === day.iso && <form className="vital-week-move" onSubmit={e => { e.preventDefault(); if (destination) change(day.iso, destination) }}>
-            {destinations.length ? <>
+          {moving === day.iso && <form className="vital-week-move" onSubmit={e => {
+            e.preventDefault()
+            if (swaps.includes(destination)) confirmSheet({
+              title: t('Swap these workout dates?'),
+              message: t('Both workouts stay in your calendar and trade dates. Your repeating schedule stays the same.'),
+              confirmText: t('Swap dates'), onConfirm: () => change(day.iso, destination, true),
+            })
+            else if (destination) change(day.iso, destination)
+          }}>
+            {destinations.length || swaps.length ? <>
               <label>{t('Move to a free day')} <select required value={destination} onChange={e => selectDestination(e.target.value)}>
                 <option value="">{t('Choose a date')}</option>
-                {destinations.map(iso => <option key={iso} value={iso}>{fmtDate(iso, true)}</option>)}
+                <optgroup label={t('Free dates')}>{destinations.map(iso => <option key={iso} value={iso}>{fmtDate(iso, true)}</option>)}</optgroup>
+                {swaps.length > 0 && <optgroup label={t('Swap with a scheduled workout')}>
+                  {swaps.map(iso => <option key={iso} value={iso}>{t('{0} · swap', fmtDate(iso, true))}</option>)}
+                </optgroup>}
               </select></label>
-              <button type="submit" className="btn primary" disabled={!destination}>{t('Move workout')}</button>
+              <button type="submit" className="btn primary" disabled={!destination}>{swaps.includes(destination) ? t('Review date swap') : t('Move workout')}</button>
             </> : <p>{t('No free dates are available in this date range.')}</p>}
             <button type="button" className="btn ghost" onClick={() => chooseMove(null)}>{t('Cancel')}</button>
           </form>}

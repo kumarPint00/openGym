@@ -14,12 +14,16 @@ checks or blind retries against a weekly budget we cannot read.
   read-only schedule-review prompt with explicit evidence.
 - Explore with muscle browse, programme filters and detailed preview before
   saving, plus a personal saved library for programmes, routines and exercises.
+- Five-tab VITAL navigation, preserving tour anchors and the explicit workout
+  picker preference. Confirmed future-date swaps keep both programmes and can
+  be undone without changing the weekly template.
 - One combined training, wellness and media archive. Legacy JSON and ZIP paths
   remain available. The archive contains private data; retain it privately.
 
 ## Release gates still open
-- Real end-to-end integrated run: guest → explore → save/start → log → weekly
-  progress → export → fresh profile restore, and native stable in-place upgrade.
+- Complete combined journey with export and restore after logging, and native
+  stable in-place upgrade. The browser core and archive tests below passed as
+  separate suites; do not claim one combined native test.
 - Finish navigation/tour integration without breaking quick start; advanced
   one-off/future-start scheduling, occupied-date handling, richer dashboard,
   more original catalogue coverage and recurring training-goal review.
@@ -32,3 +36,17 @@ checks or blind retries against a weekly budget we cannot read.
   Lyfta CSV, Garmin and Strava interoperability. Mark device or account
   limitations explicitly. Do not treat Apple/Google store release as free or
   guaranteed, and do not substitute mock tests for physical acceptance.
+
+## Verified before the morning checkpoint
+- Hosted web build and typecheck passed. 42 focused tests passed for navigation,
+  scroll behavior, workout start/resume and calendar, and 10 tests passed across
+  dated preview and read-only plan suggestions.
+- Integrated Chromium test passed at 375 px and 1280 px: Home → Explore → build
+  from preferences → save → confirm start → finish exactly one checked set →
+  compare recorded workout in You → reopen the saved plan from Library.
+- Archive implementation's isolated Chromium test verified combined training,
+  wellness, photo and video after restart/reimport without duplicating the workout,
+  legacy ZIP compatibility, corrupt media warnings and a synthetic Lyfta CSV.
+  Genuine Lyfta exports, new combined native picker and real paired devices are
+  not covered by that result.
+- No app or website was published; no paid dependencies were added.

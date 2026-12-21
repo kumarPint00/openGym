@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveOptions, movePlannedSession, previewWeek, skipPlannedSession, snapshotPick, undoPicks } from './vital-week-preview.js'
+import { moveOptions, movePlannedSession, previewWeek, skipPlannedSession, snapshotPick, swapOptions, swapPlannedDates, undoPicks } from './vital-week-preview.js'
 import { dayPick } from './day-pick.ts'
 
 const monday = '2026-12-21', tuesday = '2026-12-22', wednesday = '2026-12-23'
@@ -50,5 +50,28 @@ describe('dated plan preview', () => {
     s.dayPlan[monday] = 'pull'
     expect(undoPicks(s,{[monday]:null},{[monday]:'rest'})).toBe(false)
     expect(s.dayPlan[monday]).toBe('pull')
+  })
+})
+
+describe('explicit future date swaps', () => {
+  it('keeps both planned workouts, inverts only the date overrides, and undoes both', () => {
+    const s = make(), before = structuredClone(s)
+    expect(swapOptions(s,monday,monday)).toContain(tuesday)
+    expect(swapPlannedDates(s,monday,tuesday,monday)).toBe(true)
+    expect(dayPick(s,monday)).toEqual(['pull'])
+    expect(dayPick(s,tuesday)).toEqual(['push','core'])
+    expect(s.week).toEqual(before.week)
+    expect(undoPicks(s,{[monday]:null,[tuesday]:null},{[monday]:['pull'],[tuesday]:['push','core']})).toBe(true)
+    expect(s.dayPlan).toEqual(before.dayPlan)
+  })
+  it('rejects earlier, logged and active days', () => {
+    const s = make()
+    expect(swapPlannedDates(s,monday,tuesday,tuesday)).toBe(false)
+    s.workouts = [{d:tuesday,id:'keep',entries:[]}]
+    expect(swapPlannedDates(s,monday,tuesday,monday)).toBe(false)
+    s.workouts = []
+    s.active = {d:tuesday}
+    expect(swapPlannedDates(s,monday,tuesday,monday)).toBe(false)
+    expect(s.dayPlan).toEqual({})
   })
 })
