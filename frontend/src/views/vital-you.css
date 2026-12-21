@@ -1,0 +1,16 @@
+.vital-you { display:grid; gap:1rem; min-width:0; }
+.vital-you .hdr { margin:0; }
+.vital-you-overview { margin:0; min-width:0; }
+.vital-you-overview h2 { margin:0 0 .55rem; }
+.vital-you-period, .vital-you-recovery-links { display:flex; gap:.5rem; flex-wrap:wrap; margin:.35rem 0 .65rem; }
+.vital-you .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; }
+.vital-you-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); gap:.5rem; margin:.8rem 0; }
+.vital-you-metric { display:grid; gap:.2rem; min-width:0; border:1px solid var(--sep); border-radius:.65rem; padding:.55rem; }
+.vital-you-metric dt { font-size:var(--fs-footnote); }
+.vital-you-metric dd { display:grid; gap:.2rem; margin:0; min-width:0; }
+.vital-you-metric strong { color:var(--acc-ink); font-weight:750; font-size:var(--fs-title3); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.vital-you-metric small { color:var(--label-2); overflow-wrap:anywhere; }
+.vital-you-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.55rem; }
+.vital-you-link { display:grid; gap:.2rem; min-height:64px; margin:0; text-decoration:none; color:inherit; }
+.vital-you-link span { color:var(--label-2); font-size:var(--fs-footnote); }
+.vital-you-link:focus-visible { outline:2px solid var(--acc-ink); outline-offset:2px; }
