@@ -139,7 +139,11 @@ const listen = server => new Promise((resolve,reject)=>{
    await source.locator('.whdr-finish').waitFor({timeout:10000})
    const cardLayout=source.locator('button[data-layout="cards"]')
    if (await cardLayout.count()) await cardLayout.click()
-   await source.locator('button[aria-label="Set 1 done"]').first().click()
+   const firstSet=source.locator('[data-tour="tick"]:visible').first()
+   await firstSet.click({timeout:8000}).catch(async e=>{
+     const fragment=await source.locator('body').innerText()
+     throw new Error(e.message+'; current screen: '+fragment.slice(-2200))
+   })
    await source.locator('.whdr-finish').click()
    await source.getByText('Finish and save',{exact:true}).click()
    await source.getByRole('button',{name:'Nice!',exact:true}).click()

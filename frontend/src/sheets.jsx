@@ -4360,7 +4360,9 @@ export function DayNoteRow({ iso, note }) {
 // `opts.lead`: exercises a last session did not get to (lib/leftovers.js, #985), done first.
 // `opts.oneOff`: reviewed VITAL wizard preview, independent of routine IDs or schedule.
 const sameWizardProfile = oneOff => !oneOff || (useStore.getState().user?.id ?? null) === oneOff.owner
-const wizardEntries = (st, oneOff) => oneOff.ex.map(cfg => buildPlannedEntry(st,cfg,null,{noProg:true}))
+const wizardEntries = (st, oneOff) => oneOff.ex.map(cfg => ({
+  id:cfg.id, ...buildPlannedEntry(st,cfg,null,{noProg:true}), noProg:true,
+}))
 export function startFlow(routineIds, opts = {}) {
   if (!sameWizardProfile(opts.oneOff)) return
   // The daily-form check-in comes first (v1.4.5, lib/daily-form.js): only when switched on

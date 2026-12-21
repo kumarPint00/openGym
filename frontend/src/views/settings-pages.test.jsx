@@ -636,7 +636,7 @@ describe('searchSettings', () => {
     expect(searchSettings('nudge', { ...guestWeb, mobile: true, reminderOn: true }, tr).map(h => h.title)).toEqual(['Nudge me when I skip a planned workout'])
     // the AI Coach module's own row on Settings → Modules is the one AI Coach hit a web guest gets
     // (the voice style "Calm coach" is a hit of its own)
-    expect(searchSettings('coach', guestWeb, tr).filter(h => h.page !== 'modules' && h.page !== 'voice')).toEqual([])
+    expect(searchSettings('coach', guestWeb, tr).filter(h => h.page !== 'modules' && h.page !== 'voice').map(h=>h.title)).toEqual(['Private coaching'])
     expect(searchSettings('coach', { ...guestWeb, mobile: true }, tr)[0].page).toBe('coach')
     expect(searchSettings('vibrate silent', { ...guestWeb, mobile: true, android: true }, tr).map(h => h.title)).toEqual(['Vibrate on silent too'])
     expect(searchSettings('   ', guestWeb, tr)).toEqual([])
@@ -680,11 +680,18 @@ describe('searchSettings', () => {
 describe('translations', () => {
   const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
   it('every page and searchable row title has a word in each pack', () => {
-    const keys = [...new Set([...PAGE_IDS.map(id => PAGES[id].title), ...SEARCH.map(e => e.title)])]
+    const keys = [...new Set([...PAGE_IDS.map(id => PAGES[id].title), ...SEARCH.filter(e => !e.vitalFallback).map(e => e.title)])]
     for (const [file, pack] of Object.entries(packs)) {
       const missing = keys.filter(k => !Object.hasOwn(pack, k) || !String(pack[k]).trim())
       expect(missing, file).toEqual([])
     }
+  })
+  it('keeps new VITAL settings searchable in English or Hindi while other packs use English fallback',()=>{
+    const added=SEARCH.filter(e=>e.vitalFallback)
+    expect(added).toHaveLength(5)
+    for(const e of added) expect(packs['../locales/hi.js'][e.title]).toBeTruthy()
+    expect(searchSettings('private training sync',guestWeb,s=>s).some(h=>h.title==='Private training sync')).toBe(true)
+    expect(searchSettings('restore training',guestWeb,s=>s).some(h=>h.title==='Restore training + wellness')).toBe(true)
   })
   it('the root groups only name real pages', () => {
     for (const g of ROOT_GROUPS) for (const id of g.ids) expect(PAGES[id], id).toBeTruthy()

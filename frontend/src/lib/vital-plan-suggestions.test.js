@@ -26,3 +26,20 @@ describe('local adaptive schedule suggestion',()=>{
       .toMatchObject({kind:'start',suggestedDays:2})
   })
 })
+
+it('offers a specific free date only for actual missed plans, rechecks before applying and supports checked undo',async()=>{
+  const { vitalPlanMove, applyVitalPlanMove }=await import('./vital-plan-suggestions.js')
+  const { undoPicks }=await import('./vital-week-preview.js')
+  const S={...base,dayPlan:{'2026-12-14':'a','2026-12-16':'a','2026-12-22':'rest'}}
+  const original=structuredClone(S)
+  const move=vitalPlanMove(S,today)
+  expect(move).toMatchObject({from:'2026-12-16',to:'2026-12-24',ids:['a']})
+  expect(S).toEqual(original)
+  expect(applyVitalPlanMove({...S,workouts:[...S.workouts,{d:move.to}]},move,today)).toBeNull()
+  const action=applyVitalPlanMove(S,move,today)
+  expect(action).not.toBeNull()
+  expect(S.dayPlan[move.from]).toBe('rest')
+  expect(S.week).toEqual(original.week)
+  expect(undoPicks(S,action.before,action.after)).toBe(true)
+  expect(S.dayPlan).toEqual(original.dayPlan)
+})

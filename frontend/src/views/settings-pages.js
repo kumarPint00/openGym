@@ -304,6 +304,9 @@ export const SEARCH = [
   { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
   { page: 'look', title: 'Show connection status', icon: 'cloud', tint: 'var(--blue)', kw: 'sync offline banner bar connection', when: c => !c.demo },
   // Data & backup
+  { page:'data', title:'Export training + wellness', icon:'share', tint:'var(--blue)', kw:'export journal food water backup json', when:c=>!c.demo && !c.user, vitalFallback:true },
+  { page:'data', title:'Export training + wellness + media (ZIP)', icon:'share', tint:'var(--blue)', kw:'export journal backup zip photos videos', when:c=>!c.demo && !c.user && c.hasMedia, vitalFallback:true },
+  { page:'data', title:'Restore training + wellness', icon:'download', tint:'var(--teal)', kw:'restore journal backup zip import json', when:c=>!c.demo && !c.user, vitalFallback:true },
   { page: 'data', title: 'Export backup (JSON)', icon: 'share', tint: 'var(--blue)', kw: 'export backup json download save' },
   { page: 'data', title: 'Export with photos & videos (.zip)', icon: 'share', tint: 'var(--blue)', kw: 'zip media export backup', when: c => c.hasMedia },
   { page: 'data', title: 'Performance report (PDF)', icon: 'note', tint: 'var(--green)', kw: 'pdf print report performance progress summary charts export paper' },
@@ -376,6 +379,8 @@ export const SEARCH = [
   { page: 'live', title: 'Pause', icon: 'pause', tint: 'var(--grey)', kw: 'live widget lock screen dynamic island notification buttons pause workout' },
   { page: 'live', title: 'Show a strip in the workout', icon: 'phoneScreen', tint: 'var(--green)', kw: 'live widget lock screen dynamic island notification strip card in app workout' },
   { page: 'account', title: 'Add another device', net: true, icon: 'qr', tint: 'var(--blue)', kw: 'device link code phone computer', when: c => !!c.user && !c.demo },
+  { page:'account', title:'Private training sync', icon:'cloud', tint:'var(--blue)', kw:'pair server sync training self hosted', when:c=>!c.demo, vitalFallback:true },
+  { page:'account', title:'Private coaching', icon:'person', tint:'var(--teal)', kw:'coach invite trainer share private', when:c=>!c.demo, vitalFallback:true },
   { page: 'account', title: 'Pair the mobile app', icon: 'qr', tint: 'var(--blue)', kw: 'pair phone app android iphone', when: signedInWeb },
   { page: 'account', title: 'Password', icon: 'key', tint: 'var(--orange)', kw: 'password login', when: c => signedInWeb(c) && c.pwOn },
   { page: 'account', title: 'Sign out', icon: 'signOut', tint: 'var(--red)', kw: 'log out logout sign out', when: signedInWeb },

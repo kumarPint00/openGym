@@ -1,5 +1,11 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  'Export training + wellness': 'ट्रेनिंग और वेलनेस एक्सपोर्ट करें',
+  'Export training + wellness + media (ZIP)': 'ट्रेनिंग, वेलनेस और मीडिया एक्सपोर्ट करें (ZIP)',
+  'Restore training + wellness': 'ट्रेनिंग और वेलनेस वापस लाएँ',
+  'Private training sync': 'निजी ट्रेनिंग सिंक',
+  'Private coaching': 'निजी कोचिंग',
+
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

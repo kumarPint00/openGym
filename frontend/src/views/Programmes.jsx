@@ -35,6 +35,9 @@ const STARTER_COPY = {
   'vital-home-4': () => ({ name: t('At-home foundation'), about: t('Alternate two bodyweight routines. Inverted rows need a stable table that can support your weight.') }),
   'vital-dumbbell-4': () => ({ name: t('Dumbbell muscle builder'), about: t('Alternate two full-body sessions with dumbbells, then finish with a lighter week.') }),
   'vital-band-4': () => ({ name: t('Resistance band basics'), about: t('Alternate two sessions using bands. The kneeling pulldown needs a secure high anchor.') }),
+  'vital-floor-4': () => ({ name:t('Two-day floor training'), about:t('Two short full-body workouts using floor space only. No table, bench, or pull-up bar.') }),
+  'vital-db-split-5': () => ({ name:t('Dumbbell upper / lower'), about:t('Four sessions per week with dumbbells and floor space, no bench. A lighter fifth week follows the block.') }),
+  'vital-machine-4': () => ({ name:t('Machine strength foundations'), about:t('Three beginner gym sessions per week using leg press, chest press and cable pulls.') }),
   'vital-full-body-4': () => ({ name: t('Gym foundations'), about: t('Train your full body three days a week. Begin at a comfortable effort while you learn the movement patterns.') }),
 }
 

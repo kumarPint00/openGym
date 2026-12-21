@@ -12,6 +12,7 @@ import { dayOverrideSheet, workoutDetailSheet, logPastWorkoutSheet } from '../sh
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
+import VitalRecoveryOverview from '../components/VitalRecoveryOverview.jsx'
 import { workoutWizardSheet } from '../components/VitalWorkoutWizard.jsx'
 import './vital-training-hub.css'
 
@@ -121,6 +122,7 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
     </section>}
     <VitalWeeklySummary S={S} today={today} action={<Button size="sm" variant="ghost" onClick={() => nav('/you')}>{t('See progress')}</Button>} />
     <section className="card vth-insights" aria-label={t('Training insights')}>
+      {isOn(S,'health') && <div><h2>{t('Muscle recovery')}</h2><VitalRecoveryOverview S={S} today={today} /></div>}
       <Button icon="figureStrength" onClick={() => nav('/muscles', { state: { from: '/stats' } })}>{t('Muscle map & recovery')}</Button>
       {isOn(S, 'motivation') && <Button icon="calendar" onClick={() => nav('/stats')}>{tn('{0}-week streak', '{0}-week streak', streakWeeks(S, today))}</Button>}
     </section>

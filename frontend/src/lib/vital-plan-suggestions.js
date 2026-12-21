@@ -1,6 +1,9 @@
 import { isoOf } from './format.ts'
 import { workoutDay } from './history.ts'
+import { scheduledStartOf } from './programme-start-date.js'
+import { programmesOf } from './programmes.js'
 import { dayPick } from './day-pick.ts'
+import { moveOptions, movePlannedSession, previewDay, snapshotPick } from './vital-week-preview.js'
 
 function shift(iso, days) {
   const date = new Date(iso + 'T12:00:00')
@@ -29,4 +32,30 @@ export function vitalPlanSuggestion(S, today) {
   if (goal > 1 && done.size >= 2 && done.size < goal) return {...data, kind:'review'}
   if (goal === 0 && done.size >= 2) return {...data, kind:'start', suggestedDays:Math.min(3,Math.round(done.size/2))}
   return {...data, kind:'keep'}
+}
+
+// Only suggest a dated entry that actually existed. Do not infer a missed
+// recurring session, move a coach/rotation/programme, or fill an intentional rest override.
+export function vitalPlanMove(S, today) {
+  const advice=vitalPlanSuggestion(S,today)
+  if (!['lighter','review'].includes(advice.kind) || advice.unlogged<2 || programmesOf(S).some(scheduledStartOf)) return null
+  const first=shift(today,-14)
+  const from=Object.keys(S.dayPlan || {}).sort().reverse().find(d=>
+    /^\d{4}-\d{2}-\d{2}$/.test(d) && shift(d,0)===d && d>=first && d<today &&
+    S.active?.d!==d && previewDay(S,d,today).status==='missed')
+  if (!from) return null
+  const ids=previewDay(S,from,today).ids
+  if (!ids.every(id=>S.routines?.some(r=>r.id===id && r.ex?.length))) return null
+  const to=moveOptions(S,from,today).find(d=>d>today && d<=shift(today,7) && !Object.hasOwn(S.dayPlan || {},d))
+  return to ? {from,to,ids} : null
+}
+
+export function applyVitalPlanMove(S, proposed, today) {
+  if (!proposed) return null
+  const fresh=vitalPlanMove(S,today)
+  if (!fresh || fresh.from!==proposed.from || fresh.to!==proposed.to || JSON.stringify(fresh.ids)!==JSON.stringify(proposed.ids)) return null
+  const [from,to]=[fresh.from,fresh.to]
+  const before={ [from]:snapshotPick(S,from), [to]:snapshotPick(S,to) }
+  if (!movePlannedSession(S,from,to,today)) return null
+  return {before,after:{[from]:snapshotPick(S,from),[to]:snapshotPick(S,to)}}
 }

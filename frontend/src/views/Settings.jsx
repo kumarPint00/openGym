@@ -1343,11 +1343,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
     data: () => <>
       {!DEMO && !user && <Section title="VITAL combined backup">
-        <Row icon="share" iconTint="var(--blue)" title="Export training + wellness"
+        <Row icon="share" iconTint="var(--blue)" title={t('Export training + wellness')}
           subtitle="Unencrypted JSON. Includes food, water and notes, not photo or video files." accessory="chevron" onClick={() => exportVital()} />
-        {hasMedia && <Row icon="share" iconTint="var(--blue)" title="Export training + wellness + media (ZIP)"
+        {hasMedia && <Row icon="share" iconTint="var(--blue)" title={t('Export training + wellness + media (ZIP)')}
           subtitle="Unencrypted archive. Includes media available on this device." accessory="chevron" onClick={() => exportVital(true)} />}
-        <Row icon="download" iconTint="var(--teal)" title="Restore training + wellness"
+        <Row icon="download" iconTint="var(--teal)" title={t('Restore training + wellness')}
           subtitle="Accepts the combined JSON or original combined ZIP. Keeps existing wellness dates." accessory="chevron" onClick={() => vitalBackupRef.current.click()} />
       </Section>}
       <Section title={t('Back up')}>

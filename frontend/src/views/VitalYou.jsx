@@ -1,19 +1,22 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
-import { fmtDateRange, fmtDur, fmtNum, fmtVol, todayISO } from '../lib/format.ts'
+import { fmtDate, fmtDateRange, fmtDur, fmtNum, fmtVol, todayISO } from '../lib/format.ts'
 import { t, tn } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
 import { recoverySheet } from '../components/RecoverySheet.jsx'
-import { calendarSheet } from '../sheets.jsx'
+import { calendarSheet, confirmSheet } from '../sheets.jsx'
 import { StreakCard } from '../components/Streak.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
 import { streakInfo } from '../lib/streak.ts'
+import VitalRecoveryOverview from '../components/VitalRecoveryOverview.jsx'
 import VitalProgressTrend from '../components/VitalProgressTrend.jsx'
 import VitalChallenge from '../components/VitalChallenge.jsx'
 import VitalSharing from '../components/VitalSharing.jsx'
 import { vitalProgressSummary } from '../lib/vital-progress-summary.js'
-import { vitalPlanSuggestion } from '../lib/vital-plan-suggestions.js'
+import { undoPicks } from '../lib/vital-week-preview.js'
+import { vitalPlanSuggestion, vitalPlanMove, applyVitalPlanMove } from '../lib/vital-plan-suggestions.js'
 import './vital-you.css'
 
 function Metric({ name, first, second, coverage }) {
@@ -22,6 +25,28 @@ function Metric({ name, first, second, coverage }) {
 
 function PlanSuggestion({ S, today }) {
   const advice = vitalPlanSuggestion(S, today)
+  const owner = useStore(s=>s.user?.id)
+  const move = vitalPlanMove(S, today)
+  const reviewMove = () => confirmSheet({
+    title:t('Move this workout to {0}?',fmtDate(move.to,true)),
+    message:t('Moves the dated workout from {0}. Your repeating week and logged workouts stay unchanged.',fmtDate(move.from,true)),
+    confirmText:t('Move this workout'),
+    onConfirm:()=>{
+      const store=useStore.getState()
+      if (store.user?.id!==owner) return
+      const toast=useUI.getState().toast
+      let change
+      store.update(state=>{change=applyVitalPlanMove(state,move,todayISO())})
+      if (!change) { toast(t('The schedule changed. Review the suggestion again.')); return }
+      toast(t('Workout moved to {0}',fmtDate(move.to,true)),{action:t('Undo'),onAction:()=>{
+        const latest=useStore.getState()
+        if (latest.user?.id!==owner) return
+        let undone
+        latest.update(state=>{undone=undoPicks(state,change.before,change.after)})
+        if (!undone) toast(t('The schedule changed and could not be undone.'))
+      }})
+    },
+  })
   const message = {
     managed: t('Keep your current rotation or programme. Review its schedule in Plan.'),
     insufficient: t('Not enough logged workouts or dated plans yet. Log a few sessions to see a useful suggestion.'),
@@ -34,6 +59,10 @@ function PlanSuggestion({ S, today }) {
     <h2 id="vital-you-planning">{t('Planning suggestion')}</h2>
     <p>{message}</p>
     <p className="small dim">{t('Past 14 days, excluding today: {0} workout days; {1} dated plans with no workout logged.', advice.completedDays, advice.unlogged)} {t('A missing log does not mean you did not train. No changes have been made.')}</p>
+    {move && <div>
+      <p>{t('One option: move your unlogged workout from {0} to {1}, an open day.',fmtDate(move.from,true),fmtDate(move.to,true))}</p>
+      <button type="button" className="btn tinted" onClick={reviewMove}>{t('Review this move')}</button>
+    </div>}
     <Link className="btn ghost" to="/plan">{t('Review plan')}</Link>
   </section>
 }
@@ -92,11 +121,8 @@ export default function VitalYou() {
     </section>
     {isOn(S,'health') && <section className="card vital-you-overview" aria-labelledby="vital-you-recovery">
       <h2 id="vital-you-recovery">{t('Recovery')}</h2>
-      <p className="small dim">{t('Muscle fatigue is a training estimate, not a health measurement.')}</p>
-      <div className="vital-you-recovery-links">
-        <Link className="btn ghost" to="/stats?section=lifts">{t('Muscle recovery in Stats')}</Link>
-        <button type="button" className="btn ghost" onClick={() => recoverySheet()}>{t('Log recovery')}</button>
-      </div>
+      <VitalRecoveryOverview S={S} today={today} />
+      <button type="button" className="btn ghost" onClick={() => recoverySheet()}>{t('Log recovery')}</button>
     </section>}
   </main>
 }

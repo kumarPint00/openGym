@@ -72,13 +72,13 @@ describe('the programme list', () => {
       filter.value = value
       filter.dispatchEvent(new Event('change', { bubbles: true }))
     })
-    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(7)
+    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(10)
     choose(filters[0], 'basics')
     choose(filters[1], 'beginner')
     choose(filters[2], 'bodyweight')
-    expect(host.querySelectorAll('.vital-explore-results li')).toHaveLength(1)
+    expect(host.querySelectorAll('.vital-explore-results li')).toHaveLength(2)
     expect(host.querySelector('.vital-explore-results').textContent).toContain('At-home foundation')
-    click(button('Add to my programmes'))
+    click([...host.querySelectorAll('.vital-explore-results > li')].find(el=>el.textContent.includes('At-home foundation')).querySelector('button[aria-label^="Add"]') || button('Add to my programmes'))
     const [programme] = Object.values(mocks.S.programmes)
     expect(programme.weeks).toHaveLength(4)
     expect(Object.keys(programme.days)).toHaveLength(3)
@@ -87,7 +87,7 @@ describe('the programme list', () => {
     choose(filters[2], 'dumbbells')
     expect(host.textContent).toContain('No programmes match these filters.')
     click(button('Clear filters'))
-    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(7)
+    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(10)
   })
 
   it('previews the specific days, exercises and weeks without mutating the plan', () => {
