@@ -1777,8 +1777,7 @@ export const useStore = create((set, get) => {
         next._ts = now
         next.active = running
         const at = read?.rev != null ? { rev: read.rev, wid: read.state?._wid } : metaOf().base
-        get().replaceState(next, !!uid, { baseRev: at?.rev ?? null, baseWid: at?.wid })
-        return
+        return get().replaceState(next, !!uid, { baseRev: at?.rev ?? null, baseWid: at?.wid })
       }
       const others = mergeWith.local ? mergeStates(cur, mergeWith.state) : mergeWith.state
       // The merge keeps the backup's reset stamp (prefer); a later one this copy or the server's
@@ -1789,8 +1788,9 @@ export const useStore = create((set, get) => {
       markPutBack(merged, [cur, mergeWith.state], now, next)
       merged._ts = now
       merged.active = carryActive({ unit: next.unit, active: running }, merged)
-      persist(merged, true)
+      const saved = persist(merged, true)
       if (mergeWith.rev != null) writeSync(mergeWith.rev, 0, mergeWith.state?._wid)
+      return saved
     },
     // A replace that is meant to reach the server (backup import, reset) is a deliberate
     // overwrite, not a change to merge: the push it arms goes without a baseRev — or, given one
@@ -1798,7 +1798,7 @@ export const useStore = create((set, get) => {
     // never takes the reset stamp back (keepReset).
     replaceState(S, push = false, { baseRev = null, baseWid } = {}) {
       if (push) { if (baseRev != null) replaceRev = { rev: baseRev, wid: baseWid }; else forceNext = true }
-      persist(keepReset(get().S, clone(S)), push)
+      return persist(keepReset(get().S, clone(S)), push)
     },
 
     // Fires after the moments where losing local data would actually hurt — a workout just

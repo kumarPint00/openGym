@@ -4,7 +4,8 @@
 // one place so both ways in ask the very same questions.
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t, tn } from '../lib/i18n.js'
+import { referencedFiles } from '../lib/media-refs.js'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
 import { syncMedia } from '../lib/media-sync.js'
 import { limitsFrom } from '../lib/media-limits.js'
@@ -14,15 +15,26 @@ export async function confirmBackupImport(read, { onDone } = {}) {
   const toast = m => useUI.getState().toast(m)
   const { importConflict, importBackup } = useStore.getState()
   const apply = async mergeWith => {
+    // Only a ZIP promises to contain files. A JSON-only backup never claims to.
+    const archived = new Set(read.files.map(file => file.hash))
+    let missing = read.zip ? referencedFiles(read.state).filter(file => !archived.has(file.hash)).length : 0
+    let stored = 0
     if (read.files.length) {
       const { storeBackupMedia } = await import('../lib/backup-media.js')
-      await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
+      const result = await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
+      missing += result.skipped
+      stored = result.stored
     }
-    importBackup(read.state, { mergeWith })
+    if (importBackup(read.state, { mergeWith }) === false) {
+      toast(t('Backup could not be saved on this device. Keep the backup file and try again.'))
+      return
+    }
     // The photos it brought are pending here and maybe gone from the server (a reset): sent now,
     // not after the ten-minute dedupe of the run before the reset.
-    if (read.files.length) syncMedia({ force: true })
-    toast(t('Backup imported'))
+    if (stored) syncMedia({ force: true })
+    toast(missing
+      ? tn('Backup imported, but {0} media file could not be restored.', 'Backup imported, but {0} media files could not be restored.', missing)
+      : t('Backup imported'))
     onDone?.()
   }
   // Signed in, the server is asked first: a workout logged since the backup was made, or on
