@@ -15,6 +15,8 @@ import { effortOf, modeOf, isBw } from '../lib/history.ts'
 import { exOr } from '../lib/exercises.ts'
 import { weightIncrement } from '../lib/progression.ts'
 import { REST } from '../lib/rotation.js'
+import { cancelProgrammeStart, isProgrammeStartDate, programmeStartConflict, programmeStartPreview,
+  programmeStartReviewsMatch, scheduledStartOf, scheduleProgrammeStart } from '../lib/programme-start-date.js'
 import { buildExploreProgramme, exploreProgrammeOptions } from '../lib/vital-programme-explore.js'
 import './vital-programme-explore.css'
 import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.js'
@@ -65,7 +67,10 @@ function confirmStart(p) {
     confirmText: t('Start programme'),
     onConfirm: () => {
       let started = false
-      useStore.getState().update(s => { started = startProgramme(s, p.id) })
+      useStore.getState().update(s => {
+        started = startProgramme(s, p.id)
+        if (started) cancelProgrammeStart(s, p.id)
+      })
       if (started) useUI.getState().toast(t('Week 1 starts now. Have fun!'))
     },
   })
@@ -77,6 +82,74 @@ function confirmEnd(name) {
     confirmText: t('End programme'),
     onConfirm: () => useStore.getState().update(s => { endProgramme(s) }),
   })
+}
+
+function futureConflictText(key, preview) {
+  switch (key) {
+    case 'noSchedule': return t('Add at least one available routine to this programme first.')
+    case 'anotherScheduled': return t('Cancel the other scheduled programme before choosing a new start.')
+    case 'managed': return t('End your current programme or switch your rotation to a weekly plan before scheduling this start.')
+    case 'workout': return t('Finish or discard your open workout before this programme can start.')
+    case 'dated': return t('Your dated plans are protected. Move those sessions to before the start, or choose a date after your last dated plan: {0}.', preview.datedConflicts.at(-1))
+    default: return ''
+  }
+}
+
+function ProgrammeStartDate({ S, p }) {
+  const [open, setOpen] = useState(false)
+  const [on, setOn] = useState('')
+  const [result, setResult] = useState('')
+  const nav = useNavigate()
+  const today = todayISO()
+  const pending = scheduledStartOf(p)
+  const requested = pending && pending <= today ? today : pending || on
+  const preview = programmeStartPreview(S, p.id, requested)
+  const conflict = preview && programmeStartConflict(S, p.id, requested, preview, { due: !!pending && pending <= today })
+  const changed = pending && !programmeStartReviewsMatch(p.plannedStart.review, preview?.review)
+  const reason = conflict ? futureConflictText(conflict, preview)
+    : changed ? t('The programme or weekly plan changed. Cancel this start and preview the updated schedule before scheduling again.') : ''
+  const name = id => id === REST ? t('Rest day') : (S.routines || []).find(r => r.id === id)?.name
+  if (pending) return <section className="card" aria-label={t('Scheduled programme start')}>
+    <div className="lbl2">{t('Scheduled programme start')}</div>
+    <p>{t('Start date: {0}', pending)}</p>
+    <p className="small dim">{t('This programme starts when you open VITAL on or after that date, if your plan is still clear.')}</p>
+    {reason && <p className="small" role="status">{reason}</p>}
+    <div className="prog-actions">
+      {conflict === 'dated' && <Button onClick={() => nav('/plan')}>{t('Review my plan')}</Button>}
+      <Button variant="tinted" onClick={() => {
+        useStore.getState().update(s => { cancelProgrammeStart(s, p.id) })
+        setOpen(false); setResult(t('Scheduled start cancelled. Your plan is unchanged.'))
+      }}>{t('Cancel scheduled start')}</Button>
+    </div>
+  </section>
+  return <div>
+    <Button variant="tinted" icon="calendar" aria-expanded={open} onClick={() => { setOpen(!open); setResult('') }}>{t('Choose a future start date')}</Button>
+    {result && <p role="status" className="small">{result}</p>}
+    {open && <section className="card" aria-label={t('Preview programme start')} style={{ marginTop: 8 }}>
+      <label className="lbl2" htmlFor="programme-start-date">{t('Programme start date')}</label>
+      <input id="programme-start-date" type="date" min={today} className="input" value={on} onChange={e => { setOn(e.target.value); setResult('') }} />
+      <p className="small dim">{t('Your plan stays unchanged until you open VITAL on or after this date. The programme then replaces the repeating week, and ending it restores your previous plan. Dated sessions are never replaced by a scheduled start.')}</p>
+      {on && (!isProgrammeStartDate(on) || on <= today) && <p className="small" role="status">{t('Choose a date after today. To start today, use Start programme.')}</p>}
+      {preview && on > today && <>
+        <h3>{t('Preview programme start')}</h3>
+        <p className="small">{t('Start date: {0}', on)}</p>
+        {preview.sequence ? <p className="small">{t('Rotation order: {0}', preview.sequence.map(name).filter(Boolean).join(' → '))}</p>
+          : preview.dates.length ? <ul>{preview.dates.map(({ day, routines }) => <li key={day}>{day}: {routines.map(name).join(' + ')}</li>)}</ul>
+            : <p className="small">{t('There are no sessions left in that calendar week. Choose an earlier day to use week 1 for training.')}</p>}
+        <p className="small dim">{t('Week 1 uses the calendar week of the actual start. If you reopen VITAL later, week 1 begins then.')}</p>
+        {reason && <p className="small" role="status">{reason}</p>}
+        <div className="prog-actions">
+          {conflict === 'dated' && <Button onClick={() => nav('/plan')}>{t('Review my plan')}</Button>}
+          <Button variant="primary" disabled={!!reason} onClick={() => {
+            let saved
+            useStore.getState().update(s => { saved = scheduleProgrammeStart(s, p.id, on, preview.review) })
+            if (!saved) setResult(t('Your plan changed. Review the preview before saving again.'))
+            else setResult('')
+          }}>{t('Confirm scheduled start')}</Button>
+        </div>
+      </>}
+    </section>}
+  </div>
 }
 
 /** The running programme's card: where it stands, and what to do with it. */
@@ -139,7 +212,7 @@ export default function Programmes() {
     <RunningCard S={S} nav={nav} />
     <Section title={t('Your programmes')}>
       {list.length ? list.map(p => <Row key={p.id} icon="calendar" title={p.name || t('Programme')} accessory="chevron"
-        subtitle={tn('{0} week', '{0} weeks', p.weeks.length) + (p.id === runningId ? ' · ' + t('running') : '')}
+        subtitle={tn('{0} week', '{0} weeks', p.weeks.length) + (p.id === runningId ? ' · ' + t('running') : scheduledStartOf(p) ? ' · ' + t('Start date: {0}', scheduledStartOf(p)) : '')}
         onClick={() => nav('/plan/prog/' + p.id)} />)
         : <EmptyState className="in-sect" text={t('No programmes yet. Make one from your plan, or grab a starter below.')}>
           <Button variant="tinted" icon="plus" onClick={create}>{t('New programme')}</Button>
@@ -382,6 +455,7 @@ export function ProgrammeEdit() {
     </Section>
     <div className="prog-actions col">
       {!running && <Button variant="primary" icon="play" disabled={!summary} onClick={() => confirmStart(p)}>{t('Start programme')}</Button>}
+      {!running && <ProgrammeStartDate key={id} S={S} p={p} />}
       <Button variant="tinted" icon="share" onClick={() => exportProgrammeFile(id)}>{t('Share programme')}</Button>
       <Button variant="danger" icon="trash" onClick={remove}>{t('Delete programme')}</Button>
     </div>

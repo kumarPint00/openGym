@@ -363,7 +363,7 @@ export const rpeAs = (rpe, effort) => (effort === 'rir' ? { k: 'RIR', v: Math.ma
 export function bundleProgramme(p) {
   const n = normalizeProgramme(p)
   if (!n) return null
-  const { at, src, ...rest } = n
+  const { at, src, plannedStart, ...rest } = n
   return rest
 }
 

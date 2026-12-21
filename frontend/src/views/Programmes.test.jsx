@@ -124,6 +124,26 @@ describe('a programme', () => {
     mocks.params = { id: 'P' }
   }
 
+  it('previews, protects dated sessions, schedules, and cancels from the saved programme', () => {
+    seed()
+    mocks.S.dayPlan['2026-10-28'] = 'r1'
+    render(<ProgrammeEdit />)
+    click(button('Choose a future start date'))
+    const picker = host.querySelector('input[type=date]')
+    act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(picker, '2026-10-27'); picker.dispatchEvent(new Event('input', { bubbles: true })) })
+    expect(host.textContent).toContain('2026-10-28: Legs')
+    expect(button('Confirm scheduled start').disabled).toBe(true)
+    delete mocks.S.dayPlan['2026-10-28']
+    render(<ProgrammeEdit />)
+    click(button('Confirm scheduled start'))
+    expect(mocks.S.programmes.P.plannedStart.on).toBe('2026-10-27')
+    expect(mocks.S.programme).toBeNull()
+    expect(mocks.S.week).toEqual({ 1: ['r1'] })
+    render(<ProgrammeEdit />)
+    click(button('Cancel scheduled start'))
+    expect(mocks.S.programmes.P.plannedStart).toBeUndefined()
+  })
+
   it('starts after a confirm, shows where it stands, and ends with the plan back', () => {
     seed()
     render(<ProgrammeEdit />)

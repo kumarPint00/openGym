@@ -5,6 +5,7 @@ import { offlineBuild } from './lib/build-caps.js'
 import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
+import { applyDueProgrammeStart, dueProgrammeStart } from './lib/programme-start-date.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
@@ -158,6 +159,20 @@ function Shell() {
   const loc = useLocation()
   const navType = useNavigationType()
   const { S, user, ready } = useStore()
+  // First foreground opening on/after the selected local day. Recheck against
+  // the latest state before applying, and never write just to poll.
+  useEffect(() => {
+    if (!ready || DEMO) return
+    const check = () => {
+      if (document.hidden) return
+      const { S: current, update } = useStore.getState()
+      if (dueProgrammeStart(current)) update(s => { applyDueProgrammeStart(s) })
+    }
+    check()
+    document.addEventListener('visibilitychange', check)
+    const timer = window.setInterval(check, 60_000)
+    return () => { document.removeEventListener('visibilitychange', check); window.clearInterval(timer) }
+  }, [ready, S.programmes])
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
