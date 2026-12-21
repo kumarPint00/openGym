@@ -48,3 +48,5 @@ With the watch already paired through the phone's manufacturer companion app:
 The emulator verified the phone upgrade, offline builder and archive
 round-trip. Simulations and build checks are not evidence of a physical
 Wearable Data Layer connection or Health Connect write.
+
+The matching signed QA watch-only package was assembled and verified locally (228 Wear unit tests, no failures). Package ID and certificate matched the QA phone package. Actual pairing and Health Connect are not yet verified.
