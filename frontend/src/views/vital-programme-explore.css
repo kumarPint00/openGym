@@ -1,0 +1,10 @@
+.vital-explore { margin-block: 1rem; }
+.vital-explore h2 { font-size: var(--fs-title3, 1.25rem); }
+.vital-explore h2, .vital-explore h3 { margin: 0 0 .5rem; }
+.vital-explore-filters, .vital-explore-results { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.vital-explore-filters label { display: grid; gap: .25rem; font-size: var(--fs-footnote, .875rem); font-weight: 600; min-width: 0; }
+.vital-explore-filters select { width: 100%; min-height: 44px; }
+.vital-explore-results { list-style: none; padding: 0; margin: 0; }
+.vital-explore-results li { min-width: 0; display: flex; flex-direction: column; gap: .45rem; margin: 0; }
+.vital-explore-results li p { margin: 0; }
+.vital-explore-results li button { margin-top: auto; align-self: start; min-height: 44px; }

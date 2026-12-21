@@ -13,9 +13,8 @@
 //   openGym            our own CSV export, lib/export-csv.js WORKOUT_COLUMNS (#647)
 // Read from the header GymMane documents in its code (not from a real file yet, #647):
 //   GymMane            date,exercise,muscle,set,reps,weight_kg,volume_kg,est_1rm_kg,distance_km,duration_s,rpe
-// Anything else falls through to loose header matching, which covers Lyfta and the
-// spreadsheet round-trips people actually have on disk, as long as the file has a
-// date, an exercise name and something measured.
+// The Lyfta Title/Date layout has separate workout Duration and set Time columns.
+// Other variants and spreadsheets fall through to loose header matching.
 //
 // Apple Health is a different animal — an XML dump, often hundreds of MB — and only its
 // body-weight records are interesting here. parseBodyweight() scans for those without
@@ -169,6 +168,7 @@ export function detectSource(header) {
   if (h.includes('exercise') && h.includes('est 1rm kg')) return 'GymMane'
   if (h.includes('exercise title') && h.includes('set index')) return 'Hevy'
   if (h.includes('exercise name') && h.includes('set order')) return 'Strong'
+  if (['title', 'date', 'duration', 'exercise', 'superset id', 'weight', 'reps', 'time', 'set type'].every(k => h.includes(k))) return 'Lyfta'
   if (h.includes('exercise') && h.includes('kind')) return 'FitNotes (iOS)'
   if (h.includes('exercise') && h.includes('weight unit')) return 'FitNotes'
   if (h.includes('exercise') && h.includes('category')) return 'FitNotes'
@@ -658,7 +658,14 @@ export function priorCustom(customEx, id, name) {
 export function parseWorkoutCSV(text, opts = {}) {
   const rows = parseCSV(text)
   if (rows.length < 2) return { error: 'empty' }
-  return parseWorkoutRows(rows, mapHeader(rows[0]), detectSource(rows[0]), opts)
+  const source = detectSource(rows[0])
+  const map = mapHeader(rows[0])
+  if (source === 'Lyfta') {
+    const header = rows[0].map(norm)
+    map.workoutDuration = header.indexOf('duration')
+    map.time = header.indexOf('time')
+  }
+  return parseWorkoutRows(rows, map, source, opts)
 }
 
 /**
@@ -714,7 +721,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   }
   const sessionKeyOf = (when, r) => map.session !== undefined
     ? when.d + '|' + cell(r, 'session')
-    : (source === 'Strong' || source === 'Hevy' || own) && when.t != null
+    : source === 'Lyfta' || ((source === 'Strong' || source === 'Hevy' || own) && when.t != null)
     ? when.d + '|' + when.t + '|' + (cell(r, 'workoutName') || '')
     : when.d
 
@@ -763,7 +770,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (cell(r, 'loggingMode').toLowerCase() === 'time' && !secs) { secs = reps; reps = 0 }
     // FitNotes keeps a hold (a plank, a dead hang) only in its Time column, "0:01:30": the set's
     // own time, as exact seconds. Its treadmill rows have a distance and stay cardio below.
-    const fnSecs = /^FitNotes/.test(source) && map.seconds === undefined ? clockSeconds(cell(r, 'time')) : 0
+    const fnSecs = (/^FitNotes/.test(source) || source === 'Lyfta') && map.seconds === undefined ? clockSeconds(cell(r, 'time')) : 0
     const setNoteRaw = source === 'Hevy' ? hevyNote(cell(r, 'note')) : cell(r, 'note')
     const setNote = keepNotes ? setNoteRaw : ''
     // Ours keeps cardio minutes to hundredths, the way the app stores them.

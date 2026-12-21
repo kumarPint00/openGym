@@ -14,7 +14,8 @@ import { effortOf, modeOf, isBw } from '../lib/history.ts'
 import { exOr } from '../lib/exercises.ts'
 import { weightIncrement } from '../lib/progression.ts'
 import { REST } from '../lib/rotation.js'
-import { starterProgrammeOptions, buildStarterProgramme } from '../lib/starter.js'
+import { buildExploreProgramme, exploreProgrammeOptions } from '../lib/vital-programme-explore.js'
+import './vital-programme-explore.css'
 import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.js'
 import { dbLoadOf } from '../lib/dumbbells.ts'
 import {
@@ -28,6 +29,8 @@ const STARTER_COPY = {
   'strength-4': () => ({ name: t('Strength block, 4 weeks'), about: t('Three days on the 5×5 routines, a little heavier every week, then a light week to bounce back.') }),
   'hypertrophy-6': () => ({ name: t('Upper / lower by effort, 6 weeks'), about: t('Four days. Your progression picks the weights, the effort climbs to RPE 9, then a deload.') }),
   'linear-12': () => ({ name: t('Linear 5×5 style, 12 weeks'), about: t('Three days of plain linear progression, with a deload every fourth week.') }),
+  'vital-home-4': () => ({ name: t('At-home foundation'), about: t('Alternate two bodyweight routines. Start with comfortable reps and leave time to recover.') }),
+  'vital-dumbbell-4': () => ({ name: t('Dumbbell muscle builder'), about: t('Alternate two full-body sessions with dumbbells, then finish with a lighter week.') }),
 }
 
 const RPES = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
@@ -53,11 +56,14 @@ function scheduleSummary(S, p) {
 function confirmStart(p) {
   confirmSheet({
     title: t('Start “{0}”?', p.name || t('Programme')),
-    message: t('Its schedule takes over your plan until you end it. Then your plan comes back as it was.'),
+    message: programmeStatus(useStore.getState().S)
+      ? t('Starting this programme ends the active one and switches your schedule. Your original plan returns when you end the new programme.')
+      : t('Its schedule takes over your plan until you end it. Then your plan comes back as it was.'),
     confirmText: t('Start programme'),
     onConfirm: () => {
-      useStore.getState().update(s => { startProgramme(s, p.id) })
-      useUI.getState().toast(t('Week 1 starts now. Have fun!'))
+      let started = false
+      useStore.getState().update(s => { started = startProgramme(s, p.id) })
+      if (started) useUI.getState().toast(t('Week 1 starts now. Have fun!'))
     },
   })
 }
@@ -108,6 +114,13 @@ export default function Programmes() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
+  const [goal, setGoal] = useState('')
+  const [level, setLevel] = useState('')
+  const [equipment, setEquipment] = useState('')
+  const options = exploreProgrammeOptions({ goal, level, equipment })
+  const goalLabels = { strength: t('Gain strength'), muscle: t('Build muscle'), basics: t('Learn the basics') }
+  const levelLabels = { beginner: t('Beginner'), intermediate: t('Intermediate') }
+  const equipmentLabels = { gym: t('Gym equipment'), dumbbells: t('Dumbbells'), bodyweight: t('Bodyweight only') }
   const list = programmesOf(S)
   const runningId = programmeStatus(S)?.programme.id
 
@@ -117,7 +130,7 @@ export default function Programmes() {
     nav('/plan/prog/' + p.id)
   }
   const addStarter = id => {
-    const built = buildStarterProgramme(id, STARTER_COPY[id]().name)
+    const built = buildExploreProgramme(id, STARTER_COPY[id]().name)
     if (!built) return
     update(s => {
       s.routines = [...(s.routines || []), ...built.routines]
@@ -143,13 +156,37 @@ export default function Programmes() {
         </EmptyState>}
     </Section>
     {list.length > 0 && <Button variant="tinted" icon="plus" onClick={create}>{t('New programme')}</Button>}
-    <Section title={t('Starter programmes')} footer={t('Each adds its own routines, so your plan stays as it is until you start it.')}>
-      {starterProgrammeOptions().map(o => {
+    <section className="vital-explore" aria-labelledby="vital-explore-title">
+      <h2 id="vital-explore-title">{t('Explore programmes')}</h2>
+      <p className="small dim">{t('Find a starter programme by goal, level and equipment. Adding one does not change your schedule; review it and start when ready.')}</p>
+      <div className="vital-explore-filters">
+        <label>{t('Goal')}<select className="input" aria-label={t('Goal')} value={goal} onChange={e => setGoal(e.target.value)}>
+          <option value="">{t('Any goal')}</option>
+          {Object.entries(goalLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select></label>
+        <label>{t('Experience level')}<select className="input" aria-label={t('Experience level')} value={level} onChange={e => setLevel(e.target.value)}>
+          <option value="">{t('Any level')}</option>
+          {Object.entries(levelLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select></label>
+        <label>{t('Equipment')}<select className="input" aria-label={t('Equipment')} value={equipment} onChange={e => setEquipment(e.target.value)}>
+          <option value="">{t('Any equipment')}</option>
+          {Object.entries(equipmentLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select></label>
+      </div>
+      <p className="small dim" role="status">{tn('{0} programme found', '{0} programmes found', options.length)}</p>
+      {options.length ? <ul className="vital-explore-results">{options.map(o => {
         const c = STARTER_COPY[o.id]()
-        return <Row key={o.id} icon="clipboard" title={c.name} accessory="chevron"
-          subtitle={c.about + ' ' + tn('{0} day a week', '{0} days a week', o.days)} onClick={() => addStarter(o.id)} />
-      })}
-    </Section>
+        return <li className="card" key={o.id}>
+          <h3>{c.name}</h3>
+          <p className="small dim">{[goalLabels[o.goal], levelLabels[o.level], equipmentLabels[o.equipment]].join(' · ')}</p>
+          <p className="small">{tn('{0} day a week', '{0} days a week', o.days)} · {tn('{0} week', '{0} weeks', o.weeks)}</p>
+          <p className="small dim">{c.about}</p>
+          <Button variant="tinted" icon="plus" aria-label={t('Add {0} to my programmes', c.name)} onClick={() => addStarter(o.id)}>{t('Add to my programmes')}</Button>
+        </li>
+      })}</ul> : <EmptyState text={t('No programmes match these filters.')}>
+        <Button variant="tinted" onClick={() => { setGoal(''); setLevel(''); setEquipment('') }}>{t('Clear filters')}</Button>
+      </EmptyState>}
+    </section>
   </div>
 }
 

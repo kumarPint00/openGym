@@ -198,9 +198,10 @@ export default function Plan() {
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
     <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
       options={[{ value: 'schedule', label: t('Schedule') }, { value: 'routines', label: t('Routines') }]} />
-    {progChip && <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
-      <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc">{progChip}</span>
-    </button>}
+    <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')} aria-label={t('Explore programmes')}>
+      <Icon name="calendar" /><span className="grow">{t('Explore programmes')}{progChip ? ' · ' + (S.programmes?.[S.programme?.id]?.name || t('Programme')) : ''}</span>
+      {progChip ? <span className="tag acc">{progChip}</span> : <Icon name="chevronRight" />}
+    </button>
     {view === 'routines'
       ? <Routines S={S} update={update} nav={nav} />
       : <Schedule S={S} update={update} nav={nav} mode={mode} />}

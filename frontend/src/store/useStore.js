@@ -787,6 +787,7 @@ export const useStore = create((set, get) => {
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
     }
+    return saved
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
   const finishBoot = (extra = {}) => {
@@ -1766,8 +1767,7 @@ export const useStore = create((set, get) => {
         markPutBack(merged, [cur], now, next)
         merged._ts = now
         merged.active = carryActive({ unit: next.unit, active: running }, merged)
-        persist(merged, false)
-        return
+        return persist(merged, false)
       }
       if (!mergeWith?.state || !uid) {
         stampRestore(next, [cur, server], now)

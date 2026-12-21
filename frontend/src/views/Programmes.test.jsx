@@ -56,13 +56,38 @@ describe('the programme list', () => {
   it('adds a starter programme with its own routines and opens it', () => {
     render(<Programmes />)
     expect(host.textContent).toContain('No programmes yet.')
-    click(button('Strength block, 4 weeks'))
+    click(host.querySelector('button[aria-label="Add Strength block, 4 weeks to my programmes"]'))
     const [p] = Object.values(mocks.S.programmes)
     expect(p).toMatchObject({ src: 'strength-4', name: 'Strength block, 4 weeks' })
     expect(p.weeks).toHaveLength(4)
     expect(mocks.S.routines).toHaveLength(4)
     expect(mocks.S.week).toEqual({ 1: ['r1'] })
     expect(mocks.navs.at(-1)).toBe('/plan/prog/' + p.id)
+  })
+
+  it('filters by goal, level and equipment, finds no matches, and clears filters', () => {
+    render(<Programmes />)
+    const filters = host.querySelectorAll('.vital-explore select')
+    const choose = (filter, value) => act(() => {
+      filter.value = value
+      filter.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(host.querySelectorAll('.vital-explore-results li')).toHaveLength(5)
+    choose(filters[0], 'basics')
+    choose(filters[1], 'beginner')
+    choose(filters[2], 'bodyweight')
+    expect(host.querySelectorAll('.vital-explore-results li')).toHaveLength(1)
+    expect(host.querySelector('.vital-explore-results').textContent).toContain('At-home foundation')
+    click(button('Add to my programmes'))
+    const [programme] = Object.values(mocks.S.programmes)
+    expect(programme.weeks).toHaveLength(4)
+    expect(Object.keys(programme.days)).toHaveLength(3)
+    expect(mocks.S.week).toEqual({ 1: ['r1'] })
+    expect(mocks.S.programme).toBeNull()
+    choose(filters[2], 'gym')
+    expect(host.textContent).toContain('No programmes match these filters.')
+    click(button('Clear filters'))
+    expect(host.querySelectorAll('.vital-explore-results li')).toHaveLength(5)
   })
 
   it('makes a new one from the plan you have', () => {
