@@ -6,16 +6,36 @@ import { t, tn } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
 import { recoverySheet } from '../components/RecoverySheet.jsx'
 import { vitalProgressSummary } from '../lib/vital-progress-summary.js'
+import { vitalPlanSuggestion } from '../lib/vital-plan-suggestions.js'
 import './vital-you.css'
 
 function Metric({ name, first, second, coverage }) {
   return <div className="vital-you-metric"><dt>{name}</dt><dd><strong>{first}</strong><small>{t('Previous period: {0}', second)}</small>{coverage && <small>{coverage}</small>}</dd></div>
 }
 
+function PlanSuggestion({ S, today }) {
+  const advice = vitalPlanSuggestion(S, today)
+  const message = {
+    managed: t('Keep your current rotation or programme. Review its schedule in Plan.'),
+    insufficient: t('Not enough logged workouts or dated plans yet. Log a few sessions to see a useful suggestion.'),
+    lighter: t('Try {0} training days next week instead of {1}. Keep your routines and put the hardest-to-attend session on pause.', advice.suggestedDays, advice.targetDays),
+    review: t('Your recent workout frequency is below the current weekly template. If the schedule no longer fits, consider moving a session to a day you can make.'),
+    start: t('Consider starting with {0} training days a week, close to what you have logged recently.', advice.suggestedDays),
+    keep: t('Keep your current schedule for now. Check it again after another week of logging.'),
+  }[advice.kind]
+  return <section className="card vital-you-overview" aria-labelledby="vital-you-planning">
+    <h2 id="vital-you-planning">{t('Planning suggestion')}</h2>
+    <p>{message}</p>
+    <p className="small dim">{t('Past 14 days, excluding today: {0} workout days; {1} dated plans with no workout logged.', advice.completedDays, advice.unlogged)} {t('A missing log does not mean you did not train. No changes have been made.')}</p>
+    <Link className="btn ghost" to="/plan">{t('Review plan')}</Link>
+  </section>
+}
+
 export default function VitalYou() {
   const S = useStore(state => state.S)
   const [period, setPeriod] = useState(7)
-  const {days,current,previous} = vitalProgressSummary(S, todayISO(), period)
+  const today = todayISO()
+  const {days,current,previous} = vitalProgressSummary(S, today, period)
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const duration = p => p.timed ? (p.duration < 60000 ? t('Under a minute') : fmtDur(p.duration)) : t('Not tracked')
   const volume = p => p.measured ? fmtVol(Math.round(p.volume * 10)/10, unit) : t('Not tracked')
@@ -51,6 +71,7 @@ export default function VitalYou() {
       </div>}
       {current.count > 0 && <p className="small dim">{t('Duration and load use available workout records. Volume follows your training settings.')}</p>}
     </section>
+    <PlanSuggestion S={S} today={today} />
     <section className="vital-you-links" aria-label={t('Progress tools')}>
       {links.map(([path,label,sub]) => <Link className="card vital-you-link" to={path} key={path}><strong>{label}</strong><span>{sub}</span></Link>)}
     </section>
