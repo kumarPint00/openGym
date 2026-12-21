@@ -24,6 +24,8 @@ import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favo
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { libraryOn } from '../lib/shared-api.js'
 import { isOn } from '../lib/modules.js'
+import { featuredMovements } from '../lib/vital-exercise-guide.js'
+import './vital-exercises.css'
 
 export default function Library() {
   const nav = useNavigate()
@@ -35,6 +37,7 @@ export default function Library() {
   // Several picks each (Discord): cables or dumbbells, strength or stretching.
   const [eq, setEq] = useState([])
   const [cat, setCat] = useState([])
+  const [scope, setScope] = useState('common')
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   const [shown, setShown] = useState(40)
   const bpStrip = useRef(null)
@@ -55,10 +58,15 @@ export default function Library() {
   const gymHidden = q.trim() ? base.length - eqFiltered.length : 0
   // An equipment pick the search narrowed away is dropped for this view, so you never hit a dead end.
   const { on: eqOn, list: narrowedList } = byEquipment(eqFiltered, eq)
+  const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length)
+  const browsingCommon = !narrowed && scope === 'common'
+  // Search and filter the complete catalogue, regardless of the shelf selected for browsing.
+  const common = browsingCommon ? featuredMovements(narrowedList, e => isFav(S, e.id) || (S.customEx || []).some(own => own?.id === e.id)) : []
+  const visiblePool = browsingCommon && common.length ? common : narrowedList
   // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order;
   // while searching, the exercises you have logged or planned follow right after them.
   const usage = useMemo(() => (q.trim() ? usageOf(S) : null), [q, S.routines, S.workouts])
-  const f = usage ? sortYoursFirst(narrowedList, S, usage) : sortFavouritesFirst(narrowedList, S)
+  const f = usage ? sortYoursFirst(visiblePool, S, usage) : sortFavouritesFirst(visiblePool, S)
   useRevealActiveChip(bpStrip, bp)
   // Type and equipment live in the Filters sheet (P7). It works out its own options from the same
   // search and body part, so a choice it offers is never a dead end either.
@@ -73,7 +81,6 @@ export default function Library() {
     onChange={(c, e) => { setCat(c); setEq(e); setShown(40) }} />)
   // A live count at the end of the search field while a search or filter narrows the list
   // (idea and first version: GitLab !31) — how many are left, before scrolling to find out.
-  const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length)
   // Close but not exact (a typo too many, most of the words, a similar name), under the results
   // once they are all on screen, so a search almost never ends on "No match".
   // Worked out a beat behind the typing (useDeferredValue): the list itself never waits for it.
@@ -138,6 +145,17 @@ export default function Library() {
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on ichip' : '')} aria-pressed={bp === b}
         onClick={() => { setBp(bp === b ? '' : b); setShown(40) }}>{capFirst(t(b))}{bp === b && <Icon name="xmark" />}</button>)}
     </div>
+    <section className="vital-library-scope" aria-label={t('Exercise collections')}>
+      <div className="chips" aria-label={t('Browse exercises')}>
+        <button type="button" className={'chip' + (scope === 'common' && !narrowed ? ' on' : '')} aria-pressed={scope === 'common' && !narrowed}
+          onClick={() => { setScope('common'); setQ(''); setBp(''); setEq([]); setCat([]); setShown(40) }}>{t('Common movements')}</button>
+        <button type="button" className={'chip' + (scope === 'all' || narrowed ? ' on' : '')} aria-pressed={scope === 'all' || narrowed}
+          onClick={() => { setScope('all'); setShown(40) }}>{t('All exercises')}</button>
+      </div>
+      <p className="small dim">{narrowed ? t('Searching and filtering all exercises.') : browsingCommon && common.length
+        ? t('Popular movement patterns, plus your favourites and custom exercises. Search always checks the full catalogue.')
+        : t('Browse the full catalogue, including equipment and movement variations.')}</p>
+    </section>
     <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
       <div className="item ex-new" data-tour="lib-new" {...tappable(() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim()))}>
         <div className="thumb thumb-x"><Icon name="plusCircle" /></div>

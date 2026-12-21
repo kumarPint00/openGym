@@ -1,0 +1,32 @@
+.vital-set-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .45rem;
+  margin: .4rem .5rem .25rem;
+  padding: .35rem .55rem;
+  border-radius: .5rem;
+  background: var(--surface-2);
+  color: var(--text, currentColor);
+  font-size: var(--fs-footnote);
+  overflow-wrap: anywhere;
+}
+.vital-set-reference bdi {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vital-swap-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  margin-block: .2rem;
+  padding-inline: .65rem;
+  border-radius: .55rem;
+  font: inherit;
+  font-size: var(--fs-footnote);
+  font-weight: 650;
+}
+.focus-card > .vital-set-reference { margin-inline: 0; }
+.focus-card > .vital-swap-quick { justify-self: start; }

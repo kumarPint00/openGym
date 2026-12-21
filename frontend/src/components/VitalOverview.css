@@ -32,3 +32,29 @@
 @media (prefers-reduced-motion: reduce) { .vital-plan-action:active { transform: none; } }
 
 .vital-home-wellness{display:block;width:100%;margin-block:0 14px;font:inherit;font-weight:650;min-height:44px;padding:10px 14px;background:#a6f1cb;color:#102b30;border:0;border-radius:12px;cursor:pointer}.vital-home-wellness:focus-visible{outline:3px solid #68c7a0;outline-offset:2px}
+
+/* Today / Resume must be the first useful action, before the calendar and extras. */
+.vital-overview-primary { margin-block-end: 10px; }
+.vital-primary-workout {
+  display: flex; align-items: center; justify-content: center; gap: .6rem;
+  min-height: 48px; width: 100%; border: 0; border-radius: 14px;
+  background: #a6f1cb; color: #102b30; padding: 10px 16px; cursor: pointer;
+  font: inherit; font-weight: 760;
+}
+.vital-overview-sessions { display: grid; gap: 8px; margin-block-end: 14px; }
+.vital-overview .today-row {
+  margin: 0; min-width: 0; min-height: 58px; padding: 10px 12px;
+  background: #f2fbf6; color: #102b30; border: 1px solid #b7e2d0;
+  border-radius: 15px; cursor: pointer;
+}
+.vital-overview .today-row .lbl2, .vital-overview .today-row .ss { color: #315a54; }
+.vital-overview .today-row .ttl { overflow-wrap: anywhere; }
+.vital-overview .today-row .tag.acc { color: #102b30; background: #a6f1cb; }
+.vital-overview .today-row .today-done-tag { color: #1e5e48; background: #daf0e4; }
+.vital-overview .today-row:focus-visible { outline: 3px solid #a6f1cb; outline-offset: 3px; }
+.vital-overview .vital-plan-action { color: #e9faf2; background: #ffffff12; border: 1px solid #a6f1cb77; }
+.vital-home-wellness { color: var(--label); background: var(--surface-2); border: 1px solid var(--sep); }
+@media (max-width: 380px) {
+  .vital-overview { padding: 14px; }
+  .vital-overview .today-row { padding-inline: 8px; }
+}

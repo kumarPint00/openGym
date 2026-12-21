@@ -2455,7 +2455,7 @@ describe('workout compact view', () => {
     expect(units()[0].textContent).toContain('Current')
   })
 
-  it('strips the progression line, tags and last-time recap that list mode shows', async () => {
+  it('strips the progression line, tags and full last-time recap, keeping the inline previous set', async () => {
     const state = {
       workoutView: 'compact',
       exWeights: { 'plain-bench': { w: 80 } },
@@ -2465,7 +2465,8 @@ describe('workout compact view', () => {
 
     expect(container.querySelector('.progline')).toBeNull()
     expect(container.textContent).not.toContain('Best:')
-    expect(container.textContent).not.toContain('Last time')
+    expect(container.querySelector('.refline')).toBeNull()
+    expect(container.querySelector('.vital-set-reference')?.textContent).toContain('60 kg × 5')
     // The sets card and the ⋯ menu button survive — nothing is truly unreachable.
     expect(container.querySelector('.setrow')).toBeTruthy()
     expect(container.querySelector('button[aria-label^="More"]')).toBeTruthy()
@@ -2968,10 +2969,14 @@ describe('workout controls: the more menu and the set menu', () => {
   const lastMenu = () => mocks.menuSheet.mock.calls.at(-1)[0]
   const item = label => menuItemsOf(lastMenu()).find(it => it.label === label)
 
-  it('shows one More button per exercise and no legacy button rows by default', async () => {
+  it('shows a direct swap with More, without bringing back legacy button rows', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])])
     expect(container.querySelector('button[aria-label="More"]')).toBeTruthy()
-    for (const label of ['Move up', 'Swap exercise']) expect(container.querySelector(`button[aria-label="${label}"]`)).toBeNull()
+    expect(container.querySelector('button[aria-label="Move up"]')).toBeNull()
+    const swap = container.querySelector('button.vital-swap-quick')
+    expect(swap).toBeTruthy()
+    await click(swap)
+    expect(mocks.swapActiveWorkoutExercise).toHaveBeenCalledExactlyOnceWith(0)
     expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === 'Remove exercise')).toBe(false)
     expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === '+ Drop')).toBe(false)
     expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === 'Add set')).toBe(true)

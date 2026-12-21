@@ -59,6 +59,14 @@ describe('set vs last time in the workout (#907)', () => {
     expect(n.querySelector('.settrend')?.textContent).toBe('↑')
     expect(n.getAttribute('aria-label')).toBe('Set 1, Better estimated 1RM than last time, Barbell Bench Press')
   })
+  it('shows the matching previous work set beside the next input, not a warm-up or the previous set number', () => {
+    mount()
+    const reference = container.querySelector('.vital-set-reference')
+    expect(reference?.textContent).toContain('Set 3:')
+    expect(reference?.textContent).toContain('80 kg × 8')
+    expect(reference?.textContent).not.toContain('77.5')
+    expect(container.querySelectorAll('.vital-set-reference')).toHaveLength(1)
+  })
   it('the switch in Settings hides them', () => {
     mount({ setTrend: false })
     expect(container.querySelectorAll('.settrend')).toHaveLength(0)

@@ -79,6 +79,8 @@ import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
+import { previousSetLabel } from '../lib/vital-previous-set.js'
+import './vital-workout-controls.css'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -353,6 +355,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // The routine's own last session of this exercise (or any, for a routine that has none), the
   // same one the rows and the progression line were built from (#216).
   const last = lastEntryFor(H, entry.id, entry.rid)
+  const nextWorkRow = entry.sets.findIndex(row => !row.done && !isWarmupRow(row))
+  const previousSet = previousSetLabel(S, entry, last, nextWorkRow)
   // Each finished set against the same set last time (#907, lib/set-trend.js): a small arrow on
   // the set's number, said in words to a screen reader. Settings → Workout can switch it off.
   const trends = setTrendOn(S) ? setTrendsFor(entry, last, { formula: formulaOf(S), unit: S.unit, bands: bandsOf(S) }) : null
@@ -1055,6 +1059,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {/* The skill ladder (lib/ladders.js): the next rung, and one tap to put it in the routine. */}
     {plan?.kind === 'ladder' && plan.next && EXIDX[plan.next] && <LadderNext entry={entry} next={plan.next} />}
     </>}
+    {onSwap && !editing && !wc.exerciseButtons && nextWorkRow >= 0 && <button type="button" className="btn ghost vital-swap-quick"
+      aria-label={inEx(t('Swap exercise'))} onClick={onSwap} disabled={busy}><Icon name="swap" />{t('Swap exercise')}</button>}
     <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
@@ -1084,6 +1090,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             if (!rec) return null
             return ' · ' + (rec.w > 0 ? tn('Record: {0} rep at {1}', 'Record: {0} reps at {1}', rec.r, fmtNum(rec.w) + ' ' + S.unit) : tn('Record: {0} rep', 'Record: {0} reps', rec.r))
           })()}</div>}
+          {i === nextWorkRow && !pairTail && previousSet && <div className="vital-set-reference">
+            <span>{t('Last time')} · {t('Set {0}', phaseNum)}:</span> <bdi>{previousSet}</bdi>
+          </div>}
           {!pairTail && swipeRow(s, i, perSide && isSideSet(s) ? (
             // Unilateral set: the number sits beside a two-row L/R stack, each side logged and
             // ticked on its own (issue #60). Warm-ups split the same way as the work sets they

@@ -1,0 +1,15 @@
+.vital-library-scope { margin-block: .65rem; min-width: 0; }
+.vital-library-scope .chips { flex-wrap: wrap; }
+.vital-library-scope .chip { min-height: 44px; }
+.vital-library-scope p { margin: .3rem 0 .65rem; }
+.vital-form-guide { margin-block: .75rem; min-width: 0; overflow-wrap: anywhere; }
+.vital-form-guide .sec { margin: .65rem 0 .35rem; }
+.vital-form-guide small { color: var(--label-2); font-weight: 500; letter-spacing: normal; text-transform: none; }
+.vital-form-guide dl { display: grid; gap: .35rem; margin: .25rem 0 .65rem; }
+.vital-form-guide dl > div, .vital-form-guide details { padding: .55rem .65rem; border: 1px solid var(--sep); border-radius: 10px; }
+.vital-form-guide dt { font-weight: 700; }
+.vital-form-guide dd { margin: .2rem 0 0; line-height: 1.4; }
+.vital-form-guide details { margin-block: .4rem; }
+.vital-form-guide summary { cursor: pointer; display: list-item; font-weight: 650; padding-block: .35rem; }
+.vital-form-guide ul { list-style: none; padding: 0; margin: .4rem 0 0; display: grid; gap: .35rem; }
+.vital-form-guide ul button { display: flex; text-align: start; min-height: 44px; width: 100%; white-space: normal; gap: .35rem; flex-wrap: wrap; justify-content: space-between; }

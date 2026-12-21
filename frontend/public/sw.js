@@ -257,7 +257,23 @@ const NET_WAIT_MS = 3000
 // the content does, so a copy in this build's cache is the file, and a start serves them from
 // here instead of asking the network about each of them again (40-odd round trips before Home).
 const isHashedAsset = p => /\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/.test(p)
-const cacheFirst = e => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
+// Some static hosts vary module responses on Origin. The worker's precache fetch
+// and the page's <script crossorigin> request can then miss each other even for
+// the same hashed URL. Reuse only this build's code with the expected MIME type
+// and cache variance; never relax matching for account, API or media responses.
+async function hashedBuildHit(req) {
+  const ordinary = await caches.match(req, { ignoreSearch: true })
+  if (ordinary) return ordinary
+  const c = await caches.open(CACHE)
+  const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true })
+  if (!hit || !hit.ok || hit.redirected || !hit.headers) return undefined
+  const vary = (hit.headers.get('vary') || '').toLowerCase().split(',').map(v => v.trim()).filter(Boolean)
+  if (vary.some(v => v !== 'origin' && v !== 'accept-encoding')) return undefined
+  const type = (hit.headers.get('content-type') || '').split(';', 1)[0].trim().toLowerCase()
+  const stylesheet = new URL(req.url).pathname.endsWith('.css')
+  return (stylesheet ? type === 'text/css' : /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/.test(type)) ? hit : undefined
+}
+const cacheFirst = e => hashedBuildHit(e.request).then(hit => hit || fetch(e.request).then(res => {
   // Only a real answer is kept: an auth proxy's login page would otherwise stand in for the chunk
   // for the rest of this build.
   if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }

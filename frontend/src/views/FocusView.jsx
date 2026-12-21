@@ -10,6 +10,8 @@ import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/format.ts'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
 import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
+import { sessionHistory } from '../lib/backfill.js'
+import { previousSetLabel } from '../lib/vital-previous-set.js'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
@@ -135,7 +137,7 @@ function PlateBadge({ S, entry, set }) {
 export default function FocusView({
   entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
   onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
-  onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
+  onNoProg, busy, editing, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
   const live = useStore(state => state.S)
@@ -143,7 +145,7 @@ export default function FocusView({
   const speedUnit = speedUnitOf(S)
   const entry = S.active.entries[entryIdx]
   const ex = exOr(entry.id)
-  const last = lastEntryFor(S, entry.id)
+  const last = lastEntryFor(sessionHistory(S), entry.id, entry.rid)
   const pinnedNote = pinnedNoteFor(S, entry.id)
   const guidance = progressionGuidance(entry.plan)
   // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
@@ -154,6 +156,7 @@ export default function FocusView({
   const stored = pointers.get(entryIdx)
   const setIdx = clampSet(entry, Number.isInteger(stored) ? stored : firstIncomplete(entry))
   const set = sets[setIdx]
+  const previousSet = previousSetLabel(S, entry, last, setIdx)
   const firstOpenSet = firstIncomplete(entry)
   const locked = !!set && !set.done && setIdx > firstOpenSet
   const readOnly = !set || set.done || locked
@@ -358,6 +361,9 @@ export default function FocusView({
         <PlateBadge S={S} entry={entry} set={set} />
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
       </Prescription>
+      {onSwap && !editing && sets.some(row => !row.done && !isWarmupRow(row)) && <button type="button" className="btn ghost vital-swap-quick"
+        aria-label={t('Swap exercise: {0}', exerciseNameText(ex))} onClick={onSwap} disabled={busy}><Icon name="swap" />{t('Swap exercise')}</button>}
+      {previousSet && <div className="vital-set-reference"><span>{t('Last time')}:</span> <bdi>{previousSet}</bdi></div>}
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}
 
       {set ? <>
