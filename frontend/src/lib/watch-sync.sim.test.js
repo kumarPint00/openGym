@@ -8,6 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeWorld, readyOf } from './watch-sim.js'
 import { _resetWatchSync } from './watch-sync.ts'
 
+// Full offline traces advance hours of delivery and retry timers. Keep the
+// assertions exact, with a realistic wall-time limit on shared QA hardware.
+vi.setConfig({ testTimeout: 90000 })
+
 const T0 = 1_800_000_000_000
 const routines = {
   r1: { name: 'Push', entries: [
@@ -198,9 +202,7 @@ describe('a workout led from the watch', () => {
     expect(doneOf(w)).toEqual(['0025#0:60x8', '0025#1:60x7', '0025#2:60x6', '0001#0:20x10', '0001#1:20x10'])
     expect(w.start).toBe(startAt)
     expect(w.end).toBe(fin.at)
-  // Advancing five simulated hours runs the watch retry timers, even offline.
-  // The full scenario passed but consumed ~29 real seconds during parallel M4 QA.
-  }, 90000)
+  })
 
   it('two workouts without the phone, one after the other: both saved, in order, nothing mixed', async () => {
     W.setNear(false)

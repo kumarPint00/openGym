@@ -2434,6 +2434,89 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "content-encoding must be gzip or none" }
 
+  /api/vital/wellness-day:
+    parameters:
+      - in: query
+        name: date
+        required: true
+        schema: { type: string, format: date }
+        description: The local journal date, 1900-01-01 through 2200-12-31.
+    get:
+      tags: [data]
+      summary: Read the signed-in owner's private wellness entry for one date
+      description: Only available when VITAL_WELLNESS_SYNC is enabled. Returns rev and entry; entry may be null.
+      responses:
+        '200': { description: Owner-only entry and revision (0 when never created). }
+        '400': { description: Invalid date. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Feature disabled. }
+        '409': { description: The supplied account header does not match the current session. }
+        '503': { description: Private journal storage could not be read. }
+    put:
+      tags: [data]
+      summary: Save or remove the private entry with a matching revision
+      description: Owner session only. No trainer grant or training API token grants access. A deletion leaves a revision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rev, entry]
+              properties:
+                rev: { type: integer, minimum: 0 }
+                entry:
+                  type: object
+                  nullable: true
+                  description: An entry for the requested day, including note, supplements and foods. Null requests deletion.
+      responses:
+        '200': { description: New revision and current entry. }
+        '400': { description: Invalid date, revision or entry. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Feature disabled. }
+        '409': { description: The revision or account no longer matches. Reload the owner's server copy before retrying. }
+        '413': { description: Private journal storage limit reached. }
+        '503': { description: Private journal storage unavailable. }
+
+  /api/vital/accountability:
+    get:
+      tags: [data]
+      summary: List the caller's private accountability connections and shared snapshots
+      description: Only available when VITAL_ACCOUNTABILITY is enabled on the private server.
+      responses:
+        '200': { description: The caller's invitation if present and the caller's connections. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Feature disabled. }
+        '409': { description: The supplied account header does not match the current session. }
+        '429': { description: Request rate limit reached. }
+        '503': { description: Private accountability storage unavailable. }
+    post:
+      tags: [data]
+      summary: Manage an invitation, connection, block or explicitly shared training snapshot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [code, closeCode, invite, accept, disconnect, block, unblock, publish, withdraw]
+                code: { type: string, description: One-time receiving code used only for invite. }
+                id: { type: string, description: Connection identifier returned by the owner-only endpoint. }
+                days: { type: integer, minimum: 0, maximum: 7, description: Training days in the snapshot. }
+                goal: { type: integer, minimum: 1, maximum: 7, description: Target training days in the snapshot. }
+      responses:
+        '200': { description: Updated private accountability state for the caller. }
+        '400': { description: Invalid action or payload. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Feature disabled or invitation unavailable. }
+        '409': { description: The supplied account header does not match the current session. }
+        '429': { description: Request rate limit reached. }
+        '503': { description: Private accountability storage unavailable. }
+
   /api/data/rev:
     get:
       tags: [data]

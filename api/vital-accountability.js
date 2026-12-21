@@ -121,5 +121,8 @@ export function accountabilityRoutes({ store, json, readBody, readSession, wrong
       return json(res, 503, { error: 'Private accountability storage is unavailable.' });
     }
   };
-  return { 'GET /api/vital/accountability': handle, 'POST /api/vital/accountability': handle };
+  return {
+    'GET /api/vital/accountability': handle,
+    'POST /api/vital/accountability': handle,
+  };
 }
