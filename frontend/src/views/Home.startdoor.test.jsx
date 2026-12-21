@@ -112,14 +112,14 @@ describe('Home — a today override in rotation mode', () => {
 })
 
 describe('VITAL Today priority', () => {
-  it('presents programme discovery before secondary content on an empty profile', () => {
+  it('offers the personalized planner before secondary content on an empty profile', () => {
     setS({ routines: [], week: {} }); mount()
     const hero = host.querySelector('.vital-overview')
     const discover = hero.querySelector('.vital-primary-workout')
-    expect(discover.textContent).toMatch(/Find a workout plan/)
+    expect(discover.textContent).toMatch(/Build my plan/)
     expect(hero.querySelector('.today-row')).toBeNull()
     act(() => { discover.click() })
-    expect(nav).toHaveBeenCalledWith('/plan/programmes')
+    expect(nav).toHaveBeenCalledWith('/plan/build')
   })
 
   it('puts the planned workout inside the main hero, without a competing discovery button', () => {

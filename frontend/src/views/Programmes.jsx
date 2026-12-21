@@ -146,6 +146,11 @@ export default function Programmes() {
       <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}><h1>{t('Programmes')}</h1>
         <div className="sub">{t('Your routines as a block of weeks, each week with its own %1RM or RPE.')}</div></div>
     </div>
+    <div className="card">
+      <h2>{t('A plan that fits you')}</h2>
+      <p className="small dim">{t('Get an editable four-week plan based on your goal, equipment and schedule.')}</p>
+      <Button variant="primary" icon="sparkles" onClick={() => nav('/plan/build')}>{t('Build my plan')}</Button>
+    </div>
     <RunningCard S={S} nav={nav} />
     <Section title={t('Your programmes')}>
       {list.length ? list.map(p => <Row key={p.id} icon="calendar" title={p.name || t('Programme')} accessory="chevron"

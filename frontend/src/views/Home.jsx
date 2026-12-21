@@ -214,7 +214,7 @@ export default function Home() {
       date={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
       weekLabel={t('This week')} workoutsLabel={t('Workouts')} done={doneThisWeek} planned={plannedPerWeek}
       planLabel={t('Plan')} onPlan={() => nav('/plan')}
-      mainAction={needsPlan ? <button type="button" data-tour="today" className="vital-primary-workout" onClick={() => nav('/plan/programmes')}><Icon name="calendar" />{t('Find a workout plan')}</button> : null}
+      mainAction={needsPlan ? <button type="button" data-tour="today" className="vital-primary-workout" onClick={() => nav('/plan/build')}><Icon name="sparkles" />{t('Build my plan')}</button> : null}
       sessionContent={needsPlan ? null : todayRows}
       settingsLabel={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}
       onSettings={() => nav('/settings')} trouble={trouble} decoration={<SeasonDeco spot="header-bats" />} />
@@ -272,7 +272,7 @@ export default function Home() {
 
     {!S.routines.length && !S.active && (
       <div className="card">
-        <CardHead icon="calendar" title={t('Welcome!')} sub={t('Set up your weekly routine to get going, or grab a ready-made starter plan.')} />
+        <CardHead icon="calendar" title={t('Welcome!')} sub={t('Want something ready-made? Pick a preset or build your weekly routine from scratch.')} />
         <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
         <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
       </div>
