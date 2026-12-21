@@ -11,6 +11,7 @@ async function enter(page) {
   await page.getByRole('button', { name: 'Continue without account', exact: true }).click()
   await page.getByRole('button', { name: 'Build my plan', exact: true }).click()
   await ready(page, 'Build my plan')
+  assert(await page.evaluate(() => document.body.classList.contains('no-tabbar')))
 }
 async function fill(page, {goal, level, equipment, minutes, days}) {
   await page.getByLabel('What’s your goal?').selectOption(goal)
