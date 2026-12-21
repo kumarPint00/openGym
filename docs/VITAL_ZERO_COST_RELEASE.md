@@ -51,3 +51,8 @@ checks or blind retries against a weekly budget we cannot read.
   Genuine Lyfta exports, new combined native picker and real paired devices are
   not covered by that result.
 - No app or website was published; no paid dependencies were added.
+- Internal signed Android QA build 20064 updated build 20063 in-place on a
+  disposable API 35 emulator and started in airplane mode. Home and You opened;
+  both synthetic workouts and their 588 kg aggregate still appeared. The app
+  was not installed on the owner's phone, shared, or deployed. Real-device
+  health/watch and native archive acceptance remain open.
