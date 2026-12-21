@@ -1,0 +1,8 @@
+# VITAL Visual Explore
+- The root application can mount `views/Explore.jsx` at `/explore`. It supports `?tab=programmes` and canonical `?m=chest` style anatomy deep links. Both tabs preserve search/selection while the page is mounted.
+- Exercise discovery reuses the project's existing, keyboard-operable front/back muscle geometry and exercise media; results keep the muscle distinctions, equipment filters, details and routine actions of the existing visual library. The full Library is linked separately, not moved or reduced.
+- The shared Programmes browse UI keeps seven choices. New beginner gym and band programmes use existing original routines, not third-party programme content. Band pulldowns need a secure high anchor; the bodyweight programme's inverted row requires a stable table that can support the user.
+- Preview uses the exact record builder as Add but creates no persisted records and changes no schedule. It shows the recurring seven weekday pattern, the chosen day's routine and real exercise sets/reps/durations, and the progression across weeks. Add makes a new editable copy; start still requires a separate confirmation.
+- Focused Vitest: 43 tests across Programmes, BodyMap, and MuscleExplorer passed; frontend typecheck passed.
+- `scripts/qa/vital-explore-visual.cjs` is the local Playwright flow for the integrated `/#/explore` route; it operates only on fresh profiles. `VITAL_EXPLORE_ENTRY` can point to an isolated mount of these components for pre-integration tests.
+- No App or tab-bar wiring, upstream artwork edits, cloud storage, external coaches/reviews, or paid services in this workstream.

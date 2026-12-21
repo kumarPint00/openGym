@@ -8,3 +8,23 @@
 .vital-explore-results li { min-width: 0; display: flex; flex-direction: column; gap: .45rem; margin: 0; }
 .vital-explore-results li p { margin: 0; }
 .vital-explore-results li button { margin-top: auto; align-self: start; min-height: 44px; }
+
+.vital-explore-actions { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: auto; }
+.vital-explore-results .card:has(> .vital-preview) { grid-column: 1 / -1; }
+.vital-preview { border: 1px solid var(--sep); background: var(--bg-el); min-width: 0; margin-top: .35rem; }
+.vital-preview-heading { display: flex; align-items: start; gap: .5rem; justify-content: space-between; }
+.vital-preview-heading .vital-preview-kicker { font-weight: 700; color: var(--acc-ink); font-size: var(--fs-caption); margin: 0 0 .3rem; }
+.vital-preview-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin: .6rem 0; }
+.vital-preview-week .vital-preview-day { display: grid; place-items: center; gap: .15rem; padding: .3rem .1rem; margin: 0; align-self: stretch; min-width: 0; min-height: 48px; border-radius: .5rem; font-size: var(--fs-caption); background: var(--surface-2); color: var(--label); border: 1px solid transparent; }
+.vital-preview-day[aria-pressed="true"] { color: var(--acc-ink); background: var(--acc-soft); border-color: var(--acc-line); }
+.vital-preview-week .vital-preview-day.rest { color: var(--label-2); opacity: .75; }
+.vital-preview-session h4 { margin: 0 0 .35rem; }
+.vital-preview-session ul { list-style: none; margin: 0; padding: 0; }
+.vital-explore-results .vital-preview-session li { display: flex; flex-direction: row; align-items: center; gap: .5rem; padding: .35rem 0; }
+.vital-preview-session li > div:not(.thumb) { min-width: 0; }
+.vital-preview-session strong, .vital-preview-session li span { display: block; overflow-wrap: anywhere; }
+.vital-preview-session .thumb { flex: 0 0 36px; width: 36px; height: 36px; }
+.vital-preview-progression { margin-top: .65rem; }
+.vital-preview-progression summary { cursor: pointer; font-weight: 650; padding: .45rem 0; }
+.vital-preview-progression ol { display: grid; gap: .35rem; margin: .35rem 0 0; padding: 0; list-style: none; }
+.vital-preview-progression ol span { display: block; }

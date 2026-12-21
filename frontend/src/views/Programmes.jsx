@@ -1,13 +1,14 @@
 // Plan → Programmes (#159): the list, a programme's weeks, and the running one's controls. The
 // model is lib/programmes.js; this screen only ever writes through it.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, tn } from '../lib/i18n.js'
-import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { DAYS, DAYN, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import { Thumb } from '../components/Media.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
 import { effortOf, modeOf, isBw } from '../lib/history.ts'
@@ -29,8 +30,10 @@ const STARTER_COPY = {
   'strength-4': () => ({ name: t('Strength block, 4 weeks'), about: t('Three days on the 5×5 routines, a little heavier every week, then a light week to bounce back.') }),
   'hypertrophy-6': () => ({ name: t('Upper / lower by effort, 6 weeks'), about: t('Four days. Your progression picks the weights, the effort climbs to RPE 9, then a deload.') }),
   'linear-12': () => ({ name: t('Linear 5×5 style, 12 weeks'), about: t('Three days of plain linear progression, with a deload every fourth week.') }),
-  'vital-home-4': () => ({ name: t('At-home foundation'), about: t('Alternate two bodyweight routines. Start with comfortable reps and leave time to recover.') }),
+  'vital-home-4': () => ({ name: t('At-home foundation'), about: t('Alternate two bodyweight routines. Inverted rows need a stable table that can support your weight.') }),
   'vital-dumbbell-4': () => ({ name: t('Dumbbell muscle builder'), about: t('Alternate two full-body sessions with dumbbells, then finish with a lighter week.') }),
+  'vital-band-4': () => ({ name: t('Resistance band basics'), about: t('Alternate two sessions using bands. The kneeling pulldown needs a secure high anchor.') }),
+  'vital-full-body-4': () => ({ name: t('Gym foundations'), about: t('Train your full body three days a week. Begin at a comfortable effort while you learn the movement patterns.') }),
 }
 
 const RPES = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
@@ -114,13 +117,6 @@ export default function Programmes() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const [goal, setGoal] = useState('')
-  const [level, setLevel] = useState('')
-  const [equipment, setEquipment] = useState('')
-  const options = exploreProgrammeOptions({ goal, level, equipment })
-  const goalLabels = { strength: t('Gain strength'), muscle: t('Build muscle'), basics: t('Learn the basics') }
-  const levelLabels = { beginner: t('Beginner'), intermediate: t('Intermediate') }
-  const equipmentLabels = { gym: t('Gym equipment'), dumbbells: t('Dumbbells'), bodyweight: t('Bodyweight only') }
   const list = programmesOf(S)
   const runningId = programmeStatus(S)?.programme.id
 
@@ -129,17 +125,6 @@ export default function Programmes() {
     update(s => { saveProgramme(s, p) })
     nav('/plan/prog/' + p.id)
   }
-  const addStarter = id => {
-    const built = buildExploreProgramme(id, STARTER_COPY[id]().name)
-    if (!built) return
-    update(s => {
-      s.routines = [...(s.routines || []), ...built.routines]
-      saveProgramme(s, built.programme)
-    })
-    useUI.getState().toast(tn('Added with {0} new routine.', 'Added with {0} new routines.', built.routines.length))
-    nav('/plan/prog/' + built.programme.id)
-  }
-
   return <div className="narrow">
     <div className="hdr">
       <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
@@ -161,7 +146,35 @@ export default function Programmes() {
         </EmptyState>}
     </Section>
     {list.length > 0 && <Button variant="tinted" icon="plus" onClick={create}>{t('New programme')}</Button>}
-    <section className="vital-explore" aria-labelledby="vital-explore-title">
+    <ExploreProgrammes />
+  </div>
+}
+
+export function ExploreProgrammes() {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const [selected, setSelected] = useState(null)
+  const [goal, setGoal] = useState('')
+  const [level, setLevel] = useState('')
+  const [equipment, setEquipment] = useState('')
+  const options = exploreProgrammeOptions({ goal, level, equipment })
+  const goalLabels = { strength: t('Gain strength'), muscle: t('Build muscle'), basics: t('Learn the basics') }
+  const levelLabels = { beginner: t('Beginner'), intermediate: t('Intermediate') }
+  const equipmentLabels = { gym: t('Gym equipment'), dumbbells: t('Dumbbells'), bodyweight: t('Bodyweight only'), bands: t('Resistance bands') }
+  const addStarter = id => {
+    const built = buildExploreProgramme(id, STARTER_COPY[id]().name)
+    if (!built) return
+    update(s => {
+      s.routines = [...(s.routines || []), ...built.routines]
+      saveProgramme(s, built.programme)
+    })
+    useUI.getState().toast(tn('Added with {0} new routine.', 'Added with {0} new routines.', built.routines.length))
+    nav('/plan/prog/' + built.programme.id)
+  }
+
+  const visiblePreview = selected && options.some(o => o.id === selected)
+  return <section className="vital-explore" aria-labelledby="vital-explore-title">
       <h2 id="vital-explore-title">{t('Explore programmes')}</h2>
       <p className="small dim">{t('Find a starter programme by goal, level and equipment. Adding one does not change your schedule; review it and start when ready.')}</p>
       <div className="vital-explore-filters">
@@ -186,13 +199,64 @@ export default function Programmes() {
           <p className="small dim">{[goalLabels[o.goal], levelLabels[o.level], equipmentLabels[o.equipment]].join(' · ')}</p>
           <p className="small">{tn('{0} day a week', '{0} days a week', o.days)} · {tn('{0} week', '{0} weeks', o.weeks)}</p>
           <p className="small dim">{c.about}</p>
-          <Button variant="tinted" icon="plus" aria-label={t('Add {0} to my programmes', c.name)} onClick={() => addStarter(o.id)}>{t('Add to my programmes')}</Button>
+          <div className="vital-explore-actions">
+            <Button variant="plain" aria-label={t('Preview {0}', c.name)} aria-expanded={visiblePreview && selected === o.id}
+              onClick={() => setSelected(cur => cur === o.id ? null : o.id)}>{t('Preview')}</Button>
+            <Button variant="tinted" icon="plus" aria-label={t('Add {0} to my programmes', c.name)} onClick={() => addStarter(o.id)}>{t('Add to my programmes')}</Button>
+          </div>
+          {visiblePreview && selected === o.id && <StarterPreview key={selected} templateId={selected} name={c.name} S={S} />}
         </li>
       })}</ul> : <EmptyState text={t('No programmes match these filters.')}>
-        <Button variant="tinted" onClick={() => { setGoal(''); setLevel(''); setEquipment('') }}>{t('Clear filters')}</Button>
+        <Button variant="tinted" onClick={() => { setGoal(''); setLevel(''); setEquipment(''); setSelected(null) }}>{t('Clear filters')}</Button>
       </EmptyState>}
     </section>
-  </div>
+}
+
+function StarterPreview({ templateId, name, S }) {
+  // These are ephemeral copies of the exact same data that Add uses. No store writes, no
+  // schedule/active-workout changes, and no obligation to start.
+  const preview = useMemo(() => buildExploreProgramme(templateId, name), [templateId, name])
+  const [pickedDay, setDay] = useState(null)
+  if (!preview) return null
+  const { programme, routines } = preview
+  const dayOrder = weekOrder(weekStartOf(S))
+  const day = programme.days[pickedDay]?.length ? pickedDay : dayOrder.find(d => programme.days[d]?.length)
+  const byId = new Map(routines.map(r => [r.id, r]))
+  const sessions = (programme.days[day] || []).map(id => byId.get(id)).filter(Boolean)
+  return <section className="card vital-preview" aria-labelledby="vital-preview-title">
+    <div className="vital-preview-heading">
+      <div><p className="vital-preview-kicker">{t('Programme preview')}</p><h3 id="vital-preview-title">{name}</h3></div>
+      <span className="tag">{tn('{0} week', '{0} weeks', programme.weeks.length)}</span>
+    </div>
+    <p className="small dim">{t('Tap a training day to see its exercises. Previewing does not save or start anything.')}</p>
+    <div className="vital-preview-week" role="group" aria-label={t('Typical training week')}>
+      {dayOrder.map(d => programme.days[d]?.length
+        ? <button key={d} type="button" className="vital-preview-day" aria-pressed={day === d}
+            aria-label={t('{0}, training', t(DAYN[d]))} onClick={() => setDay(d)}>
+            <span>{t(DAYS[d])}</span><Icon name="figureStrength" /></button>
+        : <div key={d} className="vital-preview-day rest" aria-label={t('{0}, rest day', t(DAYN[d]))}>
+            <span aria-hidden="true">{t(DAYS[d])}</span><span aria-hidden="true">·</span></div>)}
+    </div>
+    <div aria-live="polite" className="vital-preview-session">
+      {sessions.map(r => <section key={r.id} aria-label={r.name}>
+        <h4>{r.name}</h4>
+        <ul>{r.ex.map((cfg, index) => {
+          const exercise = exOr(cfg.id)
+          return <li key={cfg.id + ':' + index}>
+            <Thumb ex={exercise} />
+            <div><strong className={exerciseNameClass(exercise)}>{exerciseNameFor(exercise)}</strong><span className="small dim">
+              {modeOf(cfg) === 'time' ? t('{0} × {1} s', cfg.sets, cfg.sec) : t('{0} × {1} reps', cfg.sets, cfg.reps)}
+            </span></div>
+          </li>
+        })}</ul>
+      </section>)}
+    </div>
+    <details className="vital-preview-progression">
+      <summary>{t('How the weeks change')}</summary>
+      <ol>{programme.weeks.map((w, index) => <li key={index}><strong>{t('Week {0}', index + 1)}</strong>
+        <span className="small dim">{weekSummary(w, S)}</span></li>)}</ol>
+    </details>
+  </section>
 }
 
 /** The exercises a programme can give a %1RM: loaded, rep-counted lifts of its routines, once each. */
