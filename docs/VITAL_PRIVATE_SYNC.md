@@ -40,3 +40,14 @@ Build a normal web bundle, with hosted/demo/mobile flags **unset**, and point
 installed Chromium/Playwright. For production, `LISTEN_HOST` is optional and
 omitting it preserves the default bind behavior. Do not enable password login
 for real users merely to copy the QA setup.
+
+## Optional backup on save
+Backup on save is off by default and requires a separate per-device,
+per-account, per-server confirmation. Enabling it does not upload any old
+entries. Pressing Save for a single date saves locally first; then the app
+checks the private server. An empty never-saved date or an unchanged copy of
+the prior local entry can be updated with a revision check. A differing copy,
+a tombstone, or a concurrent edit is not overwritten. The local save remains
+available, and the user can review both copies and use the manual transfer
+controls. App startup, imports and local deletions do not transmit data.
+There is no deferred background queue, and no automatic cross-device restore.

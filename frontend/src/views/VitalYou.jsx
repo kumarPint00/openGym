@@ -78,6 +78,7 @@ export default function VitalYou() {
   const count = p => fmtNum(p.count)
   const coverage = (p, metric) => p.count && p[metric] < p.count ? t('Current coverage: {0} of {1} workouts', p[metric], p.count) : ''
   const links = [
+    ['/accountability', t('Accountability partners'), t('Share a private training snapshot.')],
     ['/history', t('Workout history'), t('Review sessions and log a workout from an earlier date.')],
     ['/stats?section=lifts', t('Exercise progress'), t('Open lift trends, set history and estimated strength.')],
     ['/stats', t('Detailed stats'), t('Explore training activity and your progress charts.')],

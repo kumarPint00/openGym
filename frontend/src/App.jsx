@@ -1,3 +1,5 @@
+import VitalWorkoutWizardPage from './components/VitalWorkoutWizard.jsx'
+import VitalAccountability from './views/VitalAccountability.jsx'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEMO } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
@@ -115,6 +117,7 @@ const Stats = lazyView(() => import('./views/Stats.jsx'))
 const VitalYou = lazyView(() => import('./views/VitalYou.jsx'))
 const VitalSaved = lazyView(() => import('./views/VitalSaved.jsx'))
 const VitalPrivateSync = lazyView(() => import('./views/VitalPrivateSync.jsx'))
+
 const VitalPrivateCoaching = lazyView(() => import('./views/VitalPrivateCoaching.jsx'))
 const Explore = lazyView(() => import('./views/Explore.jsx'))
 const History = lazyView(() => import('./views/History.jsx'))
@@ -436,10 +439,12 @@ function Shell() {
       <Route path="/plan/build" element={<VitalProfilePlanner />} />
       <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
       <Route path="/workout" element={<Workout />} />
+      <Route path="/one-time-workout" element={<VitalWorkoutWizardPage />} />
       <Route path="/stats" element={<Stats />} />
       <Route path="/you" element={<VitalYou />} />
       <Route path="/saved" element={<VitalSaved />} />
       <Route path="/private-sync" element={<VitalPrivateSync />} />
+      <Route path="/accountability" element={<VitalAccountability />} />
       <Route path="/private-coaching" element={<VitalPrivateCoaching />} />
       <Route path="/explore" element={<Explore />} />
       <Route path="/history" element={<History />} />

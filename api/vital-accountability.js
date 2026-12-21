@@ -106,6 +106,7 @@ export function accountabilityRoutes({ store, json, readBody, readSession, wrong
   const reads = createWindow({ max: 60, windowMs: 60000 });
   const rate = createWindow({ max: 20, windowMs: 60000 });
   const handle = async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     if (wrongAccount(req, user)) return json(res, 409, mismatch);

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useNavigate } from 'react-router-dom'
 import { todayISO, exerciseNameText } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
 import { t } from '../lib/i18n.js'
@@ -10,7 +10,7 @@ import { Button } from './ui.jsx'
 
 const labels = () => ({squat:t('Squat / knee'),hinge:t('Hip hinge'),push:t('Push'),pull:t('Pull'),core:t('Core'),bonus:t('Accessory work')})
 
-export function VitalWorkoutWizard({ owner, close }) {
+function VitalWorkoutWizard({ owner, close }) {
   const [profile, setProfile] = useState({equipment:'bodyweight',goal:'basics',level:'beginner',minutes:20,avoid:[]})
   const [preview, setPreview] = useState(null)
   const [error, setError] = useState('')
@@ -30,11 +30,10 @@ export function VitalWorkoutWizard({ owner, close }) {
     const st = useStore.getState()
     if ((st.user?.id ?? null)!==owner) return close()
     if (st.S.active) { setError(t('Finish or resume your active workout first.')); return }
-    close()
     startFlow([], {oneOff:{ owner, name:t('One-time workout'), ex:preview.ex.map(profileSessionConfig) }})
   }
-  return <div>
-    <h2>{t('Build a one-time workout')}</h2>
+  return <main className="narrow">
+    <h1>{t('Build a one-time workout')}</h1>
     <p className="muted small">{t('Generates one session offline. It will not create a saved routine or change your calendar.')}</p>
     <form onSubmit={generate} className="vital-wizard">
       <label>{t('Available equipment')}<select value={profile.equipment} onChange={e=>set('equipment',e.target.value)}>
@@ -64,10 +63,11 @@ export function VitalWorkoutWizard({ owner, close }) {
       <Button onClick={start} variant="primary">{t('Start one-time workout')}</Button>
     </section>}
     <Button onClick={close} variant="ghost">{t('Cancel')}</Button>
-  </div>
+  </main>
 }
 
-export const workoutWizardSheet = () => {
-  const owner = useStore.getState().user?.id ?? null
-  useUI.getState().openSheet(close=><VitalWorkoutWizard owner={owner} close={close} />)
+export default function VitalWorkoutWizardPage() {
+  const owner = useStore(s=>s.user?.id ?? null)
+  const nav=useNavigate()
+  return <VitalWorkoutWizard key={owner??'guest'} owner={owner} close={()=>nav('/workout',{replace:true})} />
 }

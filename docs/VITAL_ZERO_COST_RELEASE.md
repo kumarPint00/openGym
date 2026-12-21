@@ -73,3 +73,44 @@ checks or blind retries against a weekly budget we cannot read.
   Existing server community and coaching gates remain; no public friends feed,
   chat or marketplace is implemented. Synthetic real-server and browser tests
   verified those narrower features. No production configuration was changed.
+
+## Continued single-release development (22 December)
+- Real Android Files picker used on isolated API 35 emulator with signed QA
+  20064. Preflight accepted one training workout, one wellness day and two
+  media. After restore, force-stop and reopen, Home showed the synthetic
+  workout and 160 kg. Native re-export passed ZIP CRC and preserved the exact
+  PNG and MP4 bytes, workout sets, water and food. No external share target or
+  physical phone was used.
+- On the private self-hosted server, backup on save is a separately confirmed
+  per-device option. No automatic upload of old records or cloud restore.
+  A two-browser test kept different 975 ml local and 850 ml server copies
+  intact and verified off/on behavior. Control remains separate from training,
+  accountability partners and coach permissions.
+- Future programme start previews a date without replacing the schedule. It
+  supports cancellation and checks dated conflicts on save and activation.
+  The app activates on the first foreground visit on or after the chosen date;
+  no background wake is promised. Existing End restores the previous week.
+  A 390 px browser test verified conflict, cancel, reschedule and activation.
+- Personal seven-day challenges use distinct logged workout dates. Copying
+  the voluntary invitation gives only the target text and sends nothing.
+  You now has chart and readable-data views over 7, 28 and 84 days, the
+  existing streak calendar and challenge shelf, and a non-medical muscle
+  recovery summary on You and Workout. Additional reviewed floor, dumbbell
+  and machine programme templates use the bundled exercise catalogue.
+- A one-time workout wizard runs offline and uses the normal live logger.
+  It asks for experience, gear, focus, time and movements to omit. A workout
+  is not a scheduled programme or saved routine. The separate calendar
+  suggestion never rewrites the recurring week and requires confirmation;
+  Undo refuses to overwrite a later edit.
+- Optional self-hosted accountability is invitation only. Both accounts
+  consent, only an intentional seven-day training aggregate can be shared,
+  and either can withdraw or disconnect. Blocks prevent another request.
+  No public feed, discovery, private chat or marketplace ships with this.
+  See VITAL_ACCOUNTABILITY.md.
+
+Still required before a single release can be called complete: a real phone
+install/update and Health Connect check, physical watch pairing/reconnect and
+iPhone/watch validation where supported, a genuine anonymised Lyfta CSV,
+and actual Garmin/Strava handoff on available owner-controlled test accounts.
+No verified store distribution, public network or hosted sync service is
+assumed within the ₹0 budget. Existing signed APK delivery is manual.
