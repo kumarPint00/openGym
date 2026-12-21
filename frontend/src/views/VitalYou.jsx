@@ -5,6 +5,7 @@ import { fmtDateRange, fmtDur, fmtNum, fmtVol, todayISO } from '../lib/format.ts
 import { t, tn } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
 import { recoverySheet } from '../components/RecoverySheet.jsx'
+import VitalSharing from '../components/VitalSharing.jsx'
 import { vitalProgressSummary } from '../lib/vital-progress-summary.js'
 import { vitalPlanSuggestion } from '../lib/vital-plan-suggestions.js'
 import './vital-you.css'
@@ -72,6 +73,7 @@ export default function VitalYou() {
       {current.count > 0 && <p className="small dim">{t('Duration and load use available workout records. Volume follows your training settings.')}</p>}
     </section>
     <PlanSuggestion S={S} today={today} />
+    <VitalSharing />
     <section className="vital-you-links" aria-label={t('Progress tools')}>
       {links.map(([path,label,sub]) => <Link className="card vital-you-link" to={path} key={path}><strong>{label}</strong><span>{sub}</span></Link>)}
     </section>

@@ -160,6 +160,7 @@ export default function Community() {
         <div className="sub">{t('Shared by people on {0}. Take a copy, it is yours.', serverName())}</div></div>
       <Button size="sm" variant="tinted" icon="plus" onClick={share}>{t('Share yours')}</Button>
     </div>
+    <p className="small dim com-server-boundary">{t('This is a server-wide library, not private messaging. Share only items you want everyone on this server to see.')}</p>
     <AvatarShareRow lib={lib} />
     <div className="chips com-tabs" role="tablist" aria-label={t('Kinds')} ref={tabsRef}>
       {tabs.map(x => <button key={x.id} type="button" role="tab" aria-selected={type === x.id} className={'chip nocap ichip' + (type === x.id ? ' on' : '')}

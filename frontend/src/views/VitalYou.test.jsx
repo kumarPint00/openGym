@@ -6,15 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import VitalYou from './VitalYou.jsx'
 import { todayISO } from '../lib/format.ts'
 
-const fixture = vi.hoisted(() => ({state:{}}))
-vi.mock('../store/useStore.js', () => ({ useStore: select => select({S:fixture.state}) }))
+const fixture = vi.hoisted(() => ({state:{}, config:null, user:null}))
+vi.mock('../store/useStore.js', () => ({ useStore: select => select({S:fixture.state, config:fixture.config, user:fixture.user}) }))
 vi.mock('../components/RecoverySheet.jsx', () => ({ recoverySheet: vi.fn() }))
 import { recoverySheet } from '../components/RecoverySheet.jsx'
+vi.mock('../components/RoutineShare.jsx', () => ({ shareRoutineSheet: vi.fn() }))
+vi.mock('../sheets.jsx', () => ({ importPlanFile: vi.fn() }))
+import { shareRoutineSheet } from '../components/RoutineShare.jsx'
+import { importPlanFile } from '../sheets.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host, root
 beforeEach(()=>{
-  fixture.state={unit:'kg',workouts:[]}
+  fixture.state={unit:'kg',workouts:[]}; fixture.config=null; fixture.user=null
   host=document.createElement('div')
   document.body.appendChild(host)
   root=createRoot(host)
@@ -24,6 +28,33 @@ const mount = () => act(()=>root.render(<MemoryRouter><VitalYou /></MemoryRouter
 const named = (sel,label) => [...host.querySelectorAll(sel)].find(el=>el.textContent===label)
 
 describe('VITAL You hub',()=>{
+  it('offers actual local sharing/import while hiding unavailable community actions',()=>{
+    fixture.state.routines=[
+      {id:'one',name:'Morning',ex:[{id:'0025'}]},
+      {id:'empty',name:'Empty',ex:[]},
+      {id:'two',name:'Evening',ex:[{id:'0047'}]},
+    ]
+    mount()
+    const select=host.querySelector('#vital-share-routine')
+    expect([...select.options].map(o=>o.value)).toEqual(['one','two'])
+    act(()=>{select.value='two';select.dispatchEvent(new Event('change',{bubbles:true}))})
+    act(()=>named('button','Share with a friend').click())
+    expect(shareRoutineSheet).toHaveBeenCalledWith(fixture.state.routines[2])
+    expect(host.querySelector('a[href="/community"]')).toBeNull()
+    const file=new File(['{}'],'plan.json',{type:'application/json'})
+    const pick=host.querySelector('input[type=file]')
+    Object.defineProperty(pick,'files',{value:[file], configurable:true})
+    act(()=>pick.dispatchEvent(new Event('change',{bubbles:true})))
+    expect(importPlanFile).toHaveBeenCalledWith(file)
+  })
+  it('reveals the server community only to a signed-in supported profile',()=>{
+    fixture.config={shared:{types:['plan']}}
+    fixture.user={id:'u-1',name:'Synthetic User'}
+    mount()
+    expect(host.querySelector('a[href="/community"]')).not.toBeNull()
+    expect(host.textContent).toContain('everyone on that server, not only to one friend')
+  })
+
   it('switches periods and retains links to existing features',()=>{
     fixture.state.workouts=[{d:todayISO(),vol:250,start:1,end:1800001}]
     mount()

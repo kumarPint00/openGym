@@ -92,8 +92,25 @@ describe('Share with a friend', () => {
     expect(data.from).toBe('Alex')
   })
 
+  it('offers a file even for a short routine, with no weights or name by default', async () => {
+    navigator.share = vi.fn()
+    URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn()
+    const clickFile = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      shareRoutineSheet(push)
+      await openSheet()
+      await click(button('Save plan file'))
+      expect(clickFile).toHaveBeenCalledOnce()
+      expect(navigator.share).not.toHaveBeenCalled()
+      const exported = JSON.parse(await URL.createObjectURL.mock.calls.at(-1)[0].text())
+      expect(exported.routines[0].ex[0]).toMatchObject({ id: BENCH, sets: 3, reps: 8 })
+      expect(exported.routines[0].ex[0].weight).toBeUndefined()
+      expect(exported.from).toBeUndefined()
+    } finally { clickFile.mockRestore() }
+  })
+
   it('a routine too big for a link goes as a plan file', async () => {
-    const big = { id: 'b', name: 'Everything', ex: Object.keys(EXIDX).slice(0, 120).map(id => ({ id, sets: 3, reps: 8, note: 'a note to make it long ' + id })) }
+    const big = { id: 'b', name: 'Everything', ex: Object.keys(EXIDX).slice(0, 120).map(id => ({ id, sets: 3, reps: 8, weight: 80, tm: 100, note: 'a note to make it long ' + id })) }
     const share = vi.fn()
     navigator.share = share
     URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn()
@@ -104,6 +121,10 @@ describe('Share with a friend', () => {
     // Compressing 120 exercises can outlast a few ticks on a slow CI runner: wait for the result.
     await vi.waitFor(() => expect(clicks).toHaveBeenCalled(), { timeout: 5000 })
     expect(share).not.toHaveBeenCalled()
+    const exported = JSON.parse(await URL.createObjectURL.mock.calls.at(-1)[0].text())
+    expect(exported.routines[0].ex).toHaveLength(120)
+    expect(exported.routines[0].ex.every(e => !('weight' in e) && !('tm' in e))).toBe(true)
+    expect(exported.from).toBeUndefined()
     expect(m.toasts.at(-1)).toMatch(/plan file/)
     clicks.mockRestore()
   })

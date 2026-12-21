@@ -14,8 +14,7 @@ import { nav } from '../lib/nav.js'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import { DEMO } from '../lib/demo.js'
 import { copyText } from '../lib/clipboard.js'
-import { buildPlanBundle } from '../lib/plan-share.js'
-import { routineLink, routinePayloadFromUrl, ownPayloadFromLocation, ownServer, decodePayload, readRoutineBundle, importRoutineLink, FROM_MAX } from '../lib/routine-link.js'
+import { routineLink, routineLinkBundle, routinePayloadFromUrl, ownPayloadFromLocation, ownServer, decodePayload, readRoutineBundle, importRoutineLink, FROM_MAX } from '../lib/routine-link.js'
 import { libraryLinkFromUrl } from '../lib/library-link.js'
 import { openLibraryLink } from './LibraryLink.jsx'
 import { Button, Switch } from './ui.jsx'
@@ -43,8 +42,7 @@ async function shareLink(url, text, title) {
 }
 
 // Too long for a link: the routine alone as a plan file, the way the Plan menu exports one.
-async function shareAsPlanFile(st, routine) {
-  const bundle = buildPlanBundle({ ...st, routines: [routine], week: {}, programmes: {} }, routine.name || '')
+async function shareAsPlanFile(bundle) {
   const json = JSON.stringify(bundle, null, 2)
   const name = 'opengym-routine-' + todayISO() + '.json'
   if (MOBILE) { try { await shareExport(json, name) } catch (e) { /* dismissed */ } return }
@@ -60,14 +58,21 @@ function ShareRoutine({ routine, close }) {
   const [from, setFrom] = useState(user?.name || '')
   const [busy, setBusy] = useState(false)
   const name = routine.name || t('Routine')
-  const go = async () => {
+  const go = async (asFile = false) => {
     setBusy(true)
     try {
-      const link = await routineLink(st, routine, { weights, from: named ? from : '', server: ownServer(globalThis.location, { mobile: MOBILE, demo: DEMO }) })
+      const opts = { weights, from: named ? from : '' }
+      if (asFile) {
+        const bundle = routineLinkBundle(st, routine, opts)
+        close()
+        await shareAsPlanFile(bundle)
+        return
+      }
+      const link = await routineLink(st, routine, { ...opts, server: ownServer(globalThis.location, { mobile: MOBILE, demo: DEMO }) })
       close()
       if (link.tooLong) {
         toast(t('That one’s too big for a link, so it goes as a plan file.'))
-        await shareAsPlanFile(st, routine)
+        await shareAsPlanFile(link.bundle)
         return
       }
       await shareLink(link.url, t('Here’s my {0} on openGym 💪', name), name)
@@ -79,8 +84,9 @@ function ShareRoutine({ routine, close }) {
   return <>
     <h3>{t('Share with a friend')}</h3>
     <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>
-      {t('A link to “{0}”. Your friend taps it and adds it to their own openGym. The routine rides inside the link, no server in between.', name)}
+      {t('A link to “{0}”. Your friend taps it and adds it to their own openGym. The routine rides inside the link; it isn’t posted to a feed.', name)}
     </div>
+    <p className="small dim">{t('Anyone you forward the link or file to can read it. Routine names, notes and exercise descriptions travel with it; check them before sharing.')}</p>
     <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', gap: 12 }}>
       <div><div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Include my weights')}</div><div className="small dim">{t('Off: just sets, reps and rest. They pick their own weights.')}</div></div>
       <Switch checked={weights} onChange={setWeights} aria-label={t('Include my weights')} />
@@ -92,7 +98,9 @@ function ShareRoutine({ routine, close }) {
     {named && <input className="input" style={{ margin: '4px 0 12px' }} maxLength={FROM_MAX} value={from}
       placeholder={t('Your name')} aria-label={t('Your name')} onChange={e => setFrom(e.target.value)} />}
     <div style={{ height: 14 }} />
-    <Button variant="primary" icon="share" disabled={busy} onClick={go}>{t('Share link')}</Button>
+    <Button variant="primary" icon="share" disabled={busy} onClick={() => go()}>{t('Share link')}</Button>
+    <Button variant="tinted" icon="download" disabled={busy} onClick={() => go(true)} style={{ marginTop: 6 }}>{t('Save plan file')}</Button>
+    <p className="small dim">{t('Use the file if your friend cannot reach this app or server. They can import it into their own copy.')}</p>
     <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
