@@ -1,3 +1,4 @@
+import { accountabilityRoutes, createAccountabilityStore } from './vital-accountability.js';
 import { createVitalJournalStore, validWellnessDate } from './vital-journal.js';
 /* opengym-api — passkey (WebAuthn) auth + per-user state storage for openGym
    No framework, JSON-file storage, signed session cookies.               */
@@ -247,6 +248,13 @@ function saveDb() {
 function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
 const vitalJournalOn = /^(1|true|on)$/i.test(process.env.VITAL_WELLNESS_SYNC || '');
 const vitalJournal = createVitalJournalStore(DATA, atomicWrite);
+const accountabilityOn = /^(1|true|on)$/i.test(process.env.VITAL_ACCOUNTABILITY || '');
+const accountability = createAccountabilityStore(DATA, atomicWrite, id => db.users.find(u => u.id === id));
+if (accountabilityOn) {
+  const sweep = () => { try { accountability.sweep(); } catch { console.error('private accountability cleanup failed'); } };
+  sweep();
+  setInterval(sweep, 60 * 60 * 1000).unref();
+}
 // How many earlier write ids a document keeps (`_wids`, see PUT /api/data): a device that last
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
@@ -1010,7 +1018,7 @@ const gunzipBody = raw => {
     throw new HttpError(400, 'invalid gzip');
   }
 };
-function readBody(req, { gzip = false } = {}) {
+function readBody(req, { gzip = false, maxBytes = MAX_BODY } = {}) {
   return new Promise((resolve, reject) => {
     let size = 0, over = false; const chunks = [];
     req.on('data', d => {
@@ -1022,10 +1030,10 @@ function readBody(req, { gzip = false } = {}) {
         // reset before it has parsed the answer reports a dropped connection instead of the
         // 413. A client that keeps streaming past twice the cap is not a mistaken one, and is
         // cut off.
-        if (size > 2 * MAX_BODY) req.destroy();
+        if (size > 2 * maxBytes) req.destroy();
         return;
       }
-      if (size > MAX_BODY) {
+      if (size > maxBytes) {
         over = true; chunks.length = 0;
         reject(new HttpError(413, 'body too large'));
         return;
@@ -1626,6 +1634,7 @@ function removeAccount(u) {
   // The training history and any Coach credential of theirs, both outside db.json.
   try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
   try { vitalJournal.remove(u.id); } catch (e) { console.error('could not remove private journal for', u.id, e.code || 'error'); }
+  try { accountability.remove(u.id); } catch { console.error('could not remove private accountability records'); }
   stateCache.delete(u.id);
   stateSummaries.delete(u.id);
   try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch */ }
@@ -2627,6 +2636,7 @@ const routes = {
       // pushes; an older server leaves it out and the app sends the body plain, as it always did.
       ...(readSession(req) ? { gzip_body: true } : {}),
       ...(vitalJournalOn && readSession(req) ? { vital_wellness_sync: true } : {}),
+      ...(accountabilityOn && readSession(req) ? { vital_accountability: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),
@@ -3190,6 +3200,7 @@ const routes = {
     notePull(user);
     json(res, 200, { state: forClient(state), rev: state?._rev || 0 });
   },
+  ...(accountabilityOn ? accountabilityRoutes({ store: accountability, json, readBody, readSession, wrongAccount, mismatch: ACCOUNT_MISMATCH }) : {}),
   // Just the revision: the client asks this every half minute while it is open and on every
   // return to the foreground, and fetches the document only when the number moved — a signed-in
   // device is meant to show what the server has, and this is what keeps that cheap.
