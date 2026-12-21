@@ -106,14 +106,18 @@ export function changeProfileSets(session, rowIndex, delta, minutes) {
   return estimateProfileSession(ex) <= minutes ? { ...session, ex } : session
 }
 
+export function profileSessionConfig(row) {
+  return {
+    ...starterEntry([row.id, row.sets, row.id === TIME_ID ? row.sec : row.reps, row.id === TIME_ID ? 'time' : undefined]),
+    restSec: row.restSec,
+  }
+}
+
 export function saveProfileDraft(state, draft, name, routineName, now = Date.now()) {
   if (!draft?.sessions?.length || draft.sessions.some(s => !s.ex.length || estimateProfileSession(s.ex) > draft.minutes)) return null
   const routines = draft.sessions.map((session, i) => ({
     id: uid(), name: routineName(session, i), emoji: 'figureStrength',
-    ex: session.ex.map(row => ({
-      ...starterEntry([row.id, row.sets, row.id === TIME_ID ? row.sec : row.reps, row.id === TIME_ID ? 'time' : undefined]),
-      restSec: row.restSec,
-    })),
+    ex: session.ex.map(profileSessionConfig),
   }))
   const p = saveProgramme(state, { id: uid(), name, at: now, src: 'vital-personalized-v1',
     days: Object.fromEntries(draft.sessions.map((s, i) => [s.day, [routines[i].id]])), weeks: draft.weeks })

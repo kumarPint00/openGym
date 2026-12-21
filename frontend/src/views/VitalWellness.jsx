@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { todayISO } from '../lib/format.ts'
 import { blankDay, cloudRow, foodTotals, readJournal, removeDay, saveDay, validateFood } from '../lib/vital-wellness.js'
+import { api, appBase, remoteAuth } from '../lib/api.js'
+import { backupWellnessOnSave, readWellnessAuto } from '../lib/vital-wellness-auto.js'
 import { wellnessCloud } from '../lib/vital-cloud.js'
 import './VitalWellness.css'
 import VitalPrivateWellness from './VitalPrivateWellness.jsx'
@@ -15,6 +17,7 @@ export default function VitalWellness() {
   const owner = useStore(s => s.user?.id) || 'local'
   return <WellnessJournal key={owner} owner={owner} />
 }
+const wellnessServer = () => remoteAuth()?.base || appBase()
 function WellnessJournal({ owner }) {
   const nav = useNavigate()
   const [day, setDate] = useState(todayISO)
@@ -27,6 +30,7 @@ function WellnessJournal({ owner }) {
   const [password, setPassword] = useState('')
   const [session, setSession] = useState(null)
   const cloud = wellnessCloud()
+  const saveLock = useRef(false)
   useEffect(() => { try { const j = readJournal(owner); setJournal(j); setDraft(j[day] || blankDay(day)); setFood(emptyFood()); setStatus('') } catch (e) { setStatus(e.message) } }, [owner, day])
   useEffect(() => {
     if (!cloud) return
@@ -38,7 +42,28 @@ function WellnessJournal({ owner }) {
   const change = (key, value) => setDraft(d => ({ ...d, [key]: value }))
   const changeFood = (key, value) => setFood(f => ({ ...f, [key]: value }))
   const run = async fn => { setBusy(true); try { await fn() } catch (e) { setStatus(e.message || 'Action failed. Your local data was not deleted.') } finally { setBusy(false) } }
-  const save = () => { try { const j = saveDay(owner, draft); setJournal(j); setDraft(j[day]); setStatus('Saved on this device.') } catch (e) { setStatus(e.message) } }
+  const save = async () => {
+    if (saveLock.current) return
+    saveLock.current = true
+    try {
+      const previous = readJournal(owner)[day]
+      const j = saveDay(owner, draft)
+      setJournal(j); setDraft(j[day]); setStatus('Saved on this device.')
+      const base = wellnessServer()
+      const allowed = () => {
+        const store = useStore.getState()
+        return store.user?.id === owner && store.config?.vital_wellness_sync === true &&
+          wellnessServer() === base && readWellnessAuto(owner,base)
+      }
+      if (!allowed()) return
+      setBusy(true)
+      const result = await backupWellnessOnSave({request:api, owner, before:previous, next:j[day], allowed})
+      if (result === 'saved') setStatus('Saved on this device and backed up to your private server.')
+      if (result === 'conflict') setStatus('Saved on this device. The private server has a different copy or deletion. Use Check server copy to review it.')
+      if (result === 'unavailable') setStatus('Saved on this device. Private backup could not be confirmed. Check the server copy or save again when connected.')
+    } catch (e) { setStatus(e.message) }
+    finally { saveLock.current = false; setBusy(false) }
+  }
   const totals = foodTotals(draft.foods)
   const authenticate = signup => run(async () => {
     const {data,error} = await (signup ? cloud.auth.signUp({email:email.trim(),password}) : cloud.auth.signInWithPassword({email:email.trim(),password}))
@@ -64,7 +89,7 @@ function WellnessJournal({ owner }) {
     {draft.foods.map((f,i)=><div className="vital-food" key={i}><div><strong>{f.name}</strong><div className="small muted">{f.kcal ?? '–'} kcal · P {f.protein ?? '–'}g · C {f.carbs ?? '–'}g · F {f.fat ?? '–'}g</div></div><button disabled={busy} onClick={()=>change('foods',draft.foods.filter((_,n)=>n!==i))}>Remove</button></div>)}
     <label>Food / portion<input maxLength={120} value={food.name} onChange={e=>changeFood('name',e.target.value)} placeholder="e.g. dal, 1 bowl"/></label><div className="vital-fields">{field('Calories','kcal',food.kcal,changeFood,20000,0,.1)}{field('Protein (g)','protein',food.protein,changeFood,2000,0,.1)}{field('Carbs (g)','carbs',food.carbs,changeFood,2000,0,.1)}{field('Fat (g)','fat',food.fat,changeFood,2000,0,.1)}</div><button disabled={busy} onClick={()=>{try {change('foods',[...draft.foods,validateFood(food)]);setFood(emptyFood());setStatus('Food added to draft. Save day to keep it.')}catch(e){setStatus(e.message)}}}>Add food</button></div>
     <div className="card"><button className="vital-primary" disabled={busy} onClick={save}>Save day locally</button><button disabled={busy} onClick={()=>{if(window.confirm('Delete this local day? Cloud backup is not deleted.')){try{setJournal(removeDay(owner,day));setDraft(blankDay(day));setStatus('Local entry deleted.')}catch(e){setStatus(e.message)}}}}>Delete local day</button></div>
-    <VitalPrivateWellness key={day} owner={owner} day={day} savedDay={journal[day]} onRestore={entry => {
+    <VitalPrivateWellness key={JSON.stringify([wellnessServer(),day])} owner={owner} day={day} savedDay={journal[day]} onRestore={entry => {
       const j = saveDay(owner, entry); setJournal(j); setDraft(j[day])
     }} />
     <div className="card"><h2>Optional private cloud</h2><p className="small muted">Separate from training account sync. Only sleep, mood, energy and notes can be backed up. No automatic uploads. Sign in again after restarting the app.</p>{!cloud ? <p>Cloud is not configured for this build. Local logging still works.</p> : !session ? <form onSubmit={e=>{e.preventDefault();authenticate(false)}}><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label><div className="vital-actions"><button className="vital-primary" disabled={busy} type="submit">Sign in</button><button disabled={busy} type="button" onClick={()=>authenticate(true)}>Create account</button></div></form> : <><p className="small">Connected: {session.user.email}</p><div className="vital-actions"><button disabled={busy} onClick={()=>window.confirm('Upload this date’s check-in, replacing any cloud copy for the date?')&&upload()}>Back up this day</button><button disabled={busy} onClick={()=>window.confirm('Replace local sleep, mood, energy and note with the cloud copy?')&&restore()}>Restore this day</button><button disabled={busy} onClick={()=>window.confirm('Delete this date from cloud? Local copy remains.')&&run(async()=>{const {error}=await cloud.from('vital_daily_checkins').delete().eq('user_id',session.user.id).eq('day',day);if(error)throw error;setStatus('Cloud day deleted.')})}>Delete cloud day</button><button disabled={busy} onClick={()=>run(async()=>{const {error}=await cloud.auth.signOut({scope:'local'});if(error)throw error;setStatus('Signed out of cloud. Local data remains.')})}>Sign out</button></div></>}</div>

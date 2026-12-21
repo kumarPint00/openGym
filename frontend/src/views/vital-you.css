@@ -23,3 +23,17 @@
 .vital-share-file:focus-within { outline:2px solid var(--acc-ink); outline-offset:2px; }
 .vital-share-library { border-top:1px solid var(--sep); margin-top:.7rem; padding-top:.6rem; }
 .vital-share-library summary { min-height:36px; cursor:pointer; font-weight:650; }
+
+#vital-challenge-progress { display: block; width: 100%; max-width: 24rem; margin-block: .4rem .65rem; }
+#vital-challenge-days { min-height: 2.75rem; min-width: 3.5rem; }
+
+.vital-progress-trend { margin:0; padding:.85rem; border:1px solid var(--sep); border-radius:.8rem; min-width:0; }
+.vital-progress-trend figcaption { font-size:var(--fs-title3); font-weight:750; }
+.vital-progress-trend summary { cursor:pointer; min-height:44px; align-content:center; }
+.vital-trend-columns { display:flex; gap:clamp(3px, 1.5vw, 12px); height:110px; border-bottom:1px solid var(--sep); }
+.vital-trend-columns > div { display:flex; align-items:end; flex:1 1 0; min-width:0; }
+.vital-trend-columns > [data-missing="true"] { border-bottom:2px dashed var(--label-2); }
+.vital-trend-columns span { background:var(--acc-ink); width:100%; border-radius:.25rem .25rem 0 0; }
+.vital-trend-values { margin:0; }
+.vital-trend-values > div { display:flex; justify-content:space-between; flex-wrap:wrap; column-gap:.8rem; border-top:1px solid var(--sep); padding:.4rem 0; }
+.vital-trend-values dd { margin:0; text-align:end; }

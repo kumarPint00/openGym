@@ -5,6 +5,12 @@ import { fmtDateRange, fmtDur, fmtNum, fmtVol, todayISO } from '../lib/format.ts
 import { t, tn } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
 import { recoverySheet } from '../components/RecoverySheet.jsx'
+import { calendarSheet } from '../sheets.jsx'
+import { StreakCard } from '../components/Streak.jsx'
+import { ChallengesStatsCard } from '../components/Challenges.jsx'
+import { streakInfo } from '../lib/streak.ts'
+import VitalProgressTrend from '../components/VitalProgressTrend.jsx'
+import VitalChallenge from '../components/VitalChallenge.jsx'
 import VitalSharing from '../components/VitalSharing.jsx'
 import { vitalProgressSummary } from '../lib/vital-progress-summary.js'
 import { vitalPlanSuggestion } from '../lib/vital-plan-suggestions.js'
@@ -58,7 +64,7 @@ export default function VitalYou() {
     <section className="card vital-you-overview" aria-labelledby="vital-you-overview">
       <h2 id="vital-you-overview">{t('Progress overview')}</h2>
       <div className="vital-you-period" role="group" aria-label={t('Training period')}>
-        {[7,28].map(d => <button type="button" key={d} className={'btn ' + (period === d ? 'primary' : 'ghost')} aria-pressed={period === d} onClick={() => setPeriod(d)}>{t('{0} days', d)}</button>)}
+        {[7,28,84].map(d => <button type="button" key={d} className={'btn ' + (period === d ? 'primary' : 'ghost')} aria-pressed={period === d} onClick={() => setPeriod(d)}>{t('{0} days', d)}</button>)}
       </div>
       <div className="small dim" aria-live="polite">{fmtDateRange(current.from,current.to)} · {t('vs {0}', fmtDateRange(previous.from,previous.to))}</div>
       {current.count ? <dl className="vital-you-metrics">
@@ -72,7 +78,14 @@ export default function VitalYou() {
       </div>}
       {current.count > 0 && <p className="small dim">{t('Duration and load use available workout records. Volume follows your training settings.')}</p>}
     </section>
+    <VitalProgressTrend S={S} today={today} days={days} />
     <PlanSuggestion S={S} today={today} />
+    {isOn(S,'motivation') && <section aria-label={t('Streak and training challenges')}>
+      <StreakCard info={streakInfo(S,today)} onHelp={() => calendarSheet(undefined,{help:true})} />
+      <button type="button" className="btn ghost" onClick={() => calendarSheet()}>{t('Open streak calendar')}</button>
+      {!!S.workouts?.length && <ChallengesStatsCard S={S} />}
+    </section>}
+    <VitalChallenge S={S} today={today} />
     <VitalSharing />
     <section className="vital-you-links" aria-label={t('Progress tools')}>
       {links.map(([path,label,sub]) => <Link className="card vital-you-link" to={path} key={path}><strong>{label}</strong><span>{sub}</span></Link>)}

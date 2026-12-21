@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { vitalProgressSummary } from './vital-progress-summary.js'
+import { vitalProgressSummary, vitalProgressTrend } from './vital-progress-summary.js'
 
 const mk = (d, volume, mins) => ({d, vol:volume, ...(mins ? {start:1, end:1+mins*60000} : {})})
 
@@ -28,4 +28,12 @@ describe('VITAL progress-period comparisons', () => {
     expect(vitalProgressSummary({workouts:[w]},'2026-12-21').current.volume).toBe(500)
     expect(vitalProgressSummary({workouts:[w],volumeWarmups:true},'2026-12-21').current.volume).toBe(650)
   })
+})
+
+it('keeps the 12 equal weeks aligned with the 84-day total across New Year', () => {
+  const S={workouts:[mk('2026-12-31',10,1),mk('2027-01-01',null),mk('2027-01-20',50,2)]}
+  const trend=vitalProgressTrend(S,'2027-01-06',84)
+  expect(trend).toHaveLength(12)
+  expect(trend.at(-1)).toMatchObject({from:'2026-12-31',to:'2027-01-06',count:2,timed:1,measured:1,volume:10})
+  expect(trend.reduce((n,b)=>n+b.count,0)).toBe(vitalProgressSummary(S,'2027-01-06',84).current.count)
 })

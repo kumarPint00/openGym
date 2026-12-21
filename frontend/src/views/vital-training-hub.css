@@ -20,3 +20,8 @@
 .vth-feedback div { margin-top: 10px; }
 .vth-feedback p { margin: 3px 0 0; }
 .vth-sr { clip-path: inset(50%); width: 1px; height: 1px; position: absolute; overflow: hidden; white-space: nowrap; }
+
+.vital-wizard { display:grid; gap:.6rem; }
+.vital-wizard label:not(.vital-wizard-check) { display:grid; gap:.25rem; }
+.vital-wizard select { min-height:44px; }
+.vital-wizard-check { display:inline-flex; align-items:center; min-height:44px; gap:.35rem; margin-inline-end:.8rem; }

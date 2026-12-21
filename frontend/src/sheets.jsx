@@ -4358,7 +4358,11 @@ export function DayNoteRow({ iso, note }) {
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 // `opts.lead`: exercises a last session did not get to (lib/leftovers.js, #985), done first.
+// `opts.oneOff`: reviewed VITAL wizard preview, independent of routine IDs or schedule.
+const sameWizardProfile = oneOff => !oneOff || (useStore.getState().user?.id ?? null) === oneOff.owner
+const wizardEntries = (st, oneOff) => oneOff.ex.map(cfg => buildPlannedEntry(st,cfg,null,{noProg:true}))
 export function startFlow(routineIds, opts = {}) {
+  if (!sameWizardProfile(opts.oneOff)) return
   // The daily-form check-in comes first (v1.4.5, lib/daily-form.js): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
@@ -4372,7 +4376,7 @@ function dailyCheckinSheet(routineIds, opts) {
   const st = S()
   const today = todayISO()
   // Which ways of going lighter this session can take, worked out on the entries it will start with.
-  const preview = { entries: buildCombinedEntries(st, routineIds).entries }
+  const preview = { entries: opts.oneOff ? wizardEntries(st,opts.oneOff) : buildCombinedEntries(st, routineIds).entries }
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js) and
   // this build may read them at all (lib/health-caps.ts: not the Play build).
@@ -4382,6 +4386,7 @@ function dailyCheckinSheet(routineIds, opts) {
   ui().openSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
     onDone={({ form, lighter: kind }) => {
       close()
+      if (!sameWizardProfile(opts.oneOff)) return
       if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind }) })
       go(kind ? { lighter: kind } : {})
     }}
@@ -4389,7 +4394,8 @@ function dailyCheckinSheet(routineIds, opts) {
 }
 // `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
-export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null } = {}) {
+export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null, oneOff = null } = {}) {
+  if (!sameWizardProfile(oneOff)) return
   const st = S()
   // A start from the preview, the check-in or the weigh-in can land after another one began (the
   // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
@@ -4399,7 +4405,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
-  const entries = first.length ? [...first, ...built.entries] : built.entries
+  const entries = oneOff ? wizardEntries(st,oneOff) : first.length ? [...first, ...built.entries] : built.entries
   const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
   update(s => {
     s.active = {
@@ -4407,7 +4413,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
       // A session tracks its routines as a list; per-entry `rid` carries which one each
       // exercise came from. No top-level `excludeFromProgression` — per-entry `noProg` does it.
       routineIds: rids,
-      name: routines.length ? deriveSessionName(routines.map(r => r.name)) : first.length ? deriveSessionName(lead.routines.map(r => r.name)) : t('Freestyle'),
+      name: oneOff ? oneOff.name : routines.length ? deriveSessionName(routines.map(r => r.name)) : first.length ? deriveSessionName(lead.routines.map(r => r.name)) : t('Freestyle'),
       bw: bw || null, cur: 0, entries,
       // Snapshot the layout at start so the header ⋮ can change it for this session only —
       // changing the saved default (Settings → Workout view) mid-session leaves it alone.

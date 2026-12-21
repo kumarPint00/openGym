@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { api, appBase, remoteAuth } from '../lib/api.js'
+import { readWellnessAuto, setWellnessAuto } from '../lib/vital-wellness-auto.js'
 import { confirmSheet } from '../sheets.jsx'
 import { t } from '../lib/i18n.js'
 
@@ -14,7 +15,8 @@ export default function VitalPrivateWellness({ owner, day, savedDay, onRestore }
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const base = serverKey()
-  const scope = owner + '|' + base + '|' + day
+  const scope = JSON.stringify([owner,base,day])
+  const [auto, setAuto] = useState(() => readWellnessAuto(owner,base))
   const active = useRef(null)
   const current = preview?.scope === scope ? preview : null
   useEffect(() => { active.current = scope; setPreview(null); setMessage(''); return () => { active.current = null } }, [scope])
@@ -31,6 +33,20 @@ export default function VitalPrivateWellness({ owner, day, savedDay, onRestore }
       if (e.status === 409) setPreview(null)
       if (stillOwns()) setMessage(e.message || t('The private server request did not finish.'))
     } finally { setBusy(false) }
+  }
+  const toggleAuto = () => {
+    const change = active => {
+      if (!stillOwns()) return
+      try { setWellnessAuto(owner,base,active); setAuto(active) }
+      catch { setMessage(t('Could not update the backup preference on this device.')) }
+    }
+    if (auto) return change(false)
+    confirmSheet({
+      title: t('Back up future saves to this private server?'),
+      message: t('Whenever you save a wellness day on this device, its sleep, mood, water, food, supplements and notes can be backed up to this server. Old entries are not sent now. A conflicting server copy will not be replaced. You can turn this off anytime.'),
+      confirmText: t('Enable backup on save'),
+      onConfirm: () => change(true),
+    })
   }
   const read = () => run(async () => {
     const result = await api(path, { headers })
@@ -72,7 +88,9 @@ export default function VitalPrivateWellness({ owner, day, savedDay, onRestore }
   })
   return <section className="card" aria-label={t('Your private wellness server')}>
     <h2>{t('Your private wellness server')}</h2>
-    <p className="small muted">{t('Off by default. Transfer one date at a time. The server owner controls device access and backups; this is separate from training and coach sharing.')}</p>
+    <p className="small muted">{t('Private backup is separate from training and coach sharing. The server owner controls device access and can read the server copy.')}</p>
+    <p className="small muted">{auto ? t('Backup on save is on for this device.') : t('Backup on save is off. Manual transfer is available.')}</p>
+    <button type="button" disabled={busy} onClick={toggleAuto}>{auto ? t('Turn off backup on save') : t('Enable backup on save')}</button>
     <button type="button" disabled={busy} onClick={read}>{t('Check server copy')}</button>
     {current?.entry && <details>
       <summary>{t('Review server copy')}</summary>

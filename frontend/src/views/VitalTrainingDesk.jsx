@@ -12,6 +12,7 @@ import { dayOverrideSheet, workoutDetailSheet, logPastWorkoutSheet } from '../sh
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
+import { workoutWizardSheet } from '../components/VitalWorkoutWizard.jsx'
 import './vital-training-hub.css'
 
 const statusText = (status) => ({
@@ -100,6 +101,7 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
       <div className="vth-actions">
         {nextIds && <Button variant="primary" icon="play" onClick={() => startOrPreview(nextIds)}>{t('Start today’s workout')}</Button>}
         {current && <Button icon="plus" onClick={onFreestyle}>{t('Start empty workout')}</Button>}
+        {current && <Button icon="sparkles" onClick={workoutWizardSheet}>{t('Build a one-time workout')}</Button>}
         {current && (S.routines || []).length > 0 && <Button variant="ghost" icon="swap" onClick={startPickerSheet}>{t('Choose a saved routine')}</Button>}
         {past && <Button size="sm" onClick={() => logPastWorkoutSheet({ iso: day.iso, routineIds: day.status === 'missed' ? day.ids : [] })}>{t('Log past workout')}</Button>}
         {!past && <Button size="sm" variant="ghost" onClick={() => dayOverrideSheet(day.iso)}>{t('Edit this date')}</Button>}
