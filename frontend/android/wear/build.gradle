@@ -32,10 +32,14 @@ android {
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         // Keep -PvitalBuild aligned with the phone app for the Wearable Data Layer.
-        applicationId (project.hasProperty("vitalBuild") ? "com.kumarpint00.vital" : "ch.duartesantos.opengym")
+        // The stable personal build coexists with the legacy .test package.
+        applicationId (project.hasProperty("vitalStable") ? "com.kumarpint00.vital.personal" :
+            project.hasProperty("vitalBuild") ? "com.kumarpint00.vital" : "ch.duartesantos.opengym")
         minSdkVersion rootProject.ext.wearMinSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode phoneCode - WEAR_VERSION_OFFSET
+        versionCode((project.hasProperty("vitalStable") ?
+            (project.findProperty("vitalVersionCode") ?: "20060").toString().toInteger() :
+            phoneCode) - WEAR_VERSION_OFFSET)
         versionName phoneName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
