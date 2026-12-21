@@ -1,0 +1,13 @@
+.vital-week-preview { margin-block: 1.25rem; }
+.vital-week-nav { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-block:.5rem; }
+.vital-week-days { padding:0; list-style:none; }
+.vital-week-day.item { display:block; min-width:0; }
+.vital-week-day-main, .vital-week-actions, .vital-week-move { display:flex; gap:.4rem .65rem; flex-wrap:wrap; align-items:center; min-width:0; }
+.vital-week-day .tt { overflow-wrap:anywhere; }
+.vital-week-preview button, .vital-week-preview select { min-height:44px; }
+.vital-week-nav button { min-width:44px; }
+.vital-week-move { margin-block-start:.45rem; }
+.vital-week-move label { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; min-width:0; }
+.vital-week-move select { max-width:100%; color:var(--label); background:var(--surface-2); border:1px solid var(--sep); border-radius:.45rem; padding:.25rem; }
+.vital-week-day [data-vital-status="completed"] { color:var(--acc-ink); }
+.vital-week-day [data-vital-status="missed"], .vital-week-day [data-vital-status="skipped"] { color:var(--orange-ink); }

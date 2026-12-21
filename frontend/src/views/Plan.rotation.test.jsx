@@ -71,7 +71,7 @@ describe('Plan — How you train', () => {
   it('nothing saved: Fixed Week with the weekdays, and no rotation buttons of its own', () => {
     mount()
     expect(selectedMode()).toBe('Fixed Week')
-    expect(headings()).toContain('This week')
+    expect(headings()).toEqual(expect.arrayContaining(['Calendar preview', 'Repeating week']))
     expect(subtitle()).toBe('Your weekly routine')
     expect(rows()).toEqual([])
     // the old duplicate controls are gone: the mode control is the one way in and out
@@ -320,7 +320,7 @@ describe('Plan — someone else’s queue, and a broken one', () => {
     expect(mocks.S.queue).toBe(null)
     expect(mocks.S.scheduleMode).toBe('week')
     remount()
-    expect(headings()).toContain('This week')
+    expect(headings()).toEqual(expect.arrayContaining(['Calendar preview', 'Repeating week']))
     pickMode('Rotation')
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
   })
