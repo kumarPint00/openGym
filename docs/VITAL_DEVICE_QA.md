@@ -14,3 +14,37 @@ The hosted VITAL app does not provide the native mobile health and watch bridges
 The upstream iOS bundle identity and entitlements are unchanged; a separately provisioned VITAL iOS app with HealthKit and its matching watch companion has not been produced here. Run the host-side WatchCore suite for pure logic; this is not an entitlement or pairing test. Device acceptance needs a correctly signed iOS/watch pair, a paired iPhone and Apple Watch, and explicit permissions on a test account/device. Repeat the permission-denial, finish-once, offline-log/reconnect, and rest-countdown scenarios above before claiming native parity.
 
 Do not import personal health data, change real-device settings, or enable background sync merely to run a release check.
+
+## Private VITAL Personal acceptance (existing owner installation)
+The separate watch-only QA package must be built with
+`-PvitalStable -PvitalVersionCode=20065` to match phone package
+`com.kumarpint00.vital.personal` and its owner-held signing certificate.
+Native package versions are deliberately different: phone **20065**, watch
+**10065**. The watch package declares the watch feature and must never be
+installed on the phone. Do not pair a legacy VITAL Test APK with this pair.
+
+Before installing anything on a real device, confirm the device model and
+authorisation, confirm which VITAL package is already installed, and export a
+combined training, wellness and media backup if there is any data worth
+keeping. Compare package and signer; stop at a mismatch. Never uninstall,
+force a downgrade, or reset either device for this test.
+
+With the watch already paired through the phone's manufacturer companion app:
+1. Install only the matching private test pair after owner approval: use an
+   in-place phone upgrade and the watch-only file on the identified Wear
+   device. Confirm the owner's existing history and saved routines are intact.
+2. Open both apps. In VITAL's Wear OS settings confirm the watch is in reach,
+   then start a short synthetic workout. The active session and rest
+   countdown should appear on the watch. Mark one set; record an offline
+   set, reconnect and confirm each set appears once. Finish and reopen both
+   apps; confirm the workout appears once and no stale active session returns.
+3. With separate approval for Health Connect, deny access first; normal
+   workout logging must work. Then grant only needed write access for a
+   synthetic session. Verify exactly one workout record and no duplicate
+   after reopening. Revoke temporary permissions when finished.
+4. Disable temporary USB/wireless debugging when done. No real personal
+   health entries should be read or changed to prove the test.
+
+The emulator verified the phone upgrade, offline builder and archive
+round-trip. Simulations and build checks are not evidence of a physical
+Wearable Data Layer connection or Health Connect write.
