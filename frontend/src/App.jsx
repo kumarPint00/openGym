@@ -113,6 +113,8 @@ const ProgrammeEdit = lazyView(() => import('./views/Programmes.jsx').then(m => 
 const Stats = lazyView(() => import('./views/Stats.jsx'))
 const VitalYou = lazyView(() => import('./views/VitalYou.jsx'))
 const VitalSaved = lazyView(() => import('./views/VitalSaved.jsx'))
+const VitalPrivateSync = lazyView(() => import('./views/VitalPrivateSync.jsx'))
+const VitalPrivateCoaching = lazyView(() => import('./views/VitalPrivateCoaching.jsx'))
 const Explore = lazyView(() => import('./views/Explore.jsx'))
 const History = lazyView(() => import('./views/History.jsx'))
 const Library = lazyView(() => import('./views/Library.jsx'))
@@ -422,6 +424,8 @@ function Shell() {
       <Route path="/stats" element={<Stats />} />
       <Route path="/you" element={<VitalYou />} />
       <Route path="/saved" element={<VitalSaved />} />
+      <Route path="/private-sync" element={<VitalPrivateSync />} />
+      <Route path="/private-coaching" element={<VitalPrivateCoaching />} />
       <Route path="/explore" element={<Explore />} />
       <Route path="/history" element={<History />} />
       <Route path="/library" element={<Library />} />

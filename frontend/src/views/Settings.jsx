@@ -1492,6 +1492,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     account: () => <>
       {/* The profile picture (lib/avatar.js): every mode but the demo, kept like any other photo. */}
       {!DEMO && <AvatarSection name={user?.name || null} signedIn={!!user} />}
+      {!DEMO && <Section><Row icon="cloud" title={t('Private training sync')} subtitle={t('Pair devices with your own server')} accessory="chevron" onClick={() => nav('/private-sync')} />
+        <Row icon="person" title={t('Private coaching')} subtitle={t('Choose what to share with a coach')} accessory="chevron" onClick={() => nav('/private-coaching')} />
+      </Section>}
       {/* The server: which one, which account, how that stands, "Sync now". A paired phone's
           Admin and Disconnect sit in the same block; a browser's account rows follow in their own. */}
       {user && !DEMO && <ServerSyncSection>

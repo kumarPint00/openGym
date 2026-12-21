@@ -56,3 +56,20 @@ checks or blind retries against a weekly budget we cannot read.
   both synthetic workouts and their 588 kg aggregate still appeared. The app
   was not installed on the owner's phone, shared, or deployed. Real-device
   health/watch and native archive acceptance remain open.
+
+## Private server, coaching and sharing continuation
+- Added the private sync entry and verified the real training API using two
+  separately authenticated synthetic sessions: stale writes conflict, a rebase
+  keeps both sessions' workouts, and another profile sees none. Existing client
+  reconnect/session tests passed (57). The phone's actual pairing and media
+  sync are not claimed.
+- Added opt-in, owner-only, private-server Wellness transfer. No automatic
+  upload; each day is previewed and explicitly sent, restored, or deleted. Real
+  Chromium with two authenticated browsers verified a persisted restored day.
+  The API covers stale-write refusal, owner isolation, deletion and separation
+  from shared training data. See VITAL_PRIVATE_SYNC.md.
+- Added discoverable direct routine sharing with optional hidden loads/name,
+  and explicit private trainer invitations and a Plans-only suggest preset.
+  Existing server community and coaching gates remain; no public friends feed,
+  chat or marketplace is implemented. Synthetic real-server and browser tests
+  verified those narrower features. No production configuration was changed.

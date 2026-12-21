@@ -1,3 +1,4 @@
+import { createVitalJournalStore, validWellnessDate } from './vital-journal.js';
 /* opengym-api — passkey (WebAuthn) auth + per-user state storage for openGym
    No framework, JSON-file storage, signed session cookies.               */
 import http from 'node:http';
@@ -244,6 +245,8 @@ function saveDb() {
 // Flushed before and after the rename (durable.js): a host reset must not bring back the file
 // the client was told had been replaced.
 function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
+const vitalJournalOn = /^(1|true|on)$/i.test(process.env.VITAL_WELLNESS_SYNC || '');
+const vitalJournal = createVitalJournalStore(DATA, atomicWrite);
 // How many earlier write ids a document keeps (`_wids`, see PUT /api/data): a device that last
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
@@ -1622,6 +1625,7 @@ function removeAccount(u) {
   presence.delete(u.id);
   // The training history and any Coach credential of theirs, both outside db.json.
   try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
+  try { vitalJournal.remove(u.id); } catch (e) { console.error('could not remove private journal for', u.id, e.code || 'error'); }
   stateCache.delete(u.id);
   stateSummaries.delete(u.id);
   try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch */ }
@@ -2622,6 +2626,7 @@ const routes = {
       // PUT /api/data takes a gzipped body (readBody, #1489). For a session only, which is who
       // pushes; an older server leaves it out and the app sends the body plain, as it always did.
       ...(readSession(req) ? { gzip_body: true } : {}),
+      ...(vitalJournalOn && readSession(req) ? { vital_wellness_sync: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),
@@ -3191,6 +3196,35 @@ const routes = {
   // Cheap means the stat cache the reminder tick already uses: parsing a megabytes-long document
   // to read one number off it cost 31 ms per poll on a 2.4 MB state, all of it on the event loop.
   // Every write goes through atomicWrite's rename, so the cache can never hand out a stale rev.
+  ...(vitalJournalOn ? {
+    'GET /api/vital/wellness-day': (req, res) => {
+      const user = readSession(req);
+      if (!user) return json(res, 401, { error: 'not signed in' });
+      if (wrongAccount(req, user)) return json(res, 409, ACCOUNT_MISMATCH);
+      const day = new URL(req.url, 'http://localhost').searchParams.get('date');
+      if (!validWellnessDate(day)) return json(res, 400, { error: 'Choose a valid wellness date.' });
+      res.setHeader('Cache-Control', 'no-store');
+      try { return json(res, 200, vitalJournal.read(user.id, day)); }
+      catch { return json(res, 503, { error: 'Your private journal could not be read. Nothing was changed.' }); }
+    },
+    'PUT /api/vital/wellness-day': async (req, res) => {
+      const user = readSession(req);
+      if (!user) return json(res, 401, { error: 'not signed in' });
+      if (wrongAccount(req, user)) return json(res, 409, ACCOUNT_MISMATCH);
+      const day = new URL(req.url, 'http://localhost').searchParams.get('date');
+      if (!validWellnessDate(day)) return json(res, 400, { error: 'Choose a valid wellness date.' });
+      const body = await readBody(req);
+      if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
+      res.setHeader('Cache-Control', 'no-store');
+      try {
+        const result = vitalJournal.write(user.id, day, body?.rev, body?.entry);
+        if (result.status === 409) return json(res, 409, { error: 'This server copy changed. Preview it again before replacing it.' });
+        if (result.status === 400) return json(res, 400, { error: 'The date, revision or wellness fields are invalid.' });
+        if (result.status === 413) return json(res, 413, { error: 'The private journal is full. Export or contact your server owner.' });
+        return json(res, 200, { rev: result.rev, entry: result.entry });
+      } catch { return json(res, 503, { error: 'The private journal could not be saved. Keep your local copy.' }); }
+    },
+  } : {}),
   'GET /api/data/rev': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -3835,7 +3869,11 @@ server.headersTimeout = 60000;
 // port that was actually bound: with PORT=0 the OS picks one, and a caller that did not choose it
 // (the tests spawn the server that way, and so does anyone running two instances on one box) has
 // no other way to learn it.
-server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (rpID=${RP_ID}, origin=${ORIGIN})`));
+const onListen = () => console.log(`gym-api on :${server.address().port} (rpID=${RP_ID}, origin=${ORIGIN})`);
+// Existing deployed bind behavior remains unchanged. A disposable or privately
+// proxied instance can explicitly limit its HTTP listener to loopback.
+if (process.env.LISTEN_HOST) server.listen(PORT, process.env.LISTEN_HOST, onListen);
+else server.listen(PORT, onListen);
 
 // The server's own command for a locked-out owner or admin (#584, recover.js): asked over a local
 // socket only this process's user can open (admin-socket.js explains why not by editing db.json).
