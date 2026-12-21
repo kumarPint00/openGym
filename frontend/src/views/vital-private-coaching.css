@@ -1,0 +1,7 @@
+.vital-private-coaching { display:grid; gap:1rem; min-width:0; }
+.vital-private-coaching .card { margin:0; overflow-wrap:anywhere; }
+.vital-private-coaching .card h2 { margin-block:0 .65rem; }
+.vital-private-coaching ol { padding-inline-start:1.35rem; }
+.vital-private-coaching li { margin-block:.5rem; }
+.vital-private-coaching .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; max-width:100%; text-align:center; }
+.vital-coaching-links { display:flex; flex-wrap:wrap; gap:.5rem; }

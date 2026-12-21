@@ -68,6 +68,10 @@ function ConsentSheet({ code, preview, lang, close, done }) {
     <h3>{t('Connect with {0}?', preview.trainer.name)}</h3>
     {preview.gym && <p className="intg-lead" style={{ marginBottom: 6 }}>{t('Trainer at {0}', preview.gym.name)}
       {preview.gym.contact ? <><br />{t('Responsible: {0}', preview.gym.contact)}</> : null}</p>}
+    {!preview.gym && <div style={{ marginBlockEnd: 10 }}>
+      <Button variant="tinted" onClick={() => setScopes(Object.fromEntries(CATEGORY_IDS.map(cat => [cat, cat === 'plans' ? 'suggest' : 'off'])))}>{t('Plans only: suggest changes')}</Button>
+      <p className="small dim">{t('This switches off your workouts, body data and other categories. Review the choices, then tap Connect if you agree.')}</p>
+    </div>}
     <Section title={t('{0} can', preview.trainer.name)} footer={t('{0} sees only what is on here.', preview.trainer.name)}>
       <ScopeRows scopes={scopes} onChange={setScopes} />
     </Section>

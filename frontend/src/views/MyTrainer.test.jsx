@@ -99,6 +99,22 @@ describe('Trainer & gym page', () => {
     expect(body.leadScopes).toBe(null)
   })
 
+  it('the private plans-only preset never submits until Connect and does not share other categories', async () => {
+    mocks.search = '?code=TR-ABCDE-FGHJK'
+    render(<MyTrainerPage />)
+    await settle(); await settle()
+    const sheet = render(mocks.sheets[0](() => {}))
+    const button = label => [...sheet.querySelectorAll('button')].find(b => b.textContent === label)
+    act(() => button('Plans only: suggest changes').click())
+    expect(mocks.posts).toHaveLength(1)
+    act(() => button('Connect').click())
+    await settle()
+    expect(mocks.posts[1][1]).toMatchObject({
+      scopes: { metrics:'off',workouts:'off',plans:'suggest',bodyweight:'off',measurements:'off',photos:'off',notes:'off',nutrition:'off' },
+      leadScopes:null,
+    })
+  })
+
   it('opened from a QR, the code is checked straight away', async () => {
     mocks.search = '?code=TR-ABCDE-FGHJK'
     render(<MyTrainerPage />)
