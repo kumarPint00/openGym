@@ -52,6 +52,28 @@ const opts = { executablePath: process.env.CHROME_BIN, headless: true }
    await page.getByRole('button',{name:/QA integrated plan/}).waitFor()
    assert.deepEqual(errors,[])
    console.log('PASS '+width+'px Home → Explore → generate → save/start → log a set → finish → You → Library')
+   if (width === 375) {
+     await page.goto(url+'#/settings/data')
+     const [download] = await Promise.all([
+       page.waitForEvent('download'), page.getByText('Export training + wellness',{exact:true}).click(),
+     ])
+     const buffer = require('node:fs').readFileSync(await download.path())
+     const target = await browser.newContext({ viewport: {width,height:900} })
+     await target.addInitScript(() => localStorage.setItem('gym_tour_v1','{"offered":1,"done":1}'))
+     const restore = await target.newPage()
+     await restore.goto(url+'#/settings/data')
+     await restore.getByLabel('Choose combined VITAL backup').setInputFiles({name:'vital-qa.json',mimeType:'application/json',buffer})
+     await restore.getByRole('heading',{name:'Restore VITAL backup?',exact:true}).waitFor()
+     await restore.getByRole('button',{name:'Restore and merge',exact:true}).click()
+     await restore.getByText(/VITAL backup restored/).waitFor()
+     await restore.reload()
+     const snapshot = await restore.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')))
+     assert.equal(snapshot.workouts.length,1)
+     assert.equal(snapshot.workouts[0].id,captured.id)
+     assert(Object.values(snapshot.programmes).some(p=>p.name==='QA integrated plan'))
+     await target.close()
+     console.log('PASS integrated backup: the same newly logged workout and programme survived combined JSON restore in a fresh profile and reload')
+   }
    await ctx.close()
   }
  }finally{await browser.close()}

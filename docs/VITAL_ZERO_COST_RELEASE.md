@@ -21,9 +21,8 @@ checks or blind retries against a weekly budget we cannot read.
   remain available. The archive contains private data; retain it privately.
 
 ## Release gates still open
-- Complete combined journey with export and restore after logging, and native
-  stable in-place upgrade. The browser core and archive tests below passed as
-  separate suites; do not claim one combined native test.
+- Native stable in-place upgrade and archive picker. The integrated browser
+  restore below is not a native archive test.
 - Finish navigation/tour integration without breaking quick start; advanced
   one-off/future-start scheduling, occupied-date handling, richer dashboard,
   more original catalogue coverage and recurring training-goal review.
@@ -43,7 +42,9 @@ checks or blind retries against a weekly budget we cannot read.
   dated preview and read-only plan suggestions.
 - Integrated Chromium test passed at 375 px and 1280 px: Home → Explore → build
   from preferences → save → confirm start → finish exactly one checked set →
-  compare recorded workout in You → reopen the saved plan from Library.
+  compare recorded workout in You → reopen the saved plan from Library. At
+  375 px the newly logged workout and programme then survived combined JSON
+  export/restore in a fresh guest and a reload.
 - Archive implementation's isolated Chromium test verified combined training,
   wellness, photo and video after restart/reimport without duplicating the workout,
   legacy ZIP compatibility, corrupt media warnings and a synthetic Lyfta CSV.
