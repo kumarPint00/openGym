@@ -198,7 +198,9 @@ describe('a workout led from the watch', () => {
     expect(doneOf(w)).toEqual(['0025#0:60x8', '0025#1:60x7', '0025#2:60x6', '0001#0:20x10', '0001#1:20x10'])
     expect(w.start).toBe(startAt)
     expect(w.end).toBe(fin.at)
-  })
+  // Advancing five simulated hours runs the watch retry timers, even offline.
+  // The full scenario passed but consumed ~29 real seconds during parallel M4 QA.
+  }, 90000)
 
   it('two workouts without the phone, one after the other: both saved, in order, nothing mixed', async () => {
     W.setNear(false)
