@@ -1,5 +1,8 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Backup imported, but {0} media files could not be restored.": {"one": "Копію імпортовано, але не вдалося відновити {0} медіафайл.", "few": "Копію імпортовано, але не вдалося відновити {0} медіафайли.", "many": "Копію імпортовано, але не вдалося відновити {0} медіафайлів."},
+  "{0} programmes found": {"one": "Знайдено {0} програму", "few": "Знайдено {0} програми", "many": "Знайдено {0} програм"},
+  "{0}-week streak": {"one": "Серія: {0} тиждень", "few": "Серія: {0} тижні", "many": "Серія: {0} тижнів"},
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Це зробив хтось зі спільноти, а не тренер. Тренуйся в межах своїх можливостей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

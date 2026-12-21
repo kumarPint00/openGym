@@ -1,5 +1,8 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Backup imported, but {0} media files could not be restored.": {"one": "Копия импортирована, но не удалось восстановить {0} медиафайл.", "few": "Копия импортирована, но не удалось восстановить {0} медиафайла.", "many": "Копия импортирована, но не удалось восстановить {0} медиафайлов."},
+  "{0} programmes found": {"one": "Найдена {0} программа", "few": "Найдено {0} программы", "many": "Найдено {0} программ"},
+  "{0}-week streak": {"one": "Серия: {0} неделя", "few": "Серия: {0} недели", "many": "Серия: {0} недель"},
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

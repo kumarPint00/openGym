@@ -1,5 +1,8 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Backup imported, but {0} media files could not be restored.": {"one": "Kopia zaimportowana, ale nie udało się odzyskać {0} pliku multimedialnego.", "few": "Kopia zaimportowana, ale nie udało się odzyskać {0} plików multimedialnych.", "many": "Kopia zaimportowana, ale nie udało się odzyskać {0} plików multimedialnych."},
+  "{0} programmes found": {"one": "Znaleziono {0} program", "few": "Znaleziono {0} programy", "many": "Znaleziono {0} programów"},
+  "{0}-week streak": {"one": "Seria: {0} tydzień", "few": "Seria: {0} tygodnie", "many": "Seria: {0} tygodni"},
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Zrobione przez kogoś ze społeczności, nie przez trenera. Trenuj w granicach swoich możliwości.",
   // --- Home: change today's plan in rotation mode (#1974) ---
