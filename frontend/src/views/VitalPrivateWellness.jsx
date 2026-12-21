@@ -94,9 +94,9 @@ export default function VitalPrivateWellness({ owner, day, savedDay, onRestore }
     <button type="button" disabled={busy} onClick={read}>{t('Check server copy')}</button>
     {current?.entry && <details>
       <summary>{t('Review server copy')}</summary>
-      <p>{t('Sleep: {0} min · Water: {1} ml · Foods: {2}', current.entry.sleep_minutes ?? '—', current.entry.water ?? '—', current.entry.foods.length)}</p>
-      <p>{t('Mood: {0} · Energy: {1}', current.entry.mood ?? '—', current.entry.energy ?? '—')}</p>
-      {current.entry.foods.length > 0 && <ul>{current.entry.foods.map((f,i) => <li key={i}>{f.name} ({f.kcal ?? '—'} kcal)</li>)}</ul>}
+      <p>{t('Sleep: {0} min · Water: {1} ml · Foods: {2}', current.entry.sleep_minutes ?? '–', current.entry.water ?? '–', current.entry.foods.length)}</p>
+      <p>{t('Mood: {0} · Energy: {1}', current.entry.mood ?? '–', current.entry.energy ?? '–')}</p>
+      {current.entry.foods.length > 0 && <ul>{current.entry.foods.map((f,i) => <li key={i}>{f.name} ({f.kcal ?? '–'} kcal)</li>)}</ul>}
       {current.entry.note && <p>{current.entry.note}</p>}
       {current.entry.supplements && <p>{current.entry.supplements}</p>}
     </details>}
