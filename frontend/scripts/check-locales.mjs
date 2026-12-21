@@ -31,6 +31,14 @@ const italianOnlyKeys = [
   'Your training data on the server could not be read. Contact the instance admin.'
 ]
 
+// Eight VITAL-only labels are translated for selected packs; other packs
+// intentionally use English. All existing app keys retain full parity.
+const vitalFallbacks = [
+  { languages:['hi'], keys:['Export training + wellness', 'Export training + wellness + media (ZIP)', 'Restore training + wellness', 'Private training sync', 'Private coaching'] },
+  { languages:['ru','uk','pl'], keys:['Backup imported, but {0} media files could not be restored.', '{0} programmes found', '{0}-week streak'] },
+]
+const vitalOptionalKeys = new Set(vitalFallbacks.flatMap(group => group.keys))
+
 if (!files.length) {
   console.error(`No locale files found in ${localesDir}`)
   process.exit(1)
@@ -49,7 +57,7 @@ for (const file of files) {
 // How many locales carry each key — 1 means the key was added to a single file only,
 // which is the usual shape of the bug and worth naming separately from plain gaps.
 const seen = new Map()
-for (const dict of locales.values()) for (const k of Object.keys(dict)) if (!italianOnlyKeys.includes(k)) seen.set(k, (seen.get(k) || 0) + 1)
+for (const dict of locales.values()) for (const k of Object.keys(dict)) if (!italianOnlyKeys.includes(k) && !vitalOptionalKeys.has(k)) seen.set(k, (seen.get(k) || 0) + 1)
 const union = [...seen.keys()]
 
 // t('…{0}…', x) substitutes by index, so a translation that loses a {0} drops the number out of
@@ -106,6 +114,13 @@ if (locales.has('it')) {
         console.error(`${lang}.js: Italian-only API error must fall back to English: ${JSON.stringify(key)}`)
       }
     }
+  }
+}
+for (const { languages, keys } of vitalFallbacks) for (const lang of languages) {
+  if (!locales.has(lang)) continue
+  for (const k of keys) if (!Object.hasOwn(locales.get(lang),k)) {
+    failed = true
+    console.error(`${lang}.js: missing VITAL product label: ${JSON.stringify(k)}`)
   }
 }
 for (const [lang, dict] of locales) {

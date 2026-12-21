@@ -114,3 +114,29 @@ iPhone/watch validation where supported, a genuine anonymised Lyfta CSV,
 and actual Garmin/Strava handoff on available owner-controlled test accounts.
 No verified store distribution, public network or hosted sync service is
 assumed within the ₹0 budget. Existing signed APK delivery is manual.
+
+### Final internal candidate evidence and limits
+- QA 20065 retains `com.kumarpint00.vital.personal` and its pinned signer.
+  The upgrade from 20064 used a real `adb install -r` on a disposable API 35
+  emulator. After airplane-mode relaunch, the existing synthetic 160 kg total
+  was still shown, and the new workout builder generated a preview offline.
+  Android unit results: 148 passed. No owner's device or live site was changed.
+- Current loopback browser passed the one-time workout from preview through
+  logging and finish; its one training day was counted and no routine saved.
+  The private backup consent/conflict path and copy-only challenge passed.
+  Partner invitation, accept, limited publish, revoke and block passed at
+  390/1440 px. Hosted-mode plan-to-history passed at 375/1280 px; the latest
+  hosted fresh-profile restore rerun was not consistently repeatable under
+  concurrent QA. Native ZIP and earlier browser restore evidence remain specific
+  to the successful runs above.
+- API sweep initially passed 1,175 of 1,178 tests. The three failures caught
+  missing Docker copy entries and API spec routes. The fix passed all 11
+  targeted packaging, route, sync and accountability checks. Frontend Settings,
+  watch simulation, navigation and feature reruns passed 120 tests; the watch
+  timeout was raised for real-time cost of the five-hour simulation, without
+  removing checks. A separate native Swift WatchCore test could not run because
+  this Mac has Command Line Tools rather than full Xcode/XCTest.
+- Private/local only. Neither a public deployment nor a release APK has been
+  sent. The candidate does not prove real-device Health Connect, Garmin,
+  Strava, Apple Watch or export-format parity, and it does not implement an
+  unrestricted public social network or store auto-updates.

@@ -55,13 +55,24 @@ afterEach(() => {
 })
 
 describe('lists load their next page as you scroll', () => {
-  it('Library: the button coming into view loads the next 40', () => {
+  it('Library: the full catalogue loads the next 40', () => {
     const host = render(<Library />)
+    act(() => [...host.querySelectorAll('button')].find(b=>b.textContent==='All exercises').click())
     expect(rows(host)).toBe(40)
     comeIntoView()
     expect(rows(host)).toBe(80)
     comeIntoView()
     expect(rows(host)).toBe(120)
+  })
+
+  it('the common-movements shelf loads only its curated entries',()=>{
+    const host=render(<Library />)
+    expect(rows(host)).toBe(40)
+    comeIntoView()
+    expect(rows(host)).toBe(80)
+    comeIntoView()
+    expect(rows(host)).toBe(100)
+    expect(showMore(host)).toBeUndefined()
   })
 
   it('picker: the next 50, the same way', () => {

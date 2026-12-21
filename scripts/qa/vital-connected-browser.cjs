@@ -5,7 +5,8 @@ const opts = { executablePath: process.env.CHROME_BIN, headless: true }
 ;(async () => {
  const browser = await chromium.launch(opts)
  try {
-  for (const width of [375, 1280]) {
+  const widths = (process.env.VITAL_QA_WIDTHS || '375,1280').split(',').map(Number)
+  for (const width of widths) {
    const ctx = await browser.newContext({ viewport: {width,height:900} })
    const page = await ctx.newPage()
    const errors = []
@@ -61,8 +62,17 @@ const opts = { executablePath: process.env.CHROME_BIN, headless: true }
      const target = await browser.newContext({ viewport: {width,height:900} })
      await target.addInitScript(() => localStorage.setItem('gym_tour_v1','{"offered":1,"done":1}'))
      const restore = await target.newPage()
+     await restore.bringToFront()
+     await restore.goto(url+'#/home')
+     await restore.locator('#tabbar').waitFor({state:'attached',timeout:45000}).catch(async e=>{
+       throw new Error(e.message+'; fresh profile: '+(await restore.locator('body').innerText()).slice(0,600))
+     })
      await restore.goto(url+'#/settings/data')
-     await restore.getByLabel('Choose combined VITAL backup').setInputFiles({name:'vital-qa.json',mimeType:'application/json',buffer})
+     const [picker] = await Promise.all([
+       restore.waitForEvent('filechooser'),
+       restore.getByText('Restore training + wellness',{exact:true}).click(),
+     ])
+     await picker.setFiles({name:'vital-qa.json',mimeType:'application/json',buffer})
      await restore.getByRole('heading',{name:'Restore VITAL backup?',exact:true}).waitFor()
      await restore.getByRole('button',{name:'Restore and merge',exact:true}).click()
      await restore.getByText(/VITAL backup restored/).waitFor()
