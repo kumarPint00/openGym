@@ -18,7 +18,8 @@ const sleep = ms => new Promise(r => setTimeout(r,ms))
         const page=await context.newPage()
         await page.goto(url+'#/you')
         await page.getByRole('link',{name:/Accountability partners/}).click()
-        await page.getByRole('heading',{name:'Accountability partners',exact:true}).waitFor()
+        await page.waitForURL('**/#/accountability')
+        assert.equal(await page.locator('h1').filter({hasText:'Accountability partners'}).textContent(), 'Accountability partners')
         await page.getByRole('button',{name:'Generate code',exact:true}).waitFor()
         return page
       }
