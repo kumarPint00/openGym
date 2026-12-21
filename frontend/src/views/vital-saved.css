@@ -1,0 +1,11 @@
+.vsl-controls,.vsl-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+.vsl-controls>input { flex:1 1 100%; min-height:44px; }
+.vsl-controls select { min-height:44px; }
+.vsl-controls button.chip { min-height:44px; }
+.vsl-items { list-style:none; margin:0; padding:0; display:grid; gap:9px; }
+.vsl-items.vsl-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.vsl-items .card { min-width:0; margin:0; padding:12px; }
+.vsl-open { color:inherit; font:inherit; background:none; border:0; padding:2px 0 8px; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; text-align:start; cursor:pointer; width:100%; min-height:44px; gap:8px; }
+.vsl-open strong,.vsl-open .dim { display:block; overflow-wrap:anywhere; }
+.vsl-grid .vsl-open { grid-template-columns:minmax(0,1fr); }
+@media(max-width:350px){.vsl-items.vsl-grid {grid-template-columns: minmax(0,1fr)}}

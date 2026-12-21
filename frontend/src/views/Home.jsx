@@ -1,5 +1,6 @@
 import TrainerNotice from '../components/TrainerNotice.jsx'
 import VitalOverview from '../components/VitalOverview.jsx'
+import { VitalWeeklySummary } from './VitalTrainingDesk.jsx'
 import { lookOnStart } from '../components/WhatsNew.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -219,6 +220,12 @@ export default function Home() {
       settingsLabel={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}
       onSettings={() => nav('/settings')} trouble={trouble} decoration={<SeasonDeco spot="header-bats" />} />
     <TrainerNotice />
+    <div className="vth-insights">
+      <Button size="sm" variant="ghost" icon="search" onClick={() => nav('/explore')}>{t('Explore')}</Button>
+      <Button size="sm" variant="ghost" icon="chart" onClick={() => nav('/you')}>{t('You')}</Button>
+      <Button size="sm" variant="ghost" icon="folder" onClick={() => nav('/saved')}>{t('Your library')}</Button>
+    </div>
+    <VitalWeeklySummary S={S} action={<Button size="sm" variant="ghost" icon="calendar" onClick={() => nav('/workout')}>{t('Workout calendar')}</Button>} />
 
     <div className="card">
       {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}

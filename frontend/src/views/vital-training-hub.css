@@ -1,0 +1,22 @@
+.vital-training-desk>.hdr { align-items: end; }
+.vth-kicker { font-weight: 800; font-size: .7rem; letter-spacing: .12em; color: var(--label-2); margin: 0 0 5px; }
+.vth-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.vth-title h2,.vth-feedback h2 { font-size: 1.13rem; margin: 0; }
+.vth-dates { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; margin-top: 12px; }
+.vth-dates button { min-width: 0; min-height: 58px; display: grid; justify-items: center; align-content: center; gap: 3px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: inherit; font: inherit; padding: 3px 0; cursor: pointer; }
+.vth-dates button span { font-size: .73rem; color: var(--label-2); }
+.vth-dates button[aria-pressed=true] { border-color: var(--acc); background: var(--surface-3); }
+.vth-dates i { border-radius: 100%; width: 5px; height: 5px; }
+.vth-dates i[data-status=planned] { background: var(--label-2); }
+.vth-dates i[data-status=completed] { background: var(--green); }
+.vth-dates i[data-status=missed] { background: var(--orange); }
+.vth-actions,.vth-insights { display: flex; flex-wrap: wrap; gap: 8px; }
+.vth-day .vth-actions { margin-top: 12px; }
+.vth-history-row { width: 100%; display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; gap: 8px; min-height: 48px; align-items: center; padding: 8px; margin-top: 8px; border: 0; border-radius: 9px; background: var(--surface-3); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.vth-history-row span { overflow-wrap: anywhere; }
+.vth-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 10px; }
+.vth-metric { display: grid; align-content: start; min-width: 0; gap: 3px; padding: 10px 7px; overflow-wrap: anywhere; border-radius: 10px; background: var(--surface-3); }
+.vth-summary p { margin: 8px 0 0; }
+.vth-feedback div { margin-top: 10px; }
+.vth-feedback p { margin: 3px 0 0; }
+.vth-sr { clip-path: inset(50%); width: 1px; height: 1px; position: absolute; overflow: hidden; white-space: nowrap; }

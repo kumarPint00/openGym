@@ -111,6 +111,9 @@ const Programmes = lazyView(() => import('./views/Programmes.jsx'))
 const VitalProfilePlanner = lazyView(() => import('./views/VitalProfilePlanner.jsx'))
 const ProgrammeEdit = lazyView(() => import('./views/Programmes.jsx').then(m => ({ default: m.ProgrammeEdit })))
 const Stats = lazyView(() => import('./views/Stats.jsx'))
+const VitalYou = lazyView(() => import('./views/VitalYou.jsx'))
+const VitalSaved = lazyView(() => import('./views/VitalSaved.jsx'))
+const Explore = lazyView(() => import('./views/Explore.jsx'))
 const History = lazyView(() => import('./views/History.jsx'))
 const Library = lazyView(() => import('./views/Library.jsx'))
 const Muscles = lazyView(() => import('./views/Muscles.jsx'))
@@ -417,6 +420,9 @@ function Shell() {
       <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
       <Route path="/workout" element={<Workout />} />
       <Route path="/stats" element={<Stats />} />
+      <Route path="/you" element={<VitalYou />} />
+      <Route path="/saved" element={<VitalSaved />} />
+      <Route path="/explore" element={<Explore />} />
       <Route path="/history" element={<History />} />
       <Route path="/library" element={<Library />} />
       <Route path="/muscles" element={<Muscles />} />
