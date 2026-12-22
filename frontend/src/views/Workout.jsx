@@ -2064,7 +2064,38 @@ function ActiveWorkout() {
     if (quick) { commit(seed || pickedExerciseConfig(ex.id, undefined, S)); useUI.getState().toast(t('“{0}” added to {1}', exerciseNameText(ex), routine ? routine.name : t('Freestyle'))) }
     // The confirm names what it changes: this workout, never the routine behind it.
     else exConfigSheet(ex, null, commit, null, routine, seed, null, t('Add to this workout'), { freestyle: freestyle ? 'add' : false })
-  })
+  }, { onPickMany: picks => {
+    // Build every proposed entry in the current session's actual routine block, at the
+    // instant of confirmation. No partial commits, no reroute into a newly started workout.
+    const live = useStore.getState().S
+    if (!live.active || live.active.id !== A.id || live.active.editingWorkoutId !== A.editingWorkoutId || !picks.length) {
+      useUI.getState().toast(t('Workout changed. Open the exercise picker again.'))
+      return false
+    }
+    let insertedAt = -1
+    update(s => {
+      const a = s.active
+      if (!a || a.id !== A.id || a.editingWorkoutId !== A.editingWorkoutId) return
+      const curEntry = a.entries[a.cur]
+      const curRid = curEntry?.rid
+      const routine = curRid ? s.routines.find(r => r.id === curRid) : null
+      const noProg = !!routine && builtOutOfProgression(curEntry, routine)
+      const entries = picks.map(ex => {
+        const cfg = routine ? pickedExerciseConfig(ex.id, undefined, s)
+          : freestyleConfig(sessionHistory(s), { id: ex.id, ...pickedExerciseConfig(ex.id, undefined, s) })
+        const built = buildSessionEntry(s, ex.id, cfg, routine, curEntry)
+        return joinSessionNoProg(a, { id: ex.id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) })
+      })
+      insertedAt = insertionIndexAfterCurrentUnit(supersetUnits(a.entries), a.cur, a.entries.length)
+      a.entries.splice(insertedAt, 0, ...entries)
+      a.cur = insertedAt
+    })
+    if (insertedAt < 0) return false
+    if (focusMode) focusPointerEpoch.current++
+    useUI.getState().shiftRestOwner(insertedAt, picks.length)
+    useUI.getState().toast(t('Added {0} to this workout', exCount(picks.length)))
+    return true
+  } })
   // Ending the session without saving it, from the Finish sheet only. It used to end the header ⋯
   // as a red trash too, right where the exercise ⋯ keeps Remove exercise, and after a hard session
   // the two got mixed up (#751).

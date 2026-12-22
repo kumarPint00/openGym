@@ -34,6 +34,8 @@ const italianOnlyKeys = [
 // VITAL-only labels are translated for selected packs; other packs
 // intentionally use English. All existing app keys retain full parity.
 const vitalFallbacks = [
+  // 20075 visual workout exercise selection.
+  { languages:['hi'], keys:["Select exercises, then add them together.", "Single exercise", "Recently performed", "No completed exercises yet.", "Selected exercises", "Selection changed. Review the exercises again.", "Workout changed. Open the exercise picker again.", "Could not add exercises. Try again.", "Added {0} to this workout"] },
   // 20074 native voice and lock-screen troubleshooting copy.
   { languages:['hi'], keys:[
     "Offline spoken review is unavailable. Read the values on screen and confirm manually. The microphone will not reopen automatically.",

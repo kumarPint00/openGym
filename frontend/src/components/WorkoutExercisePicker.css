@@ -1,0 +1,63 @@
+/* Visual multi-add is its own surface; old swapping and single/configure sheets are unchanged. */
+.vital-picker{min-width:0}
+.vital-pick-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.vital-pick-heading h3{margin:0 0 4px}
+.vital-pick-heading p{margin:0}
+.vital-pick-single{min-height:40px;white-space:normal;max-width:118px;flex:none;text-align:center;line-height:1.2}
+.vital-pick-search{padding-bottom:8px}
+.vital-pick-search .search-row{display:flex;gap:6px;align-items:center}
+.vital-pick-search .search{flex:1;min-width:0}
+.vital-pick-filter-btn{position:relative;flex:none;height:40px;width:40px;background:var(--surface-2);border-radius:12px}
+.vital-pick-filter-btn.is-on{color:var(--acc-ink);background:var(--acc-soft)}
+.vital-pick-filter-count{position:absolute;inset-inline-end:-1px;top:-4px;font-size:11px;font-weight:700;background:var(--acc);color:var(--on-acc);border-radius:10px;line-height:17px;min-width:17px;text-align:center}
+.vital-pick-scopes{margin:4px 0 10px;gap:8px}
+.vital-pick-scopes .chip{min-height:40px}
+.vital-pick-muscles{display:flex;overflow-x:auto;overflow-y:hidden;gap:7px;scroll-snap-type:x proximity;padding:2px 1px 9px;scrollbar-width:thin;touch-action:pan-x}
+.vital-pick-muscle{background:var(--surface-2);color:var(--label-2);border:1px solid var(--sep);border-radius:12px;min-width:90px;max-width:104px;min-height:85px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 6px;text-align:center;font:inherit;font-size:var(--fs-caption);font-weight:600;line-height:1.15;scroll-snap-align:start}
+.vital-pick-muscle.is-on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc-ink)}
+.vital-pick-muscle-figure{height:46px;display:flex;align-items:center;justify-content:center;font-size:28px}
+.vital-pick-muscle-figure .bodymap.bm-mini{gap:2px;pointer-events:none}
+.vital-pick-muscle-figure .bm-m{transition:none}
+.vital-pick-filters{padding:12px;background:var(--surface-2);border-radius:12px;margin:2px 0 12px}
+.vital-pick-filter-title{font-size:var(--fs-caption);font-weight:600;color:var(--label-2);margin-bottom:6px}
+.vital-pick-filters .chips{margin-bottom:10px}
+.vital-pick-gym{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:var(--fs-caption);color:var(--label-2);margin:8px 0}
+.vital-pick-gym .chip{flex:none;max-width:52%;white-space:normal;min-height:36px}
+.vital-pick-section{margin:10px 0 14px;min-width:0}
+.vital-pick-section h4{font-size:var(--fs-subhead);font-weight:650;margin:0 0 10px}
+.vital-pick-results-head{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.vital-pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vital-pick-grid.list{grid-template-columns:minmax(0,1fr)}
+.vital-pick-card{position:relative;min-width:0;border:1px solid var(--sep);background:var(--surface);border-radius:15px;overflow:hidden;display:flex;flex-direction:column}
+.vital-pick-card.is-picked{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--acc-soft)}
+.vital-pick-card-main{border:0;background:transparent;color:var(--label);display:flex;flex-direction:column;text-align:start;padding:0;width:100%;min-width:0;flex:1;cursor:pointer;font:inherit}
+.vital-pick-media{position:relative;width:100%;aspect-ratio:1;display:grid;place-items:center;background:var(--surface-2);overflow:hidden}
+.vital-pick-media .thumb{width:100%;height:100%;object-fit:contain;display:grid;place-items:center;border-radius:0}
+.vital-pick-media .thumb-x{font-size:2rem}
+.vital-pick-mark{position:absolute;inset-inline-end:8px;top:8px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:var(--label);background:var(--surface-raised);border:1px solid var(--sep);font-size:16px}
+.vital-pick-card.is-picked .vital-pick-mark{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.vital-pick-card-text{display:flex;flex-direction:column;gap:5px;padding:10px 9px 4px;min-width:0;flex:1;overflow-wrap:anywhere}
+.vital-pick-card-text strong{font-size:var(--fs-subhead);line-height:1.25;font-weight:650}
+.vital-pick-card-text small{font-size:var(--fs-caption);color:var(--label-2);line-height:1.25}
+.vital-pick-card-actions{display:flex;align-items:center;justify-content:space-between;padding:0 5px 3px}
+.vital-pick-card-actions .iconbtn{width:44px;height:42px;flex:none;color:var(--label-2)}
+.vital-pick-fav.is-fav{color:var(--yellow)}
+.vital-pick-grid.list .vital-pick-card{flex-direction:row;align-items:center}
+.vital-pick-grid.list .vital-pick-card-main{flex-direction:row;align-items:center}
+.vital-pick-grid.list .vital-pick-media{width:76px;flex:none}
+.vital-pick-grid.list .vital-pick-mark{width:26px;height:26px;top:3px;inset-inline-end:3px;font-size:12px}
+.vital-pick-grid.list .vital-pick-card-actions{padding:0 2px 0 0;flex-direction:column}
+.vital-pick-grid.list .vital-pick-card-text{padding:8px}
+.vital-pick-section>.btn{margin-top:10px;width:100%}
+.vital-pick-footer{position:sticky;bottom:0;z-index:3;padding:8px 0 calc(4px + var(--sab));margin-top:8px;background:var(--bg-el);box-shadow:0 -6px 16px rgba(0,0,0,.12)}
+:root[data-theme="light"] .vital-pick-footer{background:var(--bg)}
+.vital-pick-review{padding-bottom:6px}
+.vital-pick-review-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:var(--fs-caption);font-weight:650}
+.vital-pick-review-head .chip{min-height:34px}
+.vital-pick-selection{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:5px 0 3px;touch-action:pan-x}
+.vital-pick-selection .chip{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:36px;flex:none}
+.vital-pick-selection .chip .icn{font-size:12px}
+.vital-pick-confirm{width:100%;min-height:48px}
+.vital-picker button:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
+@media(max-width:360px){.vital-pick-muscle{min-width:82px}.vital-pick-grid{gap:8px}.vital-pick-card-text{padding-inline:7px}.vital-pick-single{max-width:96px}.vital-pick-filter-btn{width:36px}}
+@media(prefers-reduced-motion:reduce){.vital-picker *{scroll-behavior:auto!important;transition:none!important}}

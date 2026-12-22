@@ -1,0 +1,10 @@
+# Visual workout exercise selection (VITAL 20075)
+
+Active workout **Add exercise** now starts in a visual multi-select picker with the existing licensed local stills, anatomical muscle thumbnails, recent completed exercises, favourites, search (including machine brand aliases), optional type/equipment filters and local cards/list view. The active equipment profile still applies unless the user explicitly shows all. Tap cards to stage choices; the bottom review strip shows/removes each exercise and Add N confirms them together. Existing exercise details/own custom exercise creator and the explicitly selectable legacy Single exercise (quick add/configure) remain available. Swap, replace, routine and coach pickers retain their original semantics.
+
+Confirm performs one state update using the session and its current routine block at confirmation, checks the exact session/editing identity, inserts after the current superset unit in selection order, inherits original progression/rehab and session flags, preserves prior sets, and shifts the rest owner once. It never adds a partially selected batch or checks off a new row. Cancel/dismiss leaves the active workout unchanged. Favourite and custom-catalogue changes are separate explicit user actions. Local data and assets stay on the device; no service fees or external media/analytics calls.
+
+## Verification
+- Vitest focused picker, equipment/type and no-progression sessions: 21 passed; full Workout and picker: 270 passed (overlapping groups).
+- Frontend TypeScript and 29 language parity check passed; new English/Hindi workflow copy explicitly falls back where untranslated.
+- scripts/qa/vital-workout-picker.cjs: actual Chrome at 320, 390 and 1440 px with synthetic local history. Verified clickable horizontal anatomy strip, two-column grid, real local thumbnail decode, no overflow, visible sticky Add N, selection over different searches, no pre-confirmation workout mutation, exact ordered insertion of two IDs once, preservation of the pre-existing set, no network writes, reload persistence. No real health data or UI screenshot/media sent out.

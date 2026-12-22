@@ -67,6 +67,7 @@ import { Button, Slider, Switch, Segmented, SelectRow, Row, TextField, NumberFie
 import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.js'
 import BodyMap from './components/BodyMap.jsx'
 import MuscleExplorer from './components/MuscleExplorer.jsx'
+import WorkoutExercisePicker from './components/WorkoutExercisePicker.jsx'
 import GymHiddenLine from './components/GymHiddenLine.jsx'
 import ExerciseViewToggle from './components/ExerciseViewToggle.jsx'
 import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.js'
@@ -2348,7 +2349,18 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
 // train the same muscle, same equipment first (#473), with suggested substitutes on top and a gym
 // choice that filters only this list (#674).
 // `backups`: the slot's planned substitutes (lib/routine-backups.js), listed first in a swap.
-export const exercisePicker = (onPick, { title, like, actionIcon, backups, askCoach } = {}) => ui().openSheet(close => <ExercisePicker onPick={onPick} title={title} like={like} actionIcon={actionIcon} backups={backups} askCoach={askCoach} close={close} />)
+// Active-workout additions default to visual multi-select; the established single/config
+// screen is still one explicit choice, and swap, merge, routine and other pickers never opt in.
+function ExercisePickerRoute({ onPick, onPickMany, close, ...opts }) {
+  const [single, setSingle] = useState(false)
+  if (!onPickMany || opts.like || single) return <>
+    {onPickMany && !opts.like && <Button size="sm" variant="ghost" onClick={() => setSingle(false)}>{t('Add exercises')}</Button>}
+    <ExercisePicker onPick={onPick} close={close} {...opts} />
+  </>
+  return <WorkoutExercisePicker title={opts.title} close={close} onPickMany={onPickMany} onSingle={() => setSingle(true)}
+    onDetail={exerciseDetailSheet} onCustom={(onDone, prefill) => customExSheet(null, onDone, prefill)} />
+}
+export const exercisePicker = (onPick, opts = {}) => ui().openSheet(close => <ExercisePickerRoute onPick={onPick} close={close} {...opts} />)
 
 /** Start a safe swap for one exact active-workout occurrence. */
 // `opts.askCoach`: offered at the top of the picker when the Coach can answer (#1003).

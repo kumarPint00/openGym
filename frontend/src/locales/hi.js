@@ -1,5 +1,15 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // 20075 visual workout exercise selection
+  "Select exercises, then add them together.": "एक्सरसाइज़ चुनें, फिर उन्हें एक साथ जोड़ें।",
+  "Single exercise": "एक एक्सरसाइज़",
+  "Recently performed": "हाल में की गई एक्सरसाइज़",
+  "No completed exercises yet.": "अभी कोई एक्सरसाइज़ पूरी नहीं की गई है।",
+  "Selected exercises": "चुनी गई एक्सरसाइज़",
+  "Selection changed. Review the exercises again.": "चयन बदल गया है। एक्सरसाइज़ फिर से जाँचें।",
+  "Workout changed. Open the exercise picker again.": "वर्कआउट बदल गया है। एक्सरसाइज़ चयन फिर खोलें।",
+  "Could not add exercises. Try again.": "एक्सरसाइज़ नहीं जोड़ी जा सकीं। फिर कोशिश करें।",
+  "Added {0} to this workout": "इस वर्कआउट में {0} जोड़ी गईं",
   "Fitbit / Google Health": "Fitbit / Google Health",
   "AI on this phone (no Mac)": "इसी फ़ोन पर AI (Mac के बिना)",
   "Use Gemini Nano or a separately installed local llama.cpp runtime. No subscription.": "Gemini Nano या अलग से इंस्टॉल किए स्थानीय llama.cpp का उपयोग करें। कोई सदस्यता नहीं।",
