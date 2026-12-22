@@ -22,6 +22,12 @@ import androidx.health.connect.client.records.Record;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.NutritionRecord;
+import androidx.health.connect.client.records.DistanceRecord;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
+import androidx.health.connect.client.records.metadata.DataOrigin;
+import androidx.health.connect.client.units.Length;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import androidx.health.connect.client.aggregate.AggregateMetric;
 import androidx.health.connect.client.units.Energy;
 import androidx.health.connect.client.units.Mass;
@@ -561,6 +567,113 @@ public class HealthConnectPlugin extends Plugin {
         });
     }
 
+    // Samsung Health is the writer, not a guarantee that an individual record came from Fit3.
+    // Restrict requests at Health Connect itself; never fall back to an all-app query.
+    private static final String SAMSUNG_HEALTH = HealthRead.SAMSUNG_ORIGIN;
+    private static final Set<DataOrigin> SAMSUNG_ONLY = HealthRead.samsungOnly();
+
+    @SuppressWarnings("unchecked")
+    private List<AggregationResultGroupedByPeriod> samsungGroups(LocalDate day, Set<AggregateMetric<?>> metrics) throws InterruptedException {
+        AggregateGroupByPeriodRequest req = new AggregateGroupByPeriodRequest(
+            metrics, TimeRangeFilter.between(day.atStartOfDay(), LocalDate.now().plusDays(1).atStartOfDay()),
+            Period.ofDays(1), SAMSUNG_ONLY);
+        return (List<AggregationResultGroupedByPeriod>) BuildersKt.runBlocking(
+            EmptyCoroutineContext.INSTANCE, (scope, cont) -> client().aggregateGroupByPeriod(req, cont));
+    }
+
+    private static Object metricValue(Object v) {
+        if (v instanceof Energy) return ((Energy)v).getKilocalories();
+        if (v instanceof Mass) return ((Mass)v).getGrams();
+        if (v instanceof Length) return ((Length)v).getMeters();
+        if (v instanceof Duration) return ((Duration)v).toMillis() / 60000.0;
+        if (v instanceof Number) return v;
+        return null;
+    }
+
+    /** Only after separate opt-in, on a foreground read. A rolling snapshot, never additive. */
+    @PluginMethod
+    public void readSamsungHealth(PluginCall call) {
+        if (!"available".equals(sdkStatus())) { call.reject("Health Connect is not available", "unavailable"); return; }
+        final LocalDate day;
+        try {
+            day = LocalDate.parse(call.getString("from", ""));
+            if (day.isAfter(LocalDate.now()) || day.isBefore(LocalDate.now().minusDays(29))) throw new IllegalArgumentException();
+        } catch (Exception e) { call.reject("from must be within the last 30 days", "failed"); return; }
+        final Set<String> wanted = new HashSet<>();
+        try {
+            JSArray categories = call.getArray("reads", new JSArray());
+            for (int i = 0; i < categories.length(); i++) wanted.add(categories.getString(i));
+        } catch (JSONException e) { call.reject("Invalid reads", "failed"); return; }
+        worker.execute(() -> {
+            try {
+                Set<String> got = granted();
+                Map<String, Map<String, AggregateMetric<?>>> categories = new LinkedHashMap<>();
+                Map<String, AggregateMetric<?>> steps = new LinkedHashMap<>();
+                steps.put("steps", StepsRecord.COUNT_TOTAL); categories.put("steps", steps);
+                Map<String, AggregateMetric<?>> heart = new LinkedHashMap<>();
+                heart.put("hrAvg", HeartRateRecord.BPM_AVG);
+                heart.put("hrMin", HeartRateRecord.BPM_MIN);
+                heart.put("hrMax", HeartRateRecord.BPM_MAX); categories.put("heartRate", heart);
+                Map<String, AggregateMetric<?>> exercise = new LinkedHashMap<>();
+                exercise.put("exerciseMin", ExerciseSessionRecord.EXERCISE_DURATION_TOTAL); categories.put("exercise", exercise);
+                Map<String, AggregateMetric<?>> calories = new LinkedHashMap<>();
+                calories.put("exerciseKcal", TotalCaloriesBurnedRecord.ENERGY_TOTAL); categories.put("exerciseCalories", calories);
+                Map<String, AggregateMetric<?>> distance = new LinkedHashMap<>();
+                distance.put("distanceM", DistanceRecord.DISTANCE_TOTAL); categories.put("distance", distance);
+                Map<String, AggregateMetric<?>> nutrition = new LinkedHashMap<>();
+                nutrition.put("kcal", NutritionRecord.ENERGY_TOTAL);
+                nutrition.put("protein", NutritionRecord.PROTEIN_TOTAL);
+                nutrition.put("carbs", NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL);
+                nutrition.put("fat", NutritionRecord.TOTAL_FAT_TOTAL); categories.put("nutrition", nutrition);
+                JSObject states = new JSObject();
+                Map<String, JSObject> rows = new LinkedHashMap<>();
+                for (Map.Entry<String, Map<String, AggregateMetric<?>>> ent : categories.entrySet()) {
+                    String key = ent.getKey();
+                    if (!wanted.contains(key)) { states.put(key, "off"); continue; }
+                    if (!got.contains(HealthRead.readPermission(key))) { states.put(key, "denied"); continue; }
+                    try {
+                        for (AggregationResultGroupedByPeriod g : samsungGroups(day, new HashSet<>(ent.getValue().values()))) {
+                            String date = g.getStartTime().toLocalDate().toString();
+                            JSObject row = rows.computeIfAbsent(date, d -> { JSObject o = new JSObject(); o.put("d", d); return o; });
+                            for (Map.Entry<String, AggregateMetric<?>> field : ent.getValue().entrySet()) {
+                                Object v = metricValue(g.getResult().get(field.getValue()));
+                                if (v != null) row.put(field.getKey(), v);
+                            }
+                        }
+                        states.put(key, "ok");
+                    } catch (SecurityException e) { states.put(key, "denied"); }
+                    catch (Throwable e) { states.put(key, "failed"); }
+                }
+                JSArray sleep = new JSArray();
+                if (!wanted.contains("sleep")) states.put("sleep", "off");
+                else if (!got.contains(READ_SLEEP)) states.put("sleep", "denied");
+                else {
+                    try {
+                        Instant start = day.atStartOfDay(ZoneId.systemDefault()).toInstant().minus(Duration.ofHours(12));
+                        for (SleepSessionRecord r : read(SleepSessionRecord.class, TimeRangeFilter.after(start), SAMSUNG_ONLY)) {
+                            if (!SAMSUNG_HEALTH.equals(r.getMetadata().getDataOrigin().getPackageName())) continue;
+                            sleep.put(span(r.getStartTime(), r.getEndTime(), 0));
+                            for (SleepSessionRecord.Stage st : r.getStages()) {
+                                int k = st.getStage();
+                                int stage = k == SleepSessionRecord.STAGE_TYPE_AWAKE || k == SleepSessionRecord.STAGE_TYPE_OUT_OF_BED
+                                    || k == SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED ? 1 : k == SleepSessionRecord.STAGE_TYPE_LIGHT ? 3
+                                    : k == SleepSessionRecord.STAGE_TYPE_DEEP ? 4 : k == SleepSessionRecord.STAGE_TYPE_REM ? 5 : -1;
+                                if (stage >= 0) sleep.put(span(st.getStartTime(), st.getEndTime(), stage));
+                            }
+                        }
+                        states.put("sleep", "ok");
+                    } catch (SecurityException e) { states.put("sleep", "denied"); }
+                    catch (Throwable e) { states.put("sleep", "failed"); }
+                }
+                JSArray data = new JSArray();
+                for (JSObject row : rows.values()) data.put(row);
+                JSObject out = new JSObject(); out.put("origin", SAMSUNG_HEALTH); out.put("states", states);
+                out.put("rows", data); out.put("sleep", sleep); call.resolve(out);
+            } catch (SecurityException e) { call.reject("Permission withdrawn", "permission"); }
+            catch (Throwable e) { call.reject("Samsung Health read failed", "failed"); }
+        });
+    }
+
     /** Consent-only foreground nutrition daily aggregates in kcal and grams. */
     @PluginMethod
     public void readNutrition(PluginCall call) {
@@ -576,6 +689,8 @@ public class HealthConnectPlugin extends Plugin {
                 Set<AggregateMetric<?>> metrics = new HashSet<>();
                 metrics.add(NutritionRecord.ENERGY_TOTAL);
                 metrics.add(NutritionRecord.PROTEIN_TOTAL);
+                metrics.add(NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL);
+                metrics.add(NutritionRecord.TOTAL_FAT_TOTAL);
                 AggregateGroupByPeriodRequest req = new AggregateGroupByPeriodRequest(
                     metrics, TimeRangeFilter.between(day.atStartOfDay(), LocalDate.now().plusDays(1).atStartOfDay()),
                     Period.ofDays(1), Collections.emptySet());
@@ -586,11 +701,15 @@ public class HealthConnectPlugin extends Plugin {
                 for (AggregationResultGroupedByPeriod g : groups) {
                     Energy kcal = g.getResult().get(NutritionRecord.ENERGY_TOTAL);
                     Mass protein = g.getResult().get(NutritionRecord.PROTEIN_TOTAL);
-                    if (kcal == null && protein == null) continue;
+                    Mass carbs = g.getResult().get(NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL);
+                    Mass fat = g.getResult().get(NutritionRecord.TOTAL_FAT_TOTAL);
+                    if (kcal == null && protein == null && carbs == null && fat == null) continue;
                     JSObject row = new JSObject();
                     row.put("d", g.getStartTime().toLocalDate().toString());
                     if (kcal != null) row.put("kcal", kcal.getKilocalories());
                     if (protein != null) row.put("protein", protein.getGrams());
+                    if (carbs != null) row.put("carbs", carbs.getGrams());
+                    if (fat != null) row.put("fat", fat.getGrams());
                     rows.put(row);
                 }
                 JSObject out = new JSObject(); out.put("rows", rows); call.resolve(out);
@@ -662,11 +781,16 @@ public class HealthConnectPlugin extends Plugin {
     // Every page of one record type in the window, oldest first.
     @SuppressWarnings("unchecked")
     private <T extends Record> List<T> read(Class<T> type, TimeRangeFilter range) throws InterruptedException {
+        return read(type, range, Collections.emptySet());
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends Record> List<T> read(Class<T> type, TimeRangeFilter range, Set<DataOrigin> origins) throws InterruptedException {
         List<T> out = new ArrayList<>();
         String token = null;
         for (int page = 0; page < MAX_PAGES; page++) {
             ReadRecordsRequest<T> req = new ReadRecordsRequest<>(JvmClassMappingKt.getKotlinClass(type), range,
-                    Collections.emptySet(), true, PAGE, token);
+                    origins, true, PAGE, token);
             ReadRecordsResponse<T> res = (ReadRecordsResponse<T>) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
                     (scope, cont) -> client().readRecords(req, cont));
             out.addAll(res.getRecords());
@@ -718,6 +842,11 @@ public class HealthConnectPlugin extends Plugin {
         r.put("nutrition", granted.contains(READ_NUTRITION));
         r.put("sleep", granted.contains(READ_SLEEP));
         r.put("exercise", granted.contains(READ_EXERCISE));
+        r.put("steps", granted.contains(READ_STEPS));
+        r.put("exerciseCalories", granted.contains(HealthRead.readPermission("exerciseCalories")));
+        r.put("distance", granted.contains(HealthRead.readPermission("distance")));
+        r.put("restingHeartRate", granted.contains(READ_RESTING_HR));
+        r.put("hrv", granted.contains(READ_HRV));
         return r;
     }
 

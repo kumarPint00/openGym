@@ -44,6 +44,11 @@ vi.mock('@capacitor/core', () => ({
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return { records: (h.body || []).filter(r => r.t >= arg.since) }
     },
+    readSamsungHealth: async arg => {
+      h.calls.push(['readSamsungHealth',arg])
+      if(h.fail)throw Object.assign(new Error('no'),{code:h.fail})
+      return {origin:'com.sec.android.app.shealth',states:h.samsung?.states||{},rows:h.samsung?.rows||[]}
+    },
     readNutrition: async arg => {
       h.calls.push(['readNutrition',arg])
       if (h.fail) throw Object.assign(new Error('no'), {code:h.fail})
@@ -77,7 +82,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.resetModules()
-  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null; h.nutrition = null
+  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null; h.nutrition = null; h.samsung = null
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
   hs = await import('./health-sync.js')
@@ -405,5 +410,34 @@ describe('nutrition consent and rolling cache',()=>{
     expect(reads('request')[0][1].read).toEqual(['nutrition'])
     expect(file().nutrition).toEqual({days:{}})
     expect(applied).toBe(0)
+  })
+})
+
+
+describe('Samsung Health explicit consent only',()=>{
+  it('requests declared selected reads without write permission, keeps raw results out of the training log, replaces cache and disconnects',async()=>{
+    h.available=['steps','sleep','nutrition','heartRate']
+    h.granted={steps:true,sleep:false,nutrition:true,heartRate:false}
+    h.samsung={states:{steps:'ok',nutrition:'ok',sleep:'denied'},rows:[{d:'2026-10-15',steps:9000,kcal:1234,protein:99}]}
+    await hs.loadHealth()
+    const result=await hs.setSamsungReads(['steps','nutrition','exercise','sleep'],getState)
+    expect(result.ok).toBe(true)
+    expect(h.calls[0]).toEqual(['request',{read:['steps','sleep','nutrition'],write:[]}])
+    expect(reads('readSamsungHealth')[0][1]).toEqual({from:'2026-09-16',reads:['steps','sleep','nutrition']})
+    expect(file().samsung.days['2026-10-15']).toEqual({steps:9000,kcal:1234,protein:99})
+    expect(applied).toBe(0)
+    expect(S).not.toHaveProperty('samsung')
+    h.samsung={states:{steps:'ok',nutrition:'denied',sleep:'denied'},rows:[{d:'2026-10-15',steps:9500,kcal:1400}]}
+    await hs.refreshSamsung(getState)
+    expect(file().samsung.days['2026-10-15']).toEqual({steps:9500})
+    h.fail='permission'
+    await hs.refreshSamsung(getState)
+    expect(file().samsung.days).toEqual({})
+    await hs.setSamsungReads([],getState)
+    expect(file().samsungReads).toEqual([])
+    expect(file().samsung).toEqual({})
+    const n=reads('readSamsungHealth').length
+    await hs.refreshSamsung(getState)
+    expect(reads('readSamsungHealth')).toHaveLength(n)
   })
 })

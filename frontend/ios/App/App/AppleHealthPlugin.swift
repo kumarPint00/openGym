@@ -96,6 +96,8 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             if read.contains("nutrition") {
                 if let energy = HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed) { types.insert(energy) }
                 if let protein = HKObjectType.quantityType(forIdentifier: .dietaryProtein) { types.insert(protein) }
+                if let carbs = HKObjectType.quantityType(forIdentifier: .dietaryCarbohydrates) { types.insert(carbs) }
+                if let fat = HKObjectType.quantityType(forIdentifier: .dietaryFatTotal) { types.insert(fat) }
             }
             if read.contains("sleep"), let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(sleep) }
             if read.contains("restingHeartRate"), let rhr = HKObjectType.quantityType(forIdentifier: .restingHeartRate) { types.insert(rhr) }
@@ -309,7 +311,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// Foreground-only cumulative dietary energy and protein totals, per local day.
+    /// Foreground-only cumulative dietary energy and macronutrient totals, per local day.
     @objc func readNutrition(_ call: CAPPluginCall) {
         let fmt = DateFormatter()
         fmt.calendar = Calendar(identifier: .gregorian)
@@ -325,9 +327,13 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             do {
                 let kcal = try await self.dailyNutrient(.dietaryEnergyConsumed, unit: .kilocalorie(), from: start, fmt: fmt)
                 let protein = try await self.dailyNutrient(.dietaryProtein, unit: .gram(), from: start, fmt: fmt)
+                let carbs = try await self.dailyNutrient(.dietaryCarbohydrates, unit: .gram(), from: start, fmt: fmt)
+                let fat = try await self.dailyNutrient(.dietaryFatTotal, unit: .gram(), from: start, fmt: fmt)
                 var rows: [String: [String: Any]] = [:]
                 for (day, value) in kcal { rows[day, default: ["d": day]]["kcal"] = value }
                 for (day, value) in protein { rows[day, default: ["d": day]]["protein"] = value }
+                for (day, value) in carbs { rows[day, default: ["d": day]]["carbs"] = value }
+                for (day, value) in fat { rows[day, default: ["d": day]]["fat"] = value }
                 call.resolve(["rows": rows.keys.sorted().compactMap { rows[$0] }])
             } catch { self.fail(call, error) }
         }

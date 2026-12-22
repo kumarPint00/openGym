@@ -4,7 +4,7 @@ import { wellnessTrainingDays } from './vital-analytics.js'
 import { capsOf,gatedHealth } from './health-caps.ts'
 describe('nutrition cache',()=>{
   it('validates date and amount, preserves explicit zero, never sums duplicate aggregate rows',()=>{
-    expect(nutritionSnapshot({rows:[{d:'2026-12-22',kcal:100,protein:0},{d:'2026-12-22',kcal:200},{d:'2026-12-99',protein:4},{d:'2026-12-21',kcal:null,protein:-1},{d:'2026-12-20',kcal:'42'}]},'2026-12-01','2026-12-31')).toEqual({days:{'2026-12-22':{kcal:200,protein:0}}})
+    expect(nutritionSnapshot({rows:[{d:'2026-12-22',kcal:100,protein:0,carbs:50,fat:10},{d:'2026-12-22',kcal:200},{d:'2026-12-99',protein:4},{d:'2026-12-21',kcal:null,protein:-1},{d:'2026-12-20',kcal:'42'}]},'2026-12-01','2026-12-31')).toEqual({days:{'2026-12-22':{kcal:200,protein:0,carbs:50,fat:10}}})
   })
   it('uses manual journal as a whole-day override, never fills partial journal from duplicate aggregate',()=>{
     const device={days:{'2026-12-21':{kcal:1100,protein:60},'2026-12-22':{kcal:2000,protein:120}}}
@@ -31,6 +31,11 @@ it('declares nutrition in main and excludes it from ordinary Play variants', asy
     expect(read(flavor)).toContain('android.permission.health.READ_SLEEP" tools:node="remove"')
     expect(read(flavor+'VitalPersonal')).not.toContain('android.permission.health.READ_NUTRITION" tools:node="remove"')
     expect(read(flavor+'VitalPersonal')).not.toContain('android.permission.health.READ_SLEEP" tools:node="remove"')
+    for(const perm of ['READ_STEPS','READ_TOTAL_CALORIES_BURNED','READ_DISTANCE']){
+      expect(read('main')).toContain('android.permission.health.'+perm)
+      expect(read(flavor)).toContain('android.permission.health.'+perm+'" tools:node="remove"')
+      expect(read(flavor+'VitalPersonal')).not.toContain('android.permission.health.'+perm+'" tools:node="remove"')
+    }
   }
 })
 it('clears cached sleep on Android revocation while preserving other vitals',async()=>{

@@ -11,6 +11,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { isOn } from '../lib/modules.js'
 import { loadHealth, onHealthChange, healthCaps, healthStatus } from '../lib/health-sync.js'
 import { canRead, nutritionReadable } from '../lib/health-caps.ts'
+import { SamsungHealthDashboardView, useSamsungHealth } from './SamsungHealth.jsx'
 import './VitalAnalytics.css'
 
 const rounded = n => fmtNum(Math.round(n*10)/10)
@@ -57,9 +58,11 @@ function MuscleRadar({ S, today }) {
   </section>
 }
 
-function WellnessOverlay({ S, current, owner }) {
+function WellnessOverlay({ S, current, owner, samsung }) {
   const healthEnabled = isOn(S,'health')
   const [device,setDevice] = useState(null)
+  const [selectedSource,setSource]=useState(null)
+  const source=selectedSource || (samsung?'samsung':'health')
   const [includeDevice,setIncludeDevice] = useState(true)
   const [nutrition,setNutrition] = useState(null)
   const [unavailable,setUnavailable] = useState(false)
@@ -83,8 +86,8 @@ function WellnessOverlay({ S, current, owner }) {
     const off=onHealthChange(update)
     return ()=>{gone=true;off()}
   },[includeDevice,healthEnabled,owner])
-  const activeDevice=includeDevice && healthEnabled ? device : null
-  const activeNutrition=includeDevice && healthEnabled ? nutrition : null
+  const activeDevice=includeDevice && healthEnabled ? source==='samsung'?samsung:device : null
+  const activeNutrition=includeDevice && healthEnabled ? source==='samsung'?samsung:nutrition : null
   const from=horizon==='selected'?current.from:wellnessRange(current.to,horizon,S.workouts,journal,{days:{...activeDevice?.days,...activeNutrition?.days}})
   const rows = useMemo(()=>wellnessTrainingDays(S,journal,from,current.to,activeDevice,activeNutrition),[S.workouts,journal,from,current.to,activeDevice,activeNutrition,S.unit,S.volumeWarmups,S.volumeBodyweight,S.bands,S.bodyweight])
   const dataCoverage=wellnessCoverage(rows)
@@ -95,26 +98,29 @@ function WellnessOverlay({ S, current, owner }) {
     volume:Math.max(1,...rows.map(r=>r.volume||0)),
     kcal:Math.max(1,...rows.map(r=>r.kcal?.value||0)),
     protein:Math.max(1,...rows.map(r=>r.protein?.value||0)),
+    carbs:Math.max(1,...rows.map(r=>r.carbs?.value||0)),fat:Math.max(1,...rows.map(r=>r.fat?.value||0)),
     sleep:Math.max(1,...rows.map(r=>r.sleep?.minutes||0))
   }
-  const cell = (metric,key) => metric ? <><span>{rounded(metric.value)}{metric.partial?'*':''}{metric.source==='device'&&<small> ({t('Device')})</small>}</span><i aria-hidden="true" style={{width:(100*metric.value/maxima[key])+'%'}} /></> : <span aria-label={t('Not recorded')}>—</span>
+  const cell = (metric,key) => metric ? <><span>{rounded(metric.value)}{metric.partial?'*':''}{metric.source==='device'&&<small> ({source==='samsung'?t('Samsung Health'):t('Device')})</small>}</span><i aria-hidden="true" style={{width:(100*metric.value/maxima[key])+'%'}} /></> : <span aria-label={t('Not recorded')}>—</span>
   return <section className="card vital-analytics" aria-labelledby="vital-wellness-overlay">
     <h2 id="vital-wellness-overlay">{t('Nutrition and sleep overlay')}</h2>
     <p className="small dim">{t('Compare daily recorded workouts, rep-based volume, food and sleep across the selected period. Bars scale within each column only. Missing values are not zero. No causal or medical conclusions are inferred.')}</p>
     <label>{t('Overlay period')}<select value={horizon} onChange={e=>{setHorizon(e.target.value);setPage(0)}}>{[['selected','Selected training period'],['7','7 days'],['28','28 days'],['365','365 days'],['all','All time']].map(([value,label])=><option value={value} key={value}>{t(label)}</option>)}</select></label>
     <p className="small dim">{fmtDate(from)} – {fmtDate(current.to)}</p>
     <p>{t('Coverage over {0} days: complete logged workout volume {1}; sleep {2}; calories {3}; protein {4}.',dataCoverage.days,dataCoverage.volume,dataCoverage.sleep,dataCoverage.kcal,dataCoverage.protein)}</p>
+    <p>{t('Recorded carbohydrates')}: {dataCoverage.carbs} / {dataCoverage.days} · {t('Recorded fat')}: {dataCoverage.fat} / {dataCoverage.days}</p>
     <details><summary>{t('Recorded wellness associations')}</summary>
       <p className="small dim">{t('Pearson correlation of same-day logged volume with each wellness metric, only on workout days with complete recorded values (at least 10 paired days and nonconstant data). Complete means the entered records have values, not that all intake or activity was logged. Association does not establish causation.')}</p>
-      <table className="vital-analytics-table"><thead><tr><th scope="col">{t('Metric')}</th><th scope="col">{t('Paired days')}</th><th scope="col">{t('Correlation')}</th></tr></thead><tbody>{associations.map(a=><tr key={a.key}><th scope="row">{t({sleep:'Sleep',kcal:'Calories',protein:'Protein'}[a.key])}</th><td>{a.n}</td><td>{a.r===null?t('Insufficient data'):a.r.toFixed(2)}</td></tr>)}</tbody></table>
+      <table className="vital-analytics-table"><thead><tr><th scope="col">{t('Metric')}</th><th scope="col">{t('Paired days')}</th><th scope="col">{t('Correlation')}</th></tr></thead><tbody>{associations.map(a=><tr key={a.key}><th scope="row">{t({sleep:'Sleep',kcal:'Calories',protein:'Protein',carbs:'Carbohydrates',fat:'Fat'}[a.key])}</th><td>{a.n}</td><td>{a.r===null?t('Insufficient data'):a.r.toFixed(2)}</td></tr>)}</tbody></table>
     </details>
     {failed && <p role="status">{t('Local wellness data could not be read. No records were changed.')}</p>}
     {MOBILE && healthEnabled && <label className="vital-device-sleep"><input type="checkbox" checked={includeDevice} onChange={e=>{setIncludeDevice(e.target.checked);if(!e.target.checked){setDevice(null);setNutrition(null)}}} />{t('Include sleep and nutrition from health apps enabled in Settings when journal entries are absent')}</label>}
-    {includeDevice && unavailable && <p className="small dim" role="status">{t('Device sleep or nutrition reads are not enabled or available. Enable separately in Settings. Journal entries are unaffected.')}</p>}
+    {includeDevice && samsung && <label>{t('Device data source')}<select value={source} onChange={e=>setSource(e.target.value)}><option value="health">{t('Health app totals')}</option><option value="samsung">{t('Samsung Health only')}</option></select></label>}
+    {includeDevice && (source==='health'?unavailable:!samsung) && <p className="small dim" role="status">{t('Device sleep or nutrition reads are not enabled or available. Enable separately in Settings. Journal entries are unaffected.')}</p>}
     <details open={rows.length<=7}><summary>{t('Show daily nutrition, sleep and workout data')}</summary>
       <div className="vital-analytics-scroll" role="region" aria-label={t('Daily recorded values')} tabIndex={0}>
-        <table className="vital-analytics-table vital-overlay-table"><thead><tr><th scope="col">{t('Day')}</th><th scope="col">{t('Logged workouts')}</th><th scope="col">{t('Volume')} ({S.unit==='lb'?'lb':'kg'})</th><th scope="col">kcal</th><th scope="col">{t('Protein (g)')}</th><th scope="col">{t('Sleep (min)')}</th></tr></thead>
-        <tbody>{visibleRows.map(r=><tr key={r.day}><th scope="row">{fmtDate(r.day)}</th><td>{r.workouts}</td><td>{cell(r.volume===null?null:{value:r.volume,partial:r.volumeCoverage<r.workouts},'volume')}</td><td>{cell(r.kcal,'kcal')}</td><td>{cell(r.protein,'protein')}</td><td>{r.sleep?<><span>{rounded(r.sleep.minutes)} <small>({r.sleep.source==='journal'?t('Journal'):t('Device')})</small></span><i aria-hidden="true" style={{width:(100*r.sleep.minutes/maxima.sleep)+'%'}}/></>:<span aria-label={t('Not recorded')}>—</span>}</td></tr>)}</tbody>
+        <table className="vital-analytics-table vital-overlay-table"><thead><tr><th scope="col">{t('Day')}</th><th scope="col">{t('Logged workouts')}</th><th scope="col">{t('Volume')} ({S.unit==='lb'?'lb':'kg'})</th><th scope="col">kcal</th><th scope="col">{t('Protein (g)')}</th><th scope="col">{t('Carbs (g)')}</th><th scope="col">{t('Fat (g)')}</th><th scope="col">{t('Sleep (min)')}</th></tr></thead>
+        <tbody>{visibleRows.map(r=><tr key={r.day}><th scope="row">{fmtDate(r.day)}</th><td>{r.workouts}</td><td>{cell(r.volume===null?null:{value:r.volume,partial:r.volumeCoverage<r.workouts},'volume')}</td><td>{cell(r.kcal,'kcal')}</td><td>{cell(r.protein,'protein')}</td><td>{cell(r.carbs,'carbs')}</td><td>{cell(r.fat,'fat')}</td><td>{r.sleep?<><span>{rounded(r.sleep.minutes)} <small>({r.sleep.source==='journal'?t('Journal'):source==='samsung'?t('Samsung Health'):t('Device')})</small></span><i aria-hidden="true" style={{width:(100*r.sleep.minutes/maxima.sleep)+'%'}}/></>:<span aria-label={t('Not recorded')}>—</span>}</td></tr>)}</tbody>
         </table>
       </div>
       {rows.length>84 && <div className="vital-you-period" role="group" aria-label={t('Daily data pages')}>
@@ -130,9 +136,11 @@ function WellnessOverlay({ S, current, owner }) {
 
 export default function VitalAnalytics({ S, today, current, previous }) {
   const owner = useStore(s=>s.user?.id) || 'local'
+  const samsung=useSamsungHealth()
   return <>
     <ExposureCard S={S} current={current} previous={previous}/>
     <MuscleRadar S={S} today={today}/>
-    <WellnessOverlay key={owner} S={S} current={current} owner={owner}/>
+    <WellnessOverlay key={owner} S={S} current={current} owner={owner} samsung={samsung.snapshot}/>
+    <SamsungHealthDashboardView S={S} today={today} health={samsung}/>
   </>
 }

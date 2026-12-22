@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
+import { SamsungHealthSettings } from '../components/SamsungHealth.jsx'
 import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate } from '../lib/health-sync.js'
 import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable, nutritionReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
@@ -2302,6 +2303,7 @@ function HealthPage({ S, toast, android }) {
   if (!MOBILE) return <Section><Row icon="info" iconTint="var(--grey)" title={t('This lives in the openGym phone app.')} /></Section>
   return <>
     <HealthConnectCard S={S} toast={toast} android={android} page />
+    {android && <SamsungHealthSettings />}
     <p className="sect-f">{t('Your watch or scale writes here too? Garmin, COROS, Fitbit, Withings, Oura and friends reach openGym this way.')}</p>
   </>
 }
@@ -2430,10 +2432,10 @@ function HealthConnectCard({ S, toast, android, page = false }) {
             confirmText: t('Continue'), onConfirm: () => toggleRead('vitals')(true) })
           : toggleRead('vitals')(false))} />
       </Row>}
-      {nutritionReadable(caps) && <Row icon="heart" iconTint="var(--teal)" title={t('Calories and protein from health apps')}
-        subtitle={t('Read the last 30 days of nutrition totals for the You overlay. Journal entries take priority; imported totals stay on this phone and are erased from VITAL when disabled.')}>
+      {nutritionReadable(caps) && <Row icon="heart" iconTint="var(--teal)" title={t('Calories and macronutrients from health apps')}
+        subtitle={t('Read the last 30 days of nutrition totals (calories, protein, carbohydrates and fat) for the You overlay. Journal entries take priority; imported totals stay on this phone and are erased from VITAL when disabled.')}>
         <Switch checked={!!h.readNutrition} disabled={busy} onChange={v => (v
-          ? confirmSheet({title:t('Read nutrition totals?'),message:t('Allow read-only calories and protein from the phone’s health store. VITAL refreshes them while open, keeps them out of sync and backup, and never shares them with a server.'),confirmText:t('Continue'),onConfirm:()=>toggleRead('nutrition')(true)})
+          ? confirmSheet({title:t('Read nutrition totals?'),message:t('Allow read-only calories and macronutrients from the phone’s health store. VITAL refreshes them while open, keeps them out of sync and backup, and never shares them with a server.'),confirmText:t('Continue'),onConfirm:()=>toggleRead('nutrition')(true)})
           : toggleRead('nutrition')(false))} />
       </Row>}
       {/* Sport (v1.4.5, gm-hooks, lib/activities.js): runs, rides and matches other apps saved,

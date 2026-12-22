@@ -21,6 +21,7 @@
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
 import { readLocalHealthFile, writeLocalHealthFile } from './health-local-file.js'
 import { nutritionSnapshot } from './health-nutrition.js'
+import { samsungReads, samsungRange, samsungSnapshot, SAMSUNG_ORIGIN } from './samsung-health.js'
 import { mergeVitals } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.ts'
@@ -35,7 +36,7 @@ import { BODY_READS, VITAL_READS, ALL_CAPS, capsOf, canRead, readsFor, vitalsRea
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
 export const REFUSED_MAX = 50
-const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readNutrition: false, nutrition: {}, readSport: false, sCursor: 0 }
+const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readNutrition: false, nutrition: {}, readSport: false, sCursor: 0, samsungReads: [], samsung: {} }
 
 // Wrapped in an object, as in rest-alert.js: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
@@ -64,7 +65,7 @@ export async function loadHealth() {
   const f = await readLocalHealthFile(HEALTH_FILE)
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
   if (!f || typeof f !== 'object') return { ...OFF }
-  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals), nutrition: map(f.nutrition) }
+  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals), nutrition: map(f.nutrition), samsungReads: samsungReads(f.samsungReads), samsung: map(f.samsung) }
   return cached
 }
 const saveHealth = h => { cached = h; return writeLocalHealthFile(HEALTH_FILE, h) }
@@ -319,6 +320,7 @@ let lastBodyRead = 0
 let lastVitalsRead = 0
 let lastNutritionRead = 0
 let lastSportRead = 0
+let lastSamsungRead = 0
 
 // The hub's names for what the body-composition switch reads (Apple Health has the first two) and
 // for the vitals switch (lib/vitals.js), now in lib/health-caps.ts with what this build may read.
@@ -327,7 +329,7 @@ export { BODY_READS, VITAL_READS }
 // a padel match) as activities. One permission: the store's exercise sessions / workouts.
 export const SPORT_READS = ['exercise']
 const readKey = kind => (kind === 'hr' ? 'readHr' : kind === 'body' ? 'readBody' : kind === 'vitals' ? 'readVitals' : kind === 'nutrition' ? 'readNutrition' : kind === 'sport' ? 'readSport' : 'readWeight')
-const anyRead = h => !!(h && (h.readHr || h.readWeight || h.readBody || h.readVitals || h.readNutrition || h.readSport))
+const anyRead = h => !!(h && (h.readHr || h.readWeight || h.readBody || h.readVitals || h.readNutrition || h.readSport || samsungReads(h.samsungReads).length))
 
 /**
  * Turns one of the reads on (`kind`: 'hr' | 'weight' | 'body' | 'vitals' | 'sport'): asks for that read permission
@@ -364,12 +366,46 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
 export async function disableRead(kind) {
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
-  const out = kind === 'hr' ? { ...h, readHr: false, hrTried: {} } : { ...h, [readKey(kind)]: false }
+  const out = kind === 'samsung' ? {...h,samsungReads:[],samsung:{}} : kind === 'hr' ? { ...h, readHr: false, hrTried: {} } : { ...h, [readKey(kind)]: false }
   if (kind === 'nutrition') { out.nutrition={}; lastNutritionRead=0 }
+  if (kind === 'samsung') lastSamsungRead=0
   if (!anyRead(out)) out.readError = null
   await saveHealth(out)
   told(out)
   return out
+}
+
+// A separate, read-only Samsung Health connection. The list is chosen by the user before
+// the system permission dialog; no generic write or other read switches are changed.
+export async function setSamsungReads(wanted, getState) {
+  if (readRunning) await readRunning.catch(() => {})
+  const p = await plugin()
+  if (p?.platform !== 'android') return {ok:false, reason:'unsupported'}
+  const selected = samsungReads(wanted)
+  if (!selected.length) {
+    const out = {...await loadHealth(), samsungReads:[], samsung:{}}
+    lastSamsungRead=0
+    const ok=await saveHealth(out); told(out)
+    return {ok:ok!==false, health:out}
+  }
+  const st = await p.HC.status().catch(()=>null)
+  if (st?.status!=='available') return {ok:false,reason:st?.status||'unsupported'}
+  const reads = readsFor(selected,capsOf(st))
+  if (!reads.length) return {ok:false,reason:'unsupported'}
+  const result=await p.HC.requestPermissions({read:reads,write:[]}).catch(()=>null)
+  if(!result?.read) return {ok:false,reason:'denied'}
+  if (readRunning) await readRunning.catch(() => {})
+  const out={...await loadHealth(), samsungReads:reads, samsung:{}}
+  lastSamsungRead=0
+  const ok=await saveHealth(out); told(out)
+  if(ok===false)return {ok:false,reason:'failed',health:out}
+  if(getState) await readHealth(getState,{force:true}).catch(()=>{})
+  return {ok:reads.some(r=>result.read[r]===true),reason:reads.some(r=>result.read[r]===true)?null:'denied',health:cached}
+}
+export async function refreshSamsung(getState){
+  if(readRunning)await readRunning.catch(()=>{})
+  lastSamsungRead=0
+  return readHealth(getState,{force:true})
 }
 
 /**
@@ -501,6 +537,21 @@ async function readOnce(getState, force, now, applyFn) {
       const newest = records.reduce((m, r) => Math.max(m, Number(r?.start) || 0), 0)
       if (newest > h.sCursor) h.sCursor = newest
     } catch (e) { if (!error) fail(e) }
+  }
+
+  // Snapshot of only Samsung Health records, never merged into the workout or journal log.
+  // Permission revocation/failed categories clear their data, not zero totals or stale values.
+  if (p.platform==='android' && samsungReads(h.samsungReads).length && now-lastSamsungRead>=every &&
+      (typeof document==='undefined'||document.visibilityState!=='hidden')) {
+    const {from}=samsungRange(now)
+    const reads=readsFor(samsungReads(h.samsungReads),await healthCaps())
+    try {
+      const raw=reads.length ? await p.HC.readSamsungHealth({from,reads}) : {origin:SAMSUNG_ORIGIN,states:{},rows:[]}
+      h.samsung=samsungSnapshot(raw,reads,now)
+    } catch(e) {
+      h.samsung=samsungSnapshot({origin:SAMSUNG_ORIGIN,states:Object.fromEntries(reads.map(k=>[k,e?.code==='permission'?'denied':'failed']))},reads,now)
+    }
+    lastSamsungRead=now
   }
 
   h.readError = error

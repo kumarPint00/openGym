@@ -7,7 +7,7 @@ export function nutritionSnapshot(raw, from, today) {
     if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || day < from || day > today ||
         !Number.isFinite(Date.parse(day+'T12:00:00Z')) || new Date(day+'T12:00:00Z').toISOString().slice(0,10)!==day) continue
     const clean = {}
-    for (const key of ['kcal','protein']) {
+    for (const key of ['kcal','protein','carbs','fat']) {
       const v=row[key]
       if (typeof v==='number' && Number.isFinite(v) && v>=0) clean[key]=v
     }

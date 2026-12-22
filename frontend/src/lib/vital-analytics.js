@@ -72,7 +72,7 @@ export function wellnessTrainingDays(S, journal, from, to, deviceVitals = null, 
       const imported=deviceNutrition?.days?.[day]?.[key]
       return nonnegative(imported)?{value:Number(imported),partial:false,source:'device'}:null
     }
-    dates.set(day,{day, kcal:nutrient('kcal'), protein:nutrient('protein'), sleep, workouts:0, volume:null, volumeCoverage:0})
+    dates.set(day,{day, kcal:nutrient('kcal'), protein:nutrient('protein'), carbs:nutrient('carbs'), fat:nutrient('fat'), sleep, workouts:0, volume:null, volumeCoverage:0})
   }
   for (const w of S?.workouts || []) {
     const row = dates.get(workoutDay(w))
@@ -109,7 +109,7 @@ export function publicStrengthLevel({ lift, weight, reps, bodyweight, sex, age }
 // Complete-case, same-day descriptive relationships. Do not treat unlogged
 // workouts/foods as zero and do not infer causation from selected observations.
 export function wellnessAssociations(rows) {
-  return ['sleep','kcal','protein'].map(key => {
+  return ['sleep','kcal','protein','carbs','fat'].map(key => {
     const pairs = rows.flatMap(r => {
       const x = key==='sleep' ? r.sleep?.minutes : r[key]?.partial ? null : r[key]?.value
       return Number.isFinite(x) && r.workouts>0 && r.volumeCoverage===r.workouts && Number.isFinite(r.volume) ? [[x,r.volume]] : []
@@ -127,7 +127,7 @@ export function wellnessAssociations(rows) {
 export function wellnessCoverage(rows) {
   return { days:rows.length, volume:rows.filter(r=>r.workouts>0 && r.volumeCoverage===r.workouts).length,
     sleep:rows.filter(r=>r.sleep).length, kcal:rows.filter(r=>r.kcal&&!r.kcal.partial).length,
-    protein:rows.filter(r=>r.protein&&!r.protein.partial).length }
+    protein:rows.filter(r=>r.protein&&!r.protein.partial).length, carbs:rows.filter(r=>r.carbs&&!r.carbs.partial).length, fat:rows.filter(r=>r.fat&&!r.fat.partial).length }
 }
 
 export function wellnessRange(today, horizon, workouts, journal, device) {

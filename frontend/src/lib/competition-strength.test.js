@@ -39,7 +39,7 @@ describe('wellness completeness and longer horizons',()=>{
   it('uses only complete paired training days and rejects insufficient/constant data',()=>{
     const rows=Array.from({length:12},(_,i)=>({volume:i,workouts:1,volumeCoverage:1,sleep:{minutes:i+400},kcal:{value:500,partial:false},protein:{value:i,partial:i>7}}))
     rows.push({volume:9999,workouts:2,volumeCoverage:1,sleep:{minutes:20},kcal:{value:1},protein:{value:1}})
-    expect(wellnessAssociations(rows)).toEqual([{key:'sleep',n:12,r:1},{key:'kcal',n:12,r:null},{key:'protein',n:8,r:null}])
+    expect(wellnessAssociations(rows)).toEqual([{key:'sleep',n:12,r:1},{key:'kcal',n:12,r:null},{key:'protein',n:8,r:null},{key:'carbs',n:0,r:null},{key:'fat',n:0,r:null}])
     expect(wellnessCoverage(rows)).toMatchObject({days:13,volume:12,sleep:13})
   })
 })

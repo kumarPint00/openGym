@@ -9,6 +9,7 @@ import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { loadHealth, onHealthChange, healthCaps } from '../lib/health-sync.js'
 import { vitalsReadable } from '../lib/health-caps.ts'
+import { useSamsungHealth } from './SamsungHealth.jsx'
 import { vitalsSummary } from '../lib/vitals.js'
 import { formDays, formScore, offerCheckin } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
@@ -76,7 +77,10 @@ export default function DailyFormCard({ S }) {
     const off = onHealthChange(f => { if (!gone) setH(f) })
     return () => { gone = true; off() }
   }, [])
-  const vitals = h?.readVitals && vitalsOk ? h.vitals : null
+  const {snapshot:samsung}=useSamsungHealth()
+  const samsungVitals=useMemo(()=>samsung && Object.values(samsung.days||{}).some(x=>Number.isFinite(x.sleepMin)||Number.isFinite(x.steps))?samsung:null,[samsung])
+  // One source only; never sum phone totals and Samsung's records. HR averages are not resting HR.
+  const vitals = samsungVitals || (h?.readVitals && vitalsOk ? h.vitals : null)
   const today = todayISO()
   const days = formDays(S)
   const vs = vitals ? vitalsSummary(vitals, today) : null
@@ -117,12 +121,12 @@ export default function DailyFormCard({ S }) {
     <CardHead icon="moon" tint="var(--indigo)" eyebrow={t('Daily form')} title={title} sub={sub} />
     {anyVital && <>
       <div className="dfc-vitals">
-        {vs.sleep && <Vital label={t('Sleep')} value={hm(vs.sleep.v)} usual={usual(vs.sleep.usual, hm)} />}
+        {vs.sleep && <Vital label={samsungVitals?t('Recorded sleep (including naps)'):t('Sleep')} value={hm(vs.sleep.v)} usual={usual(vs.sleep.usual, hm)} />}
         {vs.rhr && <Vital label={t('Resting heart rate')} value={fmtNum(vs.rhr.v)} unit="bpm" usual={usual(vs.rhr.usual, v => fmtNum(v))} />}
         {vs.hrv && <Vital label={vitals.hrvKind === 'sdnn' ? t('HRV (SDNN)') : t('HRV (RMSSD)')} value={fmtNum(vs.hrv.v)} unit="ms" usual={usual(vs.hrv.usual, v => fmtNum(v))} />}
         {vs.steps && <Vital label={vs.steps.d === today ? t('Steps today') : t('Steps')} value={fmtNum(vs.steps.v)} usual={usual(vs.steps.usual, v => fmtNum(v))} />}
       </div>
-      <div className="small dim dfc-src">{platform === 'ios' ? t('From Apple Health, read-only, on this phone only.') : t('From Health Connect, read-only, on this phone only.')}</div>
+      <div className="small dim dfc-src">{samsungVitals?t('From Samsung Health via Health Connect, read-only, on this phone only.'):platform === 'ios' ? t('From Apple Health, read-only, on this phone only.') : t('From Health Connect, read-only, on this phone only.')}</div>
     </>}
     {shown.length > 0 && <div className="dfc-ins" data-insights>
       {shown.map(x => { const w = insightWords(x, S); return <div className="dfc-in" key={x.factor + x.metric}>

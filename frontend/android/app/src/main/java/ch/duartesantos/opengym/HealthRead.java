@@ -79,10 +79,16 @@ final class HealthRead {
         return new Body(kind, t, v, m.getId(), m.getDataOrigin().getPackageName(), m.getClientRecordId());
     }
 
+    /** Samsung Health is a package origin, not a Fit3-specific model identifier. */
+    static final String SAMSUNG_ORIGIN = "com.sec.android.app.shealth";
+    static java.util.Set<androidx.health.connect.client.records.metadata.DataOrigin> samsungOnly() {
+        return java.util.Collections.singleton(new androidx.health.connect.client.records.metadata.DataOrigin(SAMSUNG_ORIGIN));
+    }
+
     /** Every JS name readPermission knows, in a fixed order. */
     static final String[] READ_NAMES = {
         "heartRate", "weight", "bodyFat", "leanMass", "boneMass", "bodyWater", "bmr",
-        "sleep", "restingHeartRate", "hrv", "steps", "exercise", "history", "nutrition",
+        "sleep", "restingHeartRate", "hrv", "steps", "exercise", "history", "nutrition", "exerciseCalories", "distance",
     };
 
     /**
@@ -122,6 +128,8 @@ final class HealthRead {
             case "restingHeartRate": return "android.permission.health.READ_RESTING_HEART_RATE";
             case "hrv": return "android.permission.health.READ_HEART_RATE_VARIABILITY";
             case "steps": return "android.permission.health.READ_STEPS";
+            case "exerciseCalories": return "android.permission.health.READ_TOTAL_CALORIES_BURNED";
+            case "distance": return "android.permission.health.READ_DISTANCE";
             // Sport (v1.4.5, gm-hooks): other apps' exercise sessions, as activities.
             case "exercise": return "android.permission.health.READ_EXERCISE";
             // Not a data type: data older than 30 days before the first grant (#801).

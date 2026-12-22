@@ -224,7 +224,7 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   </>
 }
 
-const healthOn = h => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readNutrition || h.readSport))
+const healthOn = h => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readNutrition || h.readSport || h.samsungReads?.length))
 
 function disconnectHealth(card, toast) {
   const where = card.name
@@ -241,7 +241,7 @@ async function offAll(removeWritten, toast) {
   try {
     await disableHealth({ removeWritten })
     // Every read, not just the first two: body composition and vitals kept reading after a disconnect.
-    for (const kind of ['hr', 'weight', 'body', 'vitals', 'sport']) await disableRead(kind)
+    for (const kind of ['hr', 'weight', 'body', 'vitals', 'nutrition', 'sport', 'samsung']) await disableRead(kind)
   } catch { toast?.(t('Something went wrong')) }
 }
 
@@ -275,7 +275,7 @@ function worksWithSheet(w, platform, nav) {
     <Section className="intg-facts">
       <Row title={t('How it gets here')}
         subtitle={t('{0} saves to Apple Health on iPhone or Health Connect on Android. openGym reads from there.', w.name)} />
-      <Row title={t('What openGym reads')} subtitle={t(READS[w.reads])} />
+      <Row title={t('What openGym reads')} subtitle={w.name==='Samsung Health'?t('Galaxy Fit3 and other Samsung Health records: selected activity, heart rate, sleep and nutrition via Android Health Connect.'):t(READS[w.reads])} />
       <Row title={t('What it does not do')} subtitle={t('Workouts logged in openGym go to the health store, not back into {0} itself.', w.name)} />
     </Section>
     {store

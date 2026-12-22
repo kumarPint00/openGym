@@ -128,7 +128,7 @@ android {
     // BACKGROUND_LOCATION false, lib/channel.js). Off by default.
     if (project.hasProperty('vitalStable')) {
         // The private personal package is distributed directly, never the public Play listing.
-        // Retain sleep/nutrition only; otherwise keep the identical existing channel restrictions.
+        // Retain explicit sleep/nutrition/steps and exercise energy/distance permissions.
         sourceSets.play.manifest.srcFile (project.hasProperty('playWithoutBackgroundLocation')
             ? 'src/playNoBackgroundLocationVitalPersonal/AndroidManifest.xml'
             : 'src/playVitalPersonal/AndroidManifest.xml')

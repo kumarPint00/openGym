@@ -103,6 +103,16 @@ public class HealthReadTest {
     }
 
     @Test
+    public void samsungReadSourceAndAdditionalScopesAreExplicit() {
+        assertEquals(Collections.singleton(new DataOrigin("com.sec.android.app.shealth")), HealthRead.samsungOnly());
+        assertEquals("android.permission.health.READ_TOTAL_CALORIES_BURNED", HealthRead.readPermission("exerciseCalories"));
+        assertEquals("android.permission.health.READ_DISTANCE", HealthRead.readPermission("distance"));
+        assertEquals("android.permission.health.READ_NUTRITION", HealthRead.readPermission("nutrition"));
+        assertEquals(Collections.emptySet(), HealthRead.onlyDeclared(
+                new HashSet<>(Arrays.asList(HealthRead.readPermission("exerciseCalories"), HealthRead.readPermission("distance"))), PLAY));
+    }
+
+    @Test
     public void undeclaredPermissionsAreNeverAskedFor() {
         Set<String> asked = new HashSet<>(Arrays.asList(
                 "android.permission.health.READ_SLEEP", "android.permission.health.READ_STEPS",
