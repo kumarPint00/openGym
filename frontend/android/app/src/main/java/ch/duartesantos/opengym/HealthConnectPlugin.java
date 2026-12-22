@@ -21,6 +21,10 @@ import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.Record;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.SleepSessionRecord;
+import androidx.health.connect.client.records.NutritionRecord;
+import androidx.health.connect.client.aggregate.AggregateMetric;
+import androidx.health.connect.client.units.Energy;
+import androidx.health.connect.client.units.Mass;
 import androidx.health.connect.client.records.RestingHeartRateRecord;
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord;
 import androidx.health.connect.client.records.StepsRecord;
@@ -112,6 +116,7 @@ public class HealthConnectPlugin extends Plugin {
     private static final String READ_BODY_WATER = "android.permission.health.READ_BODY_WATER_MASS";
     private static final String READ_BMR = "android.permission.health.READ_BASAL_METABOLIC_RATE";
     // Vitals (v1.4.5, gm-insights), each its own permission; whichever were granted are read.
+    private static final String READ_NUTRITION = "android.permission.health.READ_NUTRITION";
     private static final String READ_SLEEP = "android.permission.health.READ_SLEEP";
     private static final String READ_RESTING_HR = "android.permission.health.READ_RESTING_HEART_RATE";
     private static final String READ_HRV = "android.permission.health.READ_HEART_RATE_VARIABILITY";
@@ -542,6 +547,7 @@ public class HealthConnectPlugin extends Plugin {
                 }
                 JSObject out = new JSObject();
                 out.put("sleep", sleep);
+                out.put("sleepGranted", got.contains(READ_SLEEP));
                 out.put("rhr", rhr);
                 out.put("hrv", hrv);
                 out.put("steps", steps);
@@ -552,6 +558,44 @@ public class HealthConnectPlugin extends Plugin {
             } catch (Throwable e) {
                 call.reject(String.valueOf(e.getMessage()), "failed");
             }
+        });
+    }
+
+    /** Consent-only foreground nutrition daily aggregates in kcal and grams. */
+    @PluginMethod
+    public void readNutrition(PluginCall call) {
+        if (!"available".equals(sdkStatus())) { call.reject("Health Connect is not available", "unavailable"); return; }
+        final LocalDate day;
+        try {
+            day = LocalDate.parse(call.getString("from", ""));
+            if (day.isAfter(LocalDate.now()) || day.isBefore(LocalDate.now().minusDays(31))) throw new IllegalArgumentException();
+        } catch (Exception e) { call.reject("from must be within the last 31 days", "failed"); return; }
+        worker.execute(() -> {
+            try {
+                if (!granted().contains(READ_NUTRITION)) { call.reject("Nutrition permission not granted", "permission"); return; }
+                Set<AggregateMetric<?>> metrics = new HashSet<>();
+                metrics.add(NutritionRecord.ENERGY_TOTAL);
+                metrics.add(NutritionRecord.PROTEIN_TOTAL);
+                AggregateGroupByPeriodRequest req = new AggregateGroupByPeriodRequest(
+                    metrics, TimeRangeFilter.between(day.atStartOfDay(), LocalDate.now().plusDays(1).atStartOfDay()),
+                    Period.ofDays(1), Collections.emptySet());
+                @SuppressWarnings("unchecked")
+                List<AggregationResultGroupedByPeriod> groups = (List<AggregationResultGroupedByPeriod>) BuildersKt.runBlocking(
+                    EmptyCoroutineContext.INSTANCE, (scope, cont) -> client().aggregateGroupByPeriod(req, cont));
+                JSArray rows = new JSArray();
+                for (AggregationResultGroupedByPeriod g : groups) {
+                    Energy kcal = g.getResult().get(NutritionRecord.ENERGY_TOTAL);
+                    Mass protein = g.getResult().get(NutritionRecord.PROTEIN_TOTAL);
+                    if (kcal == null && protein == null) continue;
+                    JSObject row = new JSObject();
+                    row.put("d", g.getStartTime().toLocalDate().toString());
+                    if (kcal != null) row.put("kcal", kcal.getKilocalories());
+                    if (protein != null) row.put("protein", protein.getGrams());
+                    rows.put(row);
+                }
+                JSObject out = new JSObject(); out.put("rows", rows); call.resolve(out);
+            } catch (SecurityException e) { call.reject(e.getMessage(), "permission"); }
+            catch (Throwable e) { call.reject(String.valueOf(e.getMessage()), "failed"); }
         });
     }
 
@@ -671,6 +715,8 @@ public class HealthConnectPlugin extends Plugin {
         // Vitals (v1.4.5): on when any of its four was granted.
         r.put("vitals", granted.contains(READ_SLEEP) || granted.contains(READ_RESTING_HR)
                 || granted.contains(READ_HRV) || granted.contains(READ_STEPS));
+        r.put("nutrition", granted.contains(READ_NUTRITION));
+        r.put("sleep", granted.contains(READ_SLEEP));
         r.put("exercise", granted.contains(READ_EXERCISE));
         return r;
     }

@@ -38,6 +38,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "readWeights", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readBody", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readVitals", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readNutrition", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readWorkouts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "allowBirthDate", returnType: CAPPluginReturnPromise),
     ]
@@ -92,6 +93,10 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             if read.contains("bodyFat"), let fat = HKObjectType.quantityType(forIdentifier: .bodyFatPercentage) { types.insert(fat) }
             if read.contains("leanMass"), let lean = HKObjectType.quantityType(forIdentifier: .leanBodyMass) { types.insert(lean) }
             // Vitals (v1.4.5, lib/vitals.js): the Daily form card and the check-in's sleep.
+            if read.contains("nutrition") {
+                if let energy = HKObjectType.quantityType(forIdentifier: .dietaryEnergyConsumed) { types.insert(energy) }
+                if let protein = HKObjectType.quantityType(forIdentifier: .dietaryProtein) { types.insert(protein) }
+            }
             if read.contains("sleep"), let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(sleep) }
             if read.contains("restingHeartRate"), let rhr = HKObjectType.quantityType(forIdentifier: .restingHeartRate) { types.insert(rhr) }
             if read.contains("hrv"), let hrv = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) { types.insert(hrv) }
@@ -301,6 +306,53 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             let hrv = await self.points(.heartRateVariabilitySDNN, .secondUnit(with: .milli), predicate)
             let steps = await self.dailySteps(from: start, fmt: fmt)
             call.resolve(["sleep": sleepRows, "rhr": rhr, "hrv": hrv, "steps": steps, "hrvKind": "sdnn"])
+        }
+    }
+
+    /// Foreground-only cumulative dietary energy and protein totals, per local day.
+    @objc func readNutrition(_ call: CAPPluginCall) {
+        let fmt = DateFormatter()
+        fmt.calendar = Calendar(identifier: .gregorian)
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = TimeZone.current
+        fmt.dateFormat = "yyyy-MM-dd"
+        let today = Calendar.current.startOfDay(for: Date())
+        guard HKHealthStore.isHealthDataAvailable() else { call.reject("Apple Health is not available", "unavailable"); return }
+        guard let from = call.getString("from"), let start = fmt.date(from: from),
+              let earliest = Calendar.current.date(byAdding: .day, value: -31, to: today),
+              start >= earliest, start <= today else { call.reject("from must be within the last 31 days", "failed"); return }
+        Task {
+            do {
+                let kcal = try await self.dailyNutrient(.dietaryEnergyConsumed, unit: .kilocalorie(), from: start, fmt: fmt)
+                let protein = try await self.dailyNutrient(.dietaryProtein, unit: .gram(), from: start, fmt: fmt)
+                var rows: [String: [String: Any]] = [:]
+                for (day, value) in kcal { rows[day, default: ["d": day]]["kcal"] = value }
+                for (day, value) in protein { rows[day, default: ["d": day]]["protein"] = value }
+                call.resolve(["rows": rows.keys.sorted().compactMap { rows[$0] }])
+            } catch { self.fail(call, error) }
+        }
+    }
+
+    private func dailyNutrient(_ id: HKQuantityTypeIdentifier, unit: HKUnit, from start: Date, fmt: DateFormatter) async throws -> [String: Double] {
+        guard let type = HKObjectType.quantityType(forIdentifier: id) else { return [:] }
+        return try await withCheckedThrowingContinuation { cont in
+            let end = Date()
+            let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
+            let query = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
+                options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1))
+            query.initialResultsHandler = { _, results, error in
+                if let error = error, (error as? HKError)?.code != .errorAuthorizationDenied,
+                   (error as? HKError)?.code != .errorNoData { cont.resume(throwing: error); return }
+                var rows: [String: Double] = [:]
+                results?.enumerateStatistics(from: start, to: end) { stat, _ in
+                    if let quantity = stat.sumQuantity() {
+                        let value = quantity.doubleValue(for: unit)
+                        if value.isFinite && value >= 0 { rows[fmt.string(from: stat.startDate)] = value }
+                    }
+                }
+                cont.resume(returning: rows)
+            }
+            store.execute(query)
         }
     }
 

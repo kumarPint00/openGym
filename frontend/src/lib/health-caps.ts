@@ -54,7 +54,9 @@ export function bodyKindsReadable(caps: HealthCaps | null | undefined): Set<stri
   return new Set(readsFor(BODY_READS, caps).map(n => BODY_KIND[n] ?? n))
 }
 
-type HealthFile = { readVitals?: boolean, readBody?: boolean, wHistory?: boolean }
+export const nutritionReadable = (caps: HealthCaps | null | undefined) => canRead(caps, "nutrition")
+
+type HealthFile = { readNutrition?: boolean, readVitals?: boolean, readBody?: boolean, wHistory?: boolean }
 
 /**
  * The health file as this build can use it: a read whose permissions it does not declare counts as
@@ -66,6 +68,7 @@ export function gatedHealth<T extends HealthFile>(h: T | null | undefined, caps:
 export function gatedHealth<T extends HealthFile>(h: T | null | undefined, caps: HealthCaps | null | undefined): T | null | undefined {
   if (!h || !caps?.reads) return h
   const out = { ...h }
+  if (out.readNutrition && !nutritionReadable(caps)) out.readNutrition = false
   if (out.readVitals && !vitalsReadable(caps)) out.readVitals = false
   if (out.readBody && !BODY_READS.some(n => canRead(caps, n))) out.readBody = false
   if (out.wHistory && !canRead(caps, 'history')) out.wHistory = false

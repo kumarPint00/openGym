@@ -6,7 +6,7 @@ import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
 import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate } from '../lib/health-sync.js'
-import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
+import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable, nutritionReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { speedUnitOf } from '../lib/speed.js'
@@ -2385,7 +2385,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
     } catch { toast(c.failed) }
     setBusy(false)
   }
-  const reading = h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport
+  const reading = h.readHr || h.readWeight || h.readBody || h.readVitals || h.readNutrition || h.readSport
 
   // Off can mean two things for what is already there, so it asks; closing the sheet keeps it on.
   const askOff = () => menuSheet({
@@ -2430,6 +2430,12 @@ function HealthConnectCard({ S, toast, android, page = false }) {
             confirmText: t('Continue'), onConfirm: () => toggleRead('vitals')(true) })
           : toggleRead('vitals')(false))} />
       </Row>}
+      {nutritionReadable(caps) && <Row icon="heart" iconTint="var(--teal)" title={t('Calories and protein from health apps')}
+        subtitle={t('Read the last 30 days of nutrition totals for the You overlay. Journal entries take priority; imported totals stay on this phone and are erased from VITAL when disabled.')}>
+        <Switch checked={!!h.readNutrition} disabled={busy} onChange={v => (v
+          ? confirmSheet({title:t('Read nutrition totals?'),message:t('Allow read-only calories and protein from the phone’s health store. VITAL refreshes them while open, keeps them out of sync and backup, and never shares them with a server.'),confirmText:t('Continue'),onConfirm:()=>toggleRead('nutrition')(true)})
+          : toggleRead('nutrition')(false))} />
+      </Row>}
       {/* Sport (v1.4.5, gm-hooks, lib/activities.js): runs, rides and matches other apps saved,
           as activities in the calendar and the recovery map. openGym's own workouts stay out. */}
       <Row icon="figureRun" iconTint="var(--blue)" title={t('Runs, rides and matches from other apps')}
@@ -2447,7 +2453,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       </Row>}
       {reading && h.readError === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron"
-        onClick={() => toggleRead(h.readHr ? 'hr' : h.readWeight ? 'weight' : h.readBody ? 'body' : h.readVitals ? 'vitals' : 'sport')(true)} />}
+        onClick={() => toggleRead(h.readHr ? 'hr' : h.readWeight ? 'weight' : h.readBody ? 'body' : h.readVitals ? 'vitals' : h.readNutrition ? 'nutrition' : 'sport')(true)} />}
       {(h.on || reading) && <Row icon="list" iconTint="var(--blue)" title={c.open}
         accessory="chevron" onClick={() => openHealthConnect().catch(() => {})} />}
     </Section>

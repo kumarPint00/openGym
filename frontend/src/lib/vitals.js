@@ -115,7 +115,17 @@ export function mergeVitals(store, raw, { from, today = isoOf(new Date()) } = {}
       ;(fresh[d] = fresh[d] || {})[kind] = v
     }
   }
-  put('sleepMin', sleepByDay(raw?.sleep))
+  if(raw?.sleepGranted===false || raw?.sleepGranted===true) {
+    // Health Connect knows read consent; never show cached sleep after revocation, and
+    // replace days covered by a successful read so deleted sessions disappear.
+    for (const [d, v] of Object.entries(days)) {
+      if (raw.sleepGranted===false || (!from || d>=from)) {
+        const next={...v}; delete next.sleepMin; days[d]=next
+        if (!Object.keys(next).length) delete days[d]
+      }
+    }
+  }
+  if(raw?.sleepGranted!==false) put('sleepMin', sleepByDay(raw?.sleep))
   put('rhr', perDay(raw?.rhr, RHR_RANGE, 'last'))
   put('hrv', perDay(raw?.hrv, HRV_RANGE, 'mean'))
   const steps = {}

@@ -425,6 +425,7 @@
          in the app: last night's sleep, resting heart rate, heart rate variability and steps, for
          the Daily form card and the pre-workout check-in. Foreground only, kept on the phone. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_NUTRITION" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />

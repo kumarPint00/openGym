@@ -2,6 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { confirmSheet } from "../sheets.jsx"
 import Settings from './Settings.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -268,6 +269,7 @@ describe('Settings — a build with fewer Health Connect permissions (Play)', ()
     mocks.health = { on: false, written: {}, error: null, readVitals: true, readBody: true }
     await mount()
     expect(row('Sleep, resting heart rate, HRV and steps')).toBeUndefined()
+    expect(row('Calories and protein from health apps')).toBeUndefined()
     expect(row('Body composition from your scale').textContent).toContain('Body fat and lean mass, as your scale saved them')
     expect(row('Body composition from your scale').textContent).not.toContain('bone mass')
     expect(row('Runs, rides and matches from other apps')).toBeTruthy()
@@ -279,4 +281,17 @@ describe('Settings — a build with fewer Health Connect permissions (Play)', ()
     expect(row('Sleep, resting heart rate, HRV and steps')).toBeTruthy()
     expect(row('Body composition from your scale').textContent).toContain('bone mass')
   })
+})
+
+it('personal build offers separate explicit nutrition consent',async()=>{
+  mocks.status={status:'available',granted:false,available:['sleep','nutrition']}
+  await mount()
+  const r=row('Calories and protein from health apps')
+  expect(r).toBeTruthy()
+  await act(async()=>{r.querySelector('[role="switch"]').click()})
+  const prompt=confirmSheet.mock.calls.at(-1)[0]
+  expect(prompt.title).toBe('Read nutrition totals?')
+  expect(prompt.message).toContain('read-only')
+  await act(async()=>{await prompt.onConfirm()})
+  expect(mocks.enableRead).toHaveBeenCalledWith('nutrition',expect.any(Function))
 })

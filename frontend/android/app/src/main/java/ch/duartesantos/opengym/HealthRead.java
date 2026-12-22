@@ -82,7 +82,7 @@ final class HealthRead {
     /** Every JS name readPermission knows, in a fixed order. */
     static final String[] READ_NAMES = {
         "heartRate", "weight", "bodyFat", "leanMass", "boneMass", "bodyWater", "bmr",
-        "sleep", "restingHeartRate", "hrv", "steps", "exercise", "history",
+        "sleep", "restingHeartRate", "hrv", "steps", "exercise", "history", "nutrition",
     };
 
     /**
@@ -117,6 +117,7 @@ final class HealthRead {
             case "bodyWater": return "android.permission.health.READ_BODY_WATER_MASS";
             case "bmr": return "android.permission.health.READ_BASAL_METABOLIC_RATE";
             // Vitals (v1.4.5): the Daily form card and the check-in's sleep.
+            case "nutrition": return "android.permission.health.READ_NUTRITION";
             case "sleep": return "android.permission.health.READ_SLEEP";
             case "restingHeartRate": return "android.permission.health.READ_RESTING_HEART_RATE";
             case "hrv": return "android.permission.health.READ_HEART_RATE_VARIABILITY";

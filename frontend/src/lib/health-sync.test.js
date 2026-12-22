@@ -8,7 +8,7 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA' },
+  Directory: { Data: 'DATA', LibraryNoCloud: 'LIBRARY_NO_CLOUD' },
   Encoding: { UTF8: 'utf8' },
   Filesystem: {
     readFile: async ({ path }) => {

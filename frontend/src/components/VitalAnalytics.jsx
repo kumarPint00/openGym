@@ -9,8 +9,8 @@ import { shiftDay } from '../lib/vital-week-preview.js'
 import { readJournal } from '../lib/vital-wellness.js'
 import { MOBILE } from '../lib/mobile.js'
 import { isOn } from '../lib/modules.js'
-import { loadHealth, onHealthChange, healthCaps } from '../lib/health-sync.js'
-import { vitalsReadable } from '../lib/health-caps.ts'
+import { loadHealth, onHealthChange, healthCaps, healthStatus } from '../lib/health-sync.js'
+import { canRead, nutritionReadable } from '../lib/health-caps.ts'
 import './VitalAnalytics.css'
 
 const rounded = n => fmtNum(Math.round(n*10)/10)
@@ -60,25 +60,33 @@ function MuscleRadar({ S, today }) {
 function WellnessOverlay({ S, current, owner }) {
   const healthEnabled = isOn(S,'health')
   const [device,setDevice] = useState(null)
-  const [includeDevice,setIncludeDevice] = useState(false)
+  const [includeDevice,setIncludeDevice] = useState(true)
+  const [nutrition,setNutrition] = useState(null)
   const [unavailable,setUnavailable] = useState(false)
   const [horizon,setHorizon] = useState('selected')
   const [page,setPage] = useState(0)
   const {journal,failed} = useMemo(()=>{try {return {journal:readJournal(owner),failed:false}}catch {return {journal:{},failed:true}}},[owner,current.from,current.to,S])
   useEffect(()=>{
     if (!MOBILE || !includeDevice || !healthEnabled) return
-    let gone=false, permitted=false
-    healthCaps().then(async c=>{
-      permitted=vitalsReadable(c)
-      const h=await loadHealth()
-      if (!gone) { setDevice(permitted && h?.readVitals ? h.vitals : null); setUnavailable(!permitted || !h?.readVitals) }
-    }).catch(()=>{if (!gone) {setDevice(null);setUnavailable(true)}})
-    const off=onHealthChange(h=>{if (!gone) {setDevice(permitted && h?.readVitals ? h.vitals:null);setUnavailable(!permitted || !h?.readVitals)}})
+    let gone=false, permitted=false, foodPermitted=false
+    const update=h=>{
+      if(gone)return
+      setDevice(permitted && h?.readVitals ? h.vitals : null)
+      setNutrition(foodPermitted && h?.readNutrition ? h.nutrition : null)
+      setUnavailable(!(permitted&&h?.readVitals) && !(foodPermitted&&h?.readNutrition))
+    }
+    Promise.all([healthCaps(),healthStatus(),loadHealth()]).then(([c,status,h])=>{
+      permitted=canRead(c,'sleep') && status.status==='available' && (status.platform==='ios'||status.read?.sleep!==false)
+      foodPermitted=nutritionReadable(c) && status.status==='available' && (status.platform==='ios'||status.read?.nutrition===true)
+      update(h)
+    }).catch(()=>{if(!gone){setDevice(null);setNutrition(null);setUnavailable(true)}})
+    const off=onHealthChange(update)
     return ()=>{gone=true;off()}
   },[includeDevice,healthEnabled,owner])
   const activeDevice=includeDevice && healthEnabled ? device : null
-  const from=horizon==='selected'?current.from:wellnessRange(current.to,horizon,S.workouts,journal,activeDevice)
-  const rows = useMemo(()=>wellnessTrainingDays(S,journal,from,current.to,activeDevice),[S.workouts,journal,from,current.to,activeDevice,S.unit,S.volumeWarmups,S.volumeBodyweight,S.bands,S.bodyweight])
+  const activeNutrition=includeDevice && healthEnabled ? nutrition : null
+  const from=horizon==='selected'?current.from:wellnessRange(current.to,horizon,S.workouts,journal,{days:{...activeDevice?.days,...activeNutrition?.days}})
+  const rows = useMemo(()=>wellnessTrainingDays(S,journal,from,current.to,activeDevice,activeNutrition),[S.workouts,journal,from,current.to,activeDevice,activeNutrition,S.unit,S.volumeWarmups,S.volumeBodyweight,S.bands,S.bodyweight])
   const dataCoverage=wellnessCoverage(rows)
   const associations=wellnessAssociations(rows)
   const windowPage=Math.min(page,Math.max(0,Math.ceil(rows.length/84)-1))
@@ -89,7 +97,7 @@ function WellnessOverlay({ S, current, owner }) {
     protein:Math.max(1,...rows.map(r=>r.protein?.value||0)),
     sleep:Math.max(1,...rows.map(r=>r.sleep?.minutes||0))
   }
-  const cell = (metric,key) => metric ? <><span>{rounded(metric.value)}{metric.partial?'*':''}</span><i aria-hidden="true" style={{width:(100*metric.value/maxima[key])+'%'}} /></> : <span aria-label={t('Not recorded')}>—</span>
+  const cell = (metric,key) => metric ? <><span>{rounded(metric.value)}{metric.partial?'*':''}{metric.source==='device'&&<small> ({t('Device')})</small>}</span><i aria-hidden="true" style={{width:(100*metric.value/maxima[key])+'%'}} /></> : <span aria-label={t('Not recorded')}>—</span>
   return <section className="card vital-analytics" aria-labelledby="vital-wellness-overlay">
     <h2 id="vital-wellness-overlay">{t('Nutrition and sleep overlay')}</h2>
     <p className="small dim">{t('Compare daily recorded workouts, rep-based volume, food and sleep across the selected period. Bars scale within each column only. Missing values are not zero. No causal or medical conclusions are inferred.')}</p>
@@ -101,8 +109,8 @@ function WellnessOverlay({ S, current, owner }) {
       <table className="vital-analytics-table"><thead><tr><th scope="col">{t('Metric')}</th><th scope="col">{t('Paired days')}</th><th scope="col">{t('Correlation')}</th></tr></thead><tbody>{associations.map(a=><tr key={a.key}><th scope="row">{t({sleep:'Sleep',kcal:'Calories',protein:'Protein'}[a.key])}</th><td>{a.n}</td><td>{a.r===null?t('Insufficient data'):a.r.toFixed(2)}</td></tr>)}</tbody></table>
     </details>
     {failed && <p role="status">{t('Local wellness data could not be read. No records were changed.')}</p>}
-    {MOBILE && healthEnabled && <label className="vital-device-sleep"><input type="checkbox" checked={includeDevice} onChange={e=>{setIncludeDevice(e.target.checked);if(!e.target.checked)setDevice(null)}} />{t('Include previously permitted sleep data from this device when journal sleep is missing')}</label>}
-    {includeDevice && unavailable && <p className="small dim" role="status">{t('Device sleep is not available or enabled in this build. Journal entries are unaffected.')}</p>}
+    {MOBILE && healthEnabled && <label className="vital-device-sleep"><input type="checkbox" checked={includeDevice} onChange={e=>{setIncludeDevice(e.target.checked);if(!e.target.checked){setDevice(null);setNutrition(null)}}} />{t('Include sleep and nutrition from health apps enabled in Settings when journal entries are absent')}</label>}
+    {includeDevice && unavailable && <p className="small dim" role="status">{t('Device sleep or nutrition reads are not enabled or available. Enable separately in Settings. Journal entries are unaffected.')}</p>}
     <details open={rows.length<=7}><summary>{t('Show daily nutrition, sleep and workout data')}</summary>
       <div className="vital-analytics-scroll" role="region" aria-label={t('Daily recorded values')} tabIndex={0}>
         <table className="vital-analytics-table vital-overlay-table"><thead><tr><th scope="col">{t('Day')}</th><th scope="col">{t('Logged workouts')}</th><th scope="col">{t('Volume')} ({S.unit==='lb'?'lb':'kg'})</th><th scope="col">kcal</th><th scope="col">{t('Protein (g)')}</th><th scope="col">{t('Sleep (min)')}</th></tr></thead>
@@ -114,7 +122,7 @@ function WellnessOverlay({ S, current, owner }) {
         <span>{t('Page {0} of {1}',windowPage+1,Math.ceil(rows.length/84))}</span>
         <button type="button" className="btn ghost" disabled={windowPage===0} onClick={()=>setPage(windowPage-1)}>{t('Later days')}</button>
       </div>}
-      <p className="small dim">{t('* Partial totals: at least one workout lacks a volume measurement or at least one logged food lacks that nutrient. Unlogged foods are not estimated. Manual journal sleep overrides device data, never added to it.')}</p>
+      <p className="small dim">{t('* Partial totals: at least one workout lacks a volume measurement or at least one logged food lacks that nutrient. Unlogged foods are not estimated. Manual journal sleep and any logged food take precedence over device values for that day. Device nutrition is a health-store aggregate, not a complete intake guarantee; duplicate external vendor records may affect totals.')}</p>
     </details>
     <Link className="btn ghost" to="/wellness">{t('Open wellness journal')}</Link>
   </section>

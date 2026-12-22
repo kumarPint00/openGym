@@ -126,7 +126,13 @@ android {
     // -PplayWithoutBackgroundLocation the Play build leaves out ACCESS_BACKGROUND_LOCATION, so no
     // declaration is needed. The app then hides the gym reminder (ChannelPlugin says
     // BACKGROUND_LOCATION false, lib/channel.js). Off by default.
-    if (project.hasProperty('playWithoutBackgroundLocation')) {
+    if (project.hasProperty('vitalStable')) {
+        // The private personal package is distributed directly, never the public Play listing.
+        // Retain sleep/nutrition only; otherwise keep the identical existing channel restrictions.
+        sourceSets.play.manifest.srcFile (project.hasProperty('playWithoutBackgroundLocation')
+            ? 'src/playNoBackgroundLocationVitalPersonal/AndroidManifest.xml'
+            : 'src/playVitalPersonal/AndroidManifest.xml')
+    } else if (project.hasProperty('playWithoutBackgroundLocation')) {
         sourceSets.play.manifest.srcFile 'src/playNoBackgroundLocation/AndroidManifest.xml'
     }
 }

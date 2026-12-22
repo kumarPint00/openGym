@@ -9,7 +9,7 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA' },
+  Directory: { Data: 'DATA', LibraryNoCloud: 'LIBRARY_NO_CLOUD' },
   Encoding: { UTF8: 'utf8' },
   Filesystem: {
     readFile: async ({ path }) => {
@@ -44,6 +44,11 @@ vi.mock('@capacitor/core', () => ({
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return { records: (h.body || []).filter(r => r.t >= arg.since) }
     },
+    readNutrition: async arg => {
+      h.calls.push(['readNutrition',arg])
+      if (h.fail) throw Object.assign(new Error('no'), {code:h.fail})
+      return {rows:h.nutrition||[]}
+    },
     readVitals: async arg => {
       h.calls.push(['readVitals', arg])
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
@@ -72,7 +77,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.resetModules()
-  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null
+  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null; h.nutrition = null
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
   hs = await import('./health-sync.js')
@@ -365,5 +370,40 @@ describe('a build that declares fewer health permissions (Play)', () => {
   it('healthCaps says what the page may offer', async () => {
     h.available = PLAY
     expect(await hs.healthCaps()).toEqual({ reads: PLAY })
+  })
+})
+
+describe('nutrition consent and rolling cache',()=>{
+  it('requests only nutrition, does not update training, replaces removed values, clears on revocation and disable', async()=>{
+    h.granted={nutrition:true}
+    h.nutrition=[{d:'2026-10-15',kcal:1200,protein:45}]
+    expect((await hs.enableRead('nutrition',getState,{apply})).ok).toBe(true)
+    expect(reads('request')[0][1]).toEqual({read:['nutrition'],write:[]})
+    expect(reads('readNutrition')[0][1]).toEqual({from:'2026-09-16'})
+    expect(file().nutrition.days['2026-10-15']).toEqual({kcal:1200,protein:45})
+    expect(applied).toBe(0)
+    h.nutrition=[{d:'2026-10-15',kcal:800}]
+    await hs.readHealth(getState,{force:true,now:NOW+3*60e3,apply})
+    expect(file().nutrition.days['2026-10-15']).toEqual({kcal:800})
+    h.fail='permission'
+    await hs.readHealth(getState,{force:true,now:NOW+6*60e3,apply})
+    expect(file().nutrition).toEqual({})
+    expect(file().readError).toBe('permission')
+    expect((await hs.disableRead('nutrition')).readNutrition).toBe(false)
+    expect(applied).toBe(0)
+  })
+  it('does not request unavailable permissions or proceed on denial', async()=>{
+    h.available=['sleep']
+    expect((await hs.enableRead('nutrition',getState,{apply})).reason).toBe('unsupported')
+    h.available=['nutrition'];h.granted={nutrition:false}
+    expect((await hs.enableRead('nutrition',getState,{apply})).reason).toBe('denied')
+    expect(reads('readNutrition')).toEqual([])
+  })
+  it('Apple separate read consent never assumes access to unavailable data',async()=>{
+    h.platform='ios';h.nutrition=[]
+    expect((await hs.enableRead('nutrition',getState,{apply})).ok).toBe(true)
+    expect(reads('request')[0][1].read).toEqual(['nutrition'])
+    expect(file().nutrition).toEqual({days:{}})
+    expect(applied).toBe(0)
   })
 })

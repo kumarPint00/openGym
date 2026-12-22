@@ -52,7 +52,7 @@ function nutritionField(foods, key) {
 // Align local dates. No inference, no correlation claim. An absent log is null (not zero).
 // The journal's explicitly recorded sleep takes precedence over optional existing device data,
 // never sums the two; no network or health API is called in this calculation.
-export function wellnessTrainingDays(S, journal, from, to, deviceVitals = null) {
+export function wellnessTrainingDays(S, journal, from, to, deviceVitals = null, deviceNutrition = null) {
   const dates = new Map()
   const cursor = new Date(from + 'T12:00:00')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || !Number.isFinite(cursor.getTime()) || from > to || from < '1900-01-01' || to > '9998-12-31') return []
@@ -64,7 +64,15 @@ export function wellnessTrainingDays(S, journal, from, to, deviceVitals = null) 
     const sleep = nonnegative(manual) && Number(manual) <= 1440
       ? { minutes:Number(manual), source:'journal' }
       : positive(device) && Number(device) <= 1440 ? { minutes:Number(device), source:'device' } : null
-    dates.set(day,{day, kcal:nutritionField(foods,'kcal'), protein:nutritionField(foods,'protein'), sleep, workouts:0, volume:null, volumeCoverage:0})
+    // If any journal food is recorded, preserve that day's journal totals (even partial).
+    // Never mix device daily aggregates with item-level manual entries.
+    const nutrient=key=> {
+      const manual=nutritionField(foods,key)
+      if (foods.length) return manual
+      const imported=deviceNutrition?.days?.[day]?.[key]
+      return nonnegative(imported)?{value:Number(imported),partial:false,source:'device'}:null
+    }
+    dates.set(day,{day, kcal:nutrient('kcal'), protein:nutrient('protein'), sleep, workouts:0, volume:null, volumeCoverage:0})
   }
   for (const w of S?.workouts || []) {
     const row = dates.get(workoutDay(w))
