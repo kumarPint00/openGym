@@ -5,11 +5,11 @@ import { lookOnStart } from '../components/WhatsNew.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, dayOverridden, lastBW, setsDoneActive } from '../lib/history.ts'
+import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, dayOverridden, lastBW, setsDoneActive, workoutDay, workoutDuration, workSetsDone, sessionVolume } from '../lib/history.ts'
 import { streakInfo } from '../lib/streak.ts'
 import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
-import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
+import { fmtNum, fmtDate, fmtDur, fmtVol, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, workoutDetailSheet } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
@@ -44,12 +44,64 @@ import { ChallengesCard } from '../components/Challenges.jsx'
 import { MeasurementsCard } from '../components/MeasurementsCard.jsx'
 import { isOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+import './vital-home.css'
+
+// A local activity stream, not an external/social feed. The display is derived from the
+// exact saved workouts, never creates achievements or uploads anything on render.
+function HomeActivity({ S, nav, motivation, social, accountability }) {
+  const workouts = useMemo(() => (S.workouts || []).map((w, index) => ({ w, index, date: workoutDay(w) }))
+    .filter(x => x.date && x.w?.id)
+    .sort((a, b) => a.date.localeCompare(b.date) || (Number(a.w.start) || 0) - (Number(b.w.start) || 0) || a.index - b.index)
+    .map((x, i) => ({ ...x, ordinal: i + 1 })), [S.workouts])
+  const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  const active = !!S.active
+  return <section className="card vital-home-activity" aria-labelledby="vital-home-activity-title">
+    <header className="vital-home-section-head">
+      <div><h2 id="vital-home-activity-title">{t('Recent workouts')}</h2><p className="small dim">{tn('{0} workout total', '{0} workouts total', workouts.length)}</p></div>
+      <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('History')}</Button>
+    </header>
+    {workouts.length === 0 ? <p className="small muted vital-home-empty">{t('No workouts yet. Your first one will land here.')}</p> :
+      <div className="vital-home-feed">{workouts.slice(-3).reverse().map(({ w, date, ordinal }) => {
+        const duration = workoutDuration(w)
+        const milestone = motivation && [1, 5, 10, 25, 50, 100, 250, 500, 1000].includes(ordinal)
+        return <article className="vital-home-workout" key={w.id}>
+          <button className="vital-home-workout-open" type="button" onClick={() => workoutDetailSheet(w)}>
+            <span className="vital-home-workout-icon" aria-hidden="true"><Icon name="checkCircle" /></span>
+            <span className="vital-home-workout-details">
+              <strong>{w.name || t('Workout')}</strong>
+              <small>{fmtDate(date, true)}</small>
+              <span className="vital-home-workout-metrics">
+                <span><Icon name="stopwatch" aria-hidden="true" />{duration >= 60000 ? fmtDur(duration) : duration > 0 ? t('Under a minute') : t('Not logged')}</span>
+                <span><Icon name="dumbbell" aria-hidden="true" />{fmtVol(sessionVolume(w, S), unit)}</span>
+                <span>{tn('{0} set', '{0} sets', workSetsDone(w))}</span>
+              </span>
+            </span>
+            <Icon name="chevronRight" className="vital-home-workout-chevron" aria-hidden="true" />
+          </button>
+          {milestone && <div className="vital-home-milestone"><Icon name="trophy" aria-hidden="true" />
+            <span>{t('Workout complete!')} · {tn('{0} workout total', '{0} workouts total', ordinal)}</span>
+          </div>}
+        </article>
+      })}</div>}
+    <Button className="vital-home-start" icon={active && S.active.editingWorkoutId ? 'pencil' : 'play'}
+      variant="primary" onClick={() => active ? nav('/workout') : startPickerSheet()}>
+      {active ? (S.active.editingWorkoutId ? t('Edit') : t('Resume workout')) : t('Start workout')}
+    </Button>
+    {(social || accountability) && <div className="vital-home-connections">
+      <p className="small muted">{t('Your private server, your consent.')}</p>
+      {accountability && <Button size="sm" variant="ghost" icon="person" onClick={() => nav('/accountability')}>{t('Accountability partners')}</Button>}
+      {social && <Button size="sm" variant="ghost" icon="globe" onClick={() => nav('/social')}>{t('Social community')}</Button>}
+    </div>}
+  </section>
+}
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
+  const socialAvailable = useStore(s => !!(s.user?.id && !s.user.guest && s.config?.vital_social === true && !s.tourSandbox))
+  const accountabilityAvailable = useStore(s => !!(s.user?.id && !s.user.guest && s.config?.vital_accountability === true && !s.tourSandbox))
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
@@ -135,6 +187,7 @@ export default function Home() {
   const streak = useMemo(() => streakInfo(S, todayKey), [S.workouts, S.weekStart, S.streakRule, S.recoverySessions, S.recoveryStreak, S.activities, S.activityStreak, todayKey]) // eslint-disable-line react-hooks/exhaustive-deps
   // Settings → Modules (lib/modules.js): what a module switched off hides here.
   const on = id => isOn(S, id)
+  const decorative = on('seasonal') && ['on', 'auto'].some(choice => S.seasonal?.christmas === choice || S.seasonal?.halloween === choice)
   const bwPoints = S.bodyweight.slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
 
   // today's session shown right under the week strip
@@ -210,15 +263,16 @@ export default function Home() {
           : <Icon name="plus" className="chev" />}
       </div>
 
-  return <div className="narrow">
+  return <div className="narrow vital-home-page">
     <VitalOverview title={user ? t('Hi {0}', user.name) : t('Today')}
       date={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
       weekLabel={t('This week')} workoutsLabel={t('Workouts')} done={doneThisWeek} planned={plannedPerWeek}
       planLabel={t('Plan')} onPlan={() => nav('/plan')}
-      mainAction={needsPlan ? <button type="button" data-tour="today" className="vital-primary-workout" onClick={() => nav('/plan/build')}><Icon name="sparkles" />{t('Build my plan')}</button> : null}
+      mainAction={needsPlan ? <button type="button" data-tour="today" className="vital-primary-workout" onClick={() => nav('/plan/build')}><Icon name="sparkles" />{t('Build my plan')}</button>
+        : !S.active && (doneToday || !todayRoutines.length) ? <button type="button" className="vital-primary-workout" onClick={startPickerSheet}><Icon name="play" />{doneToday ? t('Start another session') : t('Start workout')}</button> : null}
       sessionContent={needsPlan ? null : todayRows}
       settingsLabel={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}
-      onSettings={() => nav('/settings')} trouble={trouble} decoration={<SeasonDeco spot="header-bats" />} />
+      onSettings={() => nav('/settings')} trouble={trouble} decoration={decorative ? <SeasonDeco spot="header-bats" /> : null} />
     <TrainerNotice />
     <div className="vth-insights">
       <Button size="sm" variant="ghost" icon="search" onClick={() => nav('/explore')}>{t('Explore')}</Button>
@@ -226,6 +280,7 @@ export default function Home() {
       <Button size="sm" variant="ghost" icon="folder" onClick={() => nav('/saved')}>{t('Your library')}</Button>
     </div>
     <VitalWeeklySummary S={S} action={<Button size="sm" variant="ghost" icon="calendar" onClick={() => nav('/workout')}>{t('Workout calendar')}</Button>} />
+    <HomeActivity S={S} nav={nav} motivation={on('motivation')} social={on('community') && socialAvailable} accountability={on('community') && accountabilityAvailable} />
 
     <div className="card">
       {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
@@ -266,13 +321,13 @@ export default function Home() {
           {t('Change today’s plan')}
         </Button>}
       </div>}
-      <SeasonDeco spot="home-hero" />
+      {decorative && <SeasonDeco spot="home-hero" />}
     </div>
 
     <button type="button" className="vital-home-wellness" onClick={() => nav('/wellness')}>{t('Wellness')} · {t('Daily check-in & food log')}</button>
 
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
-    <SeasonDeco spot="home-advent" />
+    {decorative && <SeasonDeco spot="home-advent" />}
 
     {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
     {on('motivation') && <WrappedHomeCard S={S} />}
@@ -350,9 +405,9 @@ export default function Home() {
       // The measurements you track, last reading and a small line each (components/MeasurementsCard.jsx).
       { id: 'measurements', node: on('body') && <MeasurementsCard S={S} /> },
       { id: 'streak', node: on('motivation') ? <div className="card tap-host streak-card">
-      <SeasonDeco spot="home-streak" />
+      {decorative && <SeasonDeco spot="home-streak" />}
       {/* in season, a Santa hat on the flame (components/Seasonal.jsx) */}
-      <CardHead className="streak-head" glyph={<span className="streak-flame-wrap"><StreakFlame lit={streak.current > 0} /><SeasonDeco spot="streak-flame" /></span>}
+      <CardHead className="streak-head" glyph={<span className="streak-flame-wrap"><StreakFlame lit={streak.current > 0} />{decorative && <SeasonDeco spot="streak-flame" />}</span>}
         title={t('{0} week streak', streak.current)} open={{ onClick: () => calendarSheet(), haspopup: 'dialog' }}
         sub={<>{doneThisWeek}{plannedPerWeek ? ' / ' + plannedPerWeek : ''} {t('this week')} · {tn('{0} workout total', '{0} workouts total', S.workouts.length)}</>}
         action={<Icon name="calendar" className="chev" style={{ fontSize: 'var(--fs-title3)' }} />} />

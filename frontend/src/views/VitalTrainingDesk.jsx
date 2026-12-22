@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t, tn } from '../lib/i18n.js'
-import { DAYN, DAYS, fmtDate, fmtDateRange, fmtNum, fmtVol, todayISO, exerciseNameText } from '../lib/format.ts'
+import { DAYN, DAYS, fmtDate, fmtDateRange, fmtNum, fmtVol, fmtDur, todayISO, exerciseNameText } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
 import { daySessionsStatus, nextSessionIds } from '../lib/day-sessions.js'
 import { previewWeek, shiftDay } from '../lib/vital-week-preview.js'
 import { matchedWeekSummary, workoutFeedback } from '../lib/vital-training-hub.js'
 import { streakWeeks } from '../lib/streak.ts'
+import { workoutDuration, workSetsDone, sessionVolume } from '../lib/history.ts'
 import { isOn } from '../lib/modules.js'
 import { dayOverrideSheet, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
@@ -94,13 +95,23 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
       <div className="vth-title"><h2>{current ? t('Today') : t(DAYN[date.getDay()]) + ' · ' + fmtDate(day.iso, true)}</h2>
         <span className="tag acc">{statusText(day.status)}</span></div>
       {plannedNames.length > 0 && <p>{plannedNames.join(' + ')}</p>}
-      {day.workouts.map((w, i) => <button type="button" className="vth-history-row" key={w.id ?? i} onClick={() => workoutDetailSheet(w)}>
-        <Icon name="checkCircle" /><span>{w.name || t('Workout')}</span><span className="small dim">{t('View log')}</span><Icon name="chevronRight" />
-      </button>)}
+      {day.workouts.map((w, i) => {
+        const duration = workoutDuration(w)
+        const records = new Set(Array.isArray(w.prs) ? w.prs : []).size
+        return <button type="button" className="vth-history-row" key={w.id ?? i} onClick={() => workoutDetailSheet(w)}>
+          <span className="vth-completed-icon"><Icon name="checkCircle" aria-hidden="true" /></span>
+          <span className="vth-history-content"><strong>{w.name || t('Workout')}</strong><span className="vth-history-metrics small dim">
+            <span>{duration >= 60000 ? fmtDur(duration) : duration > 0 ? t('Under a minute') : t('Not logged')}</span>
+            <span>{fmtVol(sessionVolume(w, S), S.unit === 'lb' ? 'lb' : 'kg')}</span>
+            <span>{tn('{0} set','{0} sets',workSetsDone(w))}</span>
+            {records > 0 && <span className="vth-record"><Icon name="trophy" aria-hidden="true" /> {t('PRs')} {fmtNum(records)}</span>}
+          </span></span><span className="small dim vth-view-log">{t('View log')}</span><Icon name="chevronRight" aria-hidden="true" />
+        </button>
+      })}
       {current && !day.workouts.length && !nextIds && <p className="dim">{t('No workouts planned for today. Start empty or find a plan.')}</p>}
       <div className="vth-actions">
         {nextIds && <Button variant="primary" icon="play" onClick={() => startOrPreview(nextIds)}>{t('Start today’s workout')}</Button>}
-        {current && <Button icon="plus" onClick={onFreestyle}>{t('Start empty workout')}</Button>}
+        {current && <Button variant={!nextIds ? 'primary' : undefined} icon="plus" onClick={onFreestyle}>{day.workouts.length ? t('Start another session') : t('Start empty workout')}</Button>}
         {current && <Button icon="sparkles" onClick={() => nav('/one-time-workout')}>{t('Build a one-time workout')}</Button>}
         {current && (S.routines || []).length > 0 && <Button variant="ghost" icon="swap" onClick={startPickerSheet}>{t('Choose a saved routine')}</Button>}
         {past && <Button size="sm" onClick={() => logPastWorkoutSheet({ iso: day.iso, routineIds: day.status === 'missed' ? day.ids : [] })}>{t('Log past workout')}</Button>}
@@ -124,6 +135,7 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
       {isOn(S,'health') && <div><h2>{t('Muscle recovery')}</h2><VitalRecoveryOverview S={S} today={today} /></div>}
       <Button icon="figureStrength" onClick={() => nav('/muscles', { state: { from: '/stats' } })}>{t('Muscle map & recovery')}</Button>
       {isOn(S, 'motivation') && <Button icon="calendar" onClick={() => nav('/stats')}>{tn('{0}-week streak', '{0}-week streak', streakWeeks(S, today))}</Button>}
+      {isOn(S, 'coach') && <Button icon="sparkles" onClick={() => nav('/coach')}>{t('AI Coach')}</Button>}
     </section>
     {children}
   </div>

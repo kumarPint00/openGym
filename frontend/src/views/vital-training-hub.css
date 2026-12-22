@@ -25,3 +25,33 @@
 .vital-wizard label:not(.vital-wizard-check) { display:grid; gap:.25rem; }
 .vital-wizard select { min-height:44px; }
 .vital-wizard-check { display:inline-flex; align-items:center; min-height:44px; gap:.35rem; margin-inline-end:.8rem; }
+/* Training desk: date rows retain the original details action and show the already-saved
+   session's actual metrics. Narrow/large-font layouts wrap rather than hide totals. */
+.vital-training-desk .vth-history-row { grid-template-columns: 32px minmax(0,1fr) auto auto; gap: 7px; min-height: 60px; padding: 10px; }
+.vital-training-desk .vth-completed-icon { display: grid; place-items: center; background: color-mix(in srgb,var(--acc) 17%,var(--surface-3)); color: var(--acc-ink); width:32px; height:32px; border-radius:10px; }
+.vital-training-desk .vth-history-content { display:grid; gap: 4px; min-width:0; }
+.vital-training-desk .vth-history-content > strong { overflow-wrap:anywhere; line-height:1.25; }
+.vital-training-desk .vth-history-metrics { display:flex; flex-wrap:wrap; gap: 4px 9px; min-width:0; line-height:1.35; }
+.vital-training-desk .vth-history-metrics > span { min-width:0; overflow-wrap:anywhere; }
+.vital-training-desk .vth-record { display:inline-flex; align-items:center; gap:3px; color:var(--gold-ink); }
+.vital-training-desk .vth-actions > button { min-height:44px; max-width:100%; white-space:normal; }
+.vital-training-desk .vth-dates button { overflow:hidden; }
+.vital-training-desk .vth-dates button span { overflow-wrap:anywhere; max-width:100%; }
+.vital-training-desk section.vth-insights { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.vital-training-desk section.vth-insights > div { grid-column:1 / -1; min-width:0; }
+.vital-training-desk section.vth-insights h2 { font-size:1.1rem; margin:0 0 8px; }
+.vital-training-desk section.vth-insights > button { min-width:0; max-width:100%; white-space:normal; min-height:44px; }
+/* The comparison explanation remains accessible but is never visible as a second copy under
+   each delta. A classic clip protects old WebViews in addition to clip-path. */
+.vital-training-desk .vth-metric { position:relative; max-width:100%; overflow:hidden; }
+.vital-training-desk .vth-metric > * { white-space:normal; overflow-wrap:anywhere; max-width:100%; min-width:0; }
+.vital-training-desk .vth-metric .vth-sr { position:absolute!important; inset:0 auto auto 0!important; width:1px!important; height:1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; clip-path:inset(50%); margin:-1px!important; white-space:nowrap!important; }
+@media(max-width:420px) {
+  .vital-training-desk .vth-history-row { grid-template-columns:32px minmax(0,1fr) auto; }
+  .vital-training-desk .vth-view-log { display:none; }
+  .vital-training-desk .vth-metric { padding-inline:5px; }
+  .vital-training-desk section.vth-insights { grid-template-columns:minmax(0,1fr); }
+}
+.vital-training-desk .vth-title h2,
+.vital-training-desk .vth-feedback h2,
+.vital-training-desk section.vth-insights h2 { color:var(--label); font-size:var(--fs-body,1rem); font-weight:700; letter-spacing:-.015em; line-height:1.3; margin:0; }
