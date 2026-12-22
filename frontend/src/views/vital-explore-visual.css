@@ -13,3 +13,35 @@
 .vital-machine-preview{display:grid;gap:8px;justify-items:start;margin:12px 0}
 .vital-machine-preview img{max-width:100%;max-height:175px;object-fit:contain;border-radius:8px}
 .vital-machine-option:has(input){min-height:44px}
+
+.vital-discover .vital-discover-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 .8rem;border-bottom:1px solid var(--sep);min-width:0}
+.vital-discover-tab{display:grid;place-items:center;gap:.45rem;min-height:70px;min-width:0;padding:.65rem .2rem .55rem;border-bottom:3px solid transparent;color:var(--label-2);font-weight:650;font-size:var(--fs-footnote);line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.vital-discover-tab .icn{font-size:1.7rem}
+.vital-discover-tab[aria-pressed=true]{color:var(--acc-ink);border-bottom-color:var(--acc)}
+.vital-discover-tab:focus-visible,.vital-browse-tile:focus-visible,.vital-exercise-result-detail:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px;border-radius:.5rem}
+.vital-discover-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin-bottom:.8rem}
+.vital-discover-tools .btn{width:100%;min-height:44px;white-space:normal;padding:.35rem .3rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.vital-explore-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.75rem 0;min-width:0}
+.vital-explore-heading h2,.vital-explore-heading h3{margin:0;min-width:0;font-size:var(--fs-title3);overflow-wrap:anywhere}
+.vital-browse-tile-grid{padding:0;margin:.65rem 0 1.1rem;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.vital-browse-tile-grid li{min-width:0;display:flex}
+.vital-browse-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.36rem;min-width:0;width:100%;min-height:100%;text-align:center;border:1px solid var(--sep);border-radius:.8rem;background:var(--bg-el);padding:.45rem .35rem .6rem;overflow-wrap:anywhere}
+.vital-browse-tile .thumb,.vital-browse-icon{display:grid;place-items:center;width:100%;max-width:96px;aspect-ratio:1;height:auto;object-fit:contain;border-radius:.6rem;overflow:hidden;background:var(--surface-2)}
+.vital-browse-tile b{font-size:var(--fs-footnote);line-height:1.25}
+.vital-browse-tile > span.small{font-size:var(--fs-caption);line-height:1.2}
+.vital-browse-tile[aria-pressed=true]{border-color:var(--acc-ink);background:var(--acc-soft)}
+.vital-browse-icon .icn{font-size:2rem}
+.vital-equipment-results{scroll-margin-top:14px;margin:.65rem 0 1.2rem;min-width:0}
+.vital-equipment-search{display:flex;align-items:center;gap:.5rem;margin-bottom:.8rem;padding-inline:.65rem}
+.vital-equipment-search input{min-width:0;width:100%}
+.vital-exercise-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.6rem 0}
+.vital-exercise-result{min-width:0;display:flex;flex-direction:column;gap:.4rem;padding:.5rem;border:1px solid var(--sep);background:var(--bg-el);border-radius:.8rem}
+.vital-exercise-result-detail{display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:.35rem;min-width:0;flex:1}
+.vital-exercise-result-detail .thumb{width:100%;height:auto;aspect-ratio:1.3;object-fit:contain;background:var(--surface-2)}
+.vital-exercise-result-detail strong{font-size:var(--fs-subhead);line-height:1.3;overflow-wrap:anywhere}
+.vital-exercise-result .btn{min-height:44px}
+.vital-coach-discovery{position:relative;overflow:hidden;border:1px solid var(--acc-line);display:grid;gap:.75rem;padding:1rem}
+.vital-coach-discovery-art{display:grid;place-items:center;min-height:124px;background:radial-gradient(ellipse,var(--acc-soft),transparent);color:var(--acc-ink)}
+.vital-coach-discovery-art .icn{font-size:4.5rem}
+.vital-coach-discovery h2,.vital-coach-discovery p{margin:0;line-height:1.4}
+@media(min-width:760px){.vital-browse-tile-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

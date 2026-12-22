@@ -28,3 +28,62 @@
 .vital-preview-progression summary { cursor: pointer; font-weight: 650; padding: .45rem 0; }
 .vital-preview-progression ol { display: grid; gap: .35rem; margin: .35rem 0 0; padding: 0; list-style: none; }
 .vital-preview-progression ol span { display: block; }
+
+/* Editorial VITAL-only programme shelf; no copied cover art, and all labels remain
+   visible even with a missing media pack. Native scrolling exposes the next card. */
+.vital-programme-premium { min-width:0; margin-block:1.25rem; }
+.vital-programme-filter-controls { display:grid; gap:.65rem; min-width:0; }
+.vital-programme-search { display:flex; align-items:center; padding-inline:.8rem; gap:.45rem; min-height:48px; }
+.vital-programme-search .icn { color:var(--label-2); flex:none; }
+.vital-programme-search input { flex:1; min-width:0; width:100%; }
+.vital-programme-premium .vital-explore-filters { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
+.vital-programme-premium .vital-explore-filters label { overflow-wrap:anywhere; }
+.vital-programme-premium .vital-explore-filters select { min-width:0; width:100%; font-size:var(--fs-footnote); }
+.vital-programme-filter-footer { display:flex; align-items:center; justify-content:space-between; gap:.4rem; }
+.vital-programme-shelf { margin-block:1.45rem; min-width:0; }
+.vital-programme-shelf-header { display:flex; align-items:start; justify-content:space-between; gap:.6rem; }
+.vital-programme-shelf-header h3 { font-size:var(--fs-title3); min-width:0; margin:0 0 .65rem; }
+.vital-programme-shelf-header > span { text-align:end; flex:none; max-width:48%; }
+.vital-shelf-sub { margin:-.15rem 0 .75rem; line-height:1.4; }
+.vital-programme-rail { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, min(77%, 15.4rem)); gap:.8rem; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; padding:.15rem .15rem .7rem; margin:0; list-style:none; scrollbar-width:thin; }
+.vital-programme-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.8rem; padding:0; margin:1rem 0; list-style:none; }
+.vital-programme-tile { min-width:0; display:flex; scroll-snap-align:start; }
+.vital-programme-card { width:100%; min-width:0; display:flex; flex-direction:column; align-items:stretch; text-align:start; border-radius:1rem; padding:0; background:var(--bg-el); border:1px solid var(--sep); overflow:hidden; }
+.vital-programme-card:focus-visible { outline:2px solid var(--acc-ink); outline-offset:2px; }
+.vital-programme-card[aria-expanded=true] { border-color:var(--acc-ink); }
+.vital-programme-card:active .vital-programme-preview-link { text-decoration:underline; }
+.vital-programme-art { --cover:#384e40; --cover-glow:#abe532; position:relative; isolation:isolate; display:flex; min-width:0; aspect-ratio:1.26; overflow:hidden; background:linear-gradient(145deg,#121916 3%,var(--cover) 58%,#111716 100%); color:#f7fbf7; }
+.vital-programme-art.goal-muscle { --cover:#324770; --cover-glow:#9bccff; }
+.vital-programme-art.goal-strength { --cover:#405323; --cover-glow:#cff675; }
+.vital-programme-art.goal-basics { --cover:#204d56; --cover-glow:#95eed9; }
+.vital-programme-art.goal-powerlifting { --cover:#593a42; --cover-glow:#ffb7ad; }
+.vital-programme-art.goal-weightlifting { --cover:#4d406b; --cover-glow:#e0caff; }
+.vital-programme-art.goal-conditioning { --cover:#633e20; --cover-glow:#ffd18b; }
+.vital-programme-art-lines { position:absolute; inset:0; pointer-events:none; z-index:-1; background:repeating-linear-gradient(115deg,transparent 0px,transparent 13px,#ffffff09 14px,#ffffff09 15px),radial-gradient(ellipse at 87% 11%,#ffffff20 0%,transparent 64%); }
+.vital-programme-art-copy { position:relative; z-index:2; min-width:0; width:62%; padding:.85rem .65rem .75rem .8rem; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; }
+.vital-programme-mark { font-size:.68rem; line-height:1.25; font-weight:760; letter-spacing:.045em; text-transform:uppercase; color:var(--cover-glow); overflow-wrap:anywhere; }
+.vital-programme-mark span { opacity:.7; }
+.vital-programme-art-copy b { font-size:clamp(2.1rem,10vw,3.65rem); font-weight:850; font-variant-numeric:tabular-nums; line-height:.98; margin-block:.35rem .15rem; }
+.vital-programme-day-label { font-size:.77rem; font-weight:650; line-height:1.15; }
+.vital-programme-art-foot { font-size:.73rem; line-height:1.25; color:#fff; background:#0e151c90; border:1px solid #ffffff35; padding:.24rem .43rem; border-radius:.45rem; margin-top:.56rem; overflow-wrap:anywhere; }
+.vital-programme-art-image, .vital-programme-art-fallback { width:52%; aspect-ratio:1; position:absolute; inset-inline-end:.42rem; bottom:.6rem; object-fit:contain; border-radius:.85rem; background:#f4f5f4; border:1px solid #ffffff75; box-shadow:0 4px 20px #0005; }
+.vital-programme-art-fallback { background:#ffffff15; display:grid; place-items:center; color:var(--cover-glow); }
+.vital-programme-art-fallback .icn { font-size:2.45rem; }
+.vital-programme-tile-meta { display:flex; flex-direction:column; flex:1; padding:.75rem .8rem; gap:.38rem; }
+.vital-programme-kind { color:var(--acc-ink); font-size:var(--fs-caption); font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+.vital-programme-tile-meta h3 { font-size:1rem; font-weight:690; line-height:1.3; margin:0; overflow-wrap:anywhere; }
+.vital-programme-tile-meta p { font-size:var(--fs-footnote); color:var(--label-2); line-height:1.35; margin:0; }
+.vital-programme-fit { display:flex; align-items:center; gap:.3rem; color:var(--acc-ink); font-size:var(--fs-caption); line-height:1.2; }
+.vital-programme-preview-link { display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:.5rem; color:var(--label); font-weight:650; font-size:var(--fs-footnote); }
+.vital-premium-preview { min-width:0; margin:1rem 0; padding:1rem; border:1px solid var(--acc-line); background:var(--surface-2); border-radius:1rem; scroll-margin-block-start:1rem; }
+.vital-premium-preview-header { display:flex; align-items:center; justify-content:space-between; }
+.vital-premium-preview > p { margin:.55rem 0; }
+.vital-premium-preview .vital-preview-session li { display:flex; align-items:center; gap:.55rem; padding:.35rem 0; }
+.vital-programme-caution { border-inline-start:3px solid var(--orange); padding:.55rem .7rem; background:var(--bg-el); }
+@media(max-width:380px) {
+  .vital-programme-premium .vital-explore-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .vital-programme-premium .vital-explore-filters label:last-child { grid-column:1/-1; }
+  .vital-programme-rail { grid-auto-columns:minmax(0,min(84%,14rem)); }
+  .vital-programme-art-copy { padding:.6rem .45rem .6rem .6rem; }
+}
+@media(prefers-reduced-motion:reduce){ .vital-programme-rail { scroll-behavior:auto; } }

@@ -19,6 +19,7 @@ import { cancelProgrammeStart, isProgrammeStartDate, programmeStartConflict, pro
   programmeStartReviewsMatch, scheduledStartOf, scheduleProgrammeStart } from '../lib/programme-start-date.js'
 import { buildExploreProgramme, exploreProgrammeOptions } from '../lib/vital-programme-explore.js'
 import './vital-programme-explore.css'
+import PremiumProgrammeDiscovery from './PremiumProgrammeDiscovery.jsx'
 import { exView, viewTarget, exUnitOf } from '../lib/ex-unit.js'
 import { dbLoadOf } from '../lib/dumbbells.ts'
 import {
@@ -240,7 +241,7 @@ export default function Programmes() {
   </div>
 }
 
-export function ExploreProgrammes() {
+export function ExploreProgrammes({ premium = false } = {}) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -263,6 +264,8 @@ export function ExploreProgrammes() {
     nav('/plan/prog/' + built.programme.id)
   }
 
+  if (premium) return <PremiumProgrammeDiscovery S={S} copy={STARTER_COPY} onAdd={addStarter} Preview={StarterPreview}
+    labels={{ goal: goalLabels, level: levelLabels, equipment: equipmentLabels }} />
   const visiblePreview = selected && options.some(o => o.id === selected)
   return <section className="vital-explore" aria-labelledby="vital-explore-title">
       <h2 id="vital-explore-title">{t('Explore programmes')}</h2>
