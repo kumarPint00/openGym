@@ -38,9 +38,22 @@ These exports work without any editing:
 | StrongLifts 5×5 | Settings → **Export** |
 | Fitbod | Log → ⋯ → **Export Data** (`WorkoutExport.csv`) |
 | JEFIT | jefit.com → Settings → Data Controls → **Export Data** |
+| Lyfta | Settings → [export workouts to CSV](https://www.lyfta.app/whats-new/whats-new-in-lyfta-import-workouts-product-update); supported Title/Date/Time header inferred from a synthetic fixture, real export still requires owner validation |
 
 Other files work too, as long as they have a date, an exercise name and something measured
-(weight and reps, a time or a distance). See [your own CSV](#your-own-csv) below.
+(weight and reps, a time or a distance). See [your own CSV](#your-own-csv) below. For unknown layouts
+use **Map workout CSV columns** instead of renaming columns by hand. Select the actual date order,
+weight/distance units, per-set duration, optional separate workout duration, session ID, superset ID,
+effort, and notes. Both duration fields accept seconds or clock values (MM:SS / HH:MM:SS).
+Rows with invalid mapped times or blank explicitly mapped session IDs are disclosed as skipped,
+rather than guessed. Preview the imported workout and confirm before any change; a same-day distinct
+session needs explicit review and repeat imports do not duplicate existing history.
+
+The Lyfta and Hevy public support pages describe how to [export workouts](https://help.hevyapp.com/hc/en-us/articles/43708290987415-Exporting-Your-Data-from-Hevy),
+but do not publish a machine-readable raw export specimen. Strong/Hevy/JEFIT/Lyfta synthetic parser
+fixtures verify documented layouts; they are not a user's real export. When a fresh export is available,
+inspect the preview locally, confirm the unit and expected session/set counts, and compare retained
+history with the original app. No personal export was fetched to build version 20074.
 
 > [!NOTE]
 > History is a log of what you did, so it's imported separately from your routines. Importing

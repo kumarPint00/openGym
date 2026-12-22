@@ -284,3 +284,30 @@ describe('the Settings search', () => {
     expect(mocks.calls.find(c => c[0] === '/api/integrations/update')[1]).toEqual({ id: 'c_s', strength: true })
   })
 })
+
+describe('Fitbit / Google Health migration',()=>{
+ const conn=info=>({id:'c_fitbit',provider:'fitbit',label:'Fitbit / Google Health',events:[],paused:false,status:'connected',info})
+ const configure=connection=>{mocks.user={id:'u1'};mocks.config={integrations:{providers:['fitbit']}};mocks.answers['/api/integrations']={providers:[{id:'fitbit'}],connections:connection?[connection]:[]}}
+ it('requests explicit reconnect for a retired legacy connection without invoking health or upload endpoints',async()=>{
+  configure(conn({scopes:'activity sleep',upload:'on'}));await mount()
+  expect(pill('fitbit')).toBe('Needs attention');act(()=>action('fitbit').click());await showSheet()
+  expect(sheetHost.textContent).toContain('old Fitbit Web API has been retired')
+  expect(sheetBtn('Reconnect to Google Health')).toBeTruthy()
+  expect(sheetHost.querySelector('[aria-label="Upload completed workouts to Google Health"]')).toBeNull()
+  expect(mocks.calls.some(([path])=>path==='/api/integrations/pull')).toBe(false)
+ })
+ it('prevents upload until write permission AND user confirmation, and previews a read without writing',async()=>{
+  const c=conn({api:'google-health-v4',scopes:'activity upload',upload:'off'});configure(c)
+  mocks.answers['/api/integrations/update']={connection:{...c,info:{...c.info,upload:'on'}}}
+  await mount();act(()=>action('fitbit').click());await showSheet()
+  const toggle=sheetHost.querySelector('[aria-label="Upload completed workouts to Google Health"]')
+  expect(toggle).toBeTruthy();act(()=>toggle.click())
+  expect(mocks.confirm.title).toBe('Enable workout uploads?')
+  expect(mocks.calls.some(([path])=>path==='/api/integrations/update')).toBe(false)
+  await act(async()=>mocks.confirm.onConfirm())
+  expect(mocks.calls.find(([path])=>path==='/api/integrations/update')[1]).toMatchObject({upload:true,consent:true})
+  act(()=>sheetBtn('Import my activities and read health summaries').click())
+  expect(mocks.confirm.title).toBe('Import your own vendor data?')
+  expect(mocks.calls.some(([path])=>path==='/api/integrations/pull')).toBe(false)
+ })
+})

@@ -41,7 +41,7 @@ export const CARDS = [
     desc: 'Upload workouts and import your own activities from Strava.',
     syncs: ['Finished cardio workouts, with their time and distance.', 'Strength sessions as Weight Training, if you switch it on.', 'Sent by your server, from whichever device you logged on.', 'Read and import your own recent activities after consent.'],
   },
-  { id: 'fitbit', cat: 'health', name: 'Fitbit', icon: 'heart', tint: 'var(--teal)', desc: 'Import activities and review personal sleep, body and nutrition summaries.', syncs: ['Personal OAuth with your self-hosted server.', 'Activity upload is off until you enable it.'] },
+  { id: 'fitbit', cat: 'health', name: 'Fitbit / Google Health', icon: 'heart', tint: 'var(--teal)', desc: 'Import activities and review personal sleep, body and nutrition summaries.', syncs: ['Personal Google OAuth with your self-hosted server.', 'Activity upload is off until you enable it.'] },
   { id: 'garmin', cat: 'health', name: 'Garmin Connect', icon: 'heart', tint: 'var(--blue)', desc: 'Read your personal Garmin activities from your private server.', syncs: ['Private, non-commercial Personal API key only.', 'No Garmin writes or commercial sharing.'] },
   {
     id: 'files', cat: 'training', name: 'Import a file', translate: true, icon: 'download', tint: 'var(--teal)',
@@ -158,7 +158,7 @@ export function cardState(id, ctx) {
       if (!(ctx.offered || []).includes(id)) return ctx.admin ? { status: 'off', action: 'open' } : null
       const mine = (ctx.server?.connections || []).filter(c => c.provider === id)
       if (!mine.length) return { status: 'off', action: 'connect' }
-      if (mine.some(c => c.status === 'attention')) return { status: 'attention', action: 'manage' }
+      if (mine.some(c => c.status === 'attention' || (id === 'fitbit' && c.info?.api !== 'google-health-v4'))) return { status: 'attention', action: 'manage' }
       return mine.every(c => c.paused) ? { status: 'off', action: 'manage' } : { status: 'connected', action: 'manage' }
     }
     case 'webdav': {

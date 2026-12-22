@@ -235,7 +235,8 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       usedNonces.set(st.n, st.e);
       const p = providers[st.p];
       if (!p || p.kind !== 'oauth' || (p.owner&&p.owner!==st.u)) fail(404, 'no such integration', 'missing');
-      const made = await p.callback(query || {}, {redirectUri});
+      const previous=store.list(st.u).find(r=>r.provider===p.id);
+      const made = await p.callback(query || {}, {redirectUri,previous,revealPrevious:previous?name=>store.reveal(st.u,previous,name):undefined});
       for (const old of store.list(st.u).filter(r => r.provider === p.id)) { store.remove(st.u, old.id); outbox.dropConnection(st.u, old.id); }
       const id = newId('c');
       const secrets = Object.fromEntries(Object.entries(made.secrets || {}).map(([k, v]) => [k, store.seal(st.u, id, k, v)]));

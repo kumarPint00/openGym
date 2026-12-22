@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { Button, Section, SelectRow } from './ui.jsx'
 import { MAPPED_CSV_FIELDS, suggestedCsvMapping, validateCsvMapping } from '../lib/vital-csv-map.js'
-const labels={date:'Date',exercise:'Exercise name',session:'Session ID (optional)',workoutName:'Workout name (optional)',weight:'Weight',reps:'Reps',seconds:'Set duration (seconds)',distance:'Distance',rpe:'RPE',rir:'RIR',setType:'Set type',note:'Notes'}
+const labels={date:'Date',exercise:'Exercise name',session:'Session ID (optional)',workoutName:'Workout name (optional)',weight:'Weight',reps:'Reps',seconds:'Set duration (seconds)',distance:'Distance',rpe:'RPE',rir:'RIR',setType:'Set type',superset:'Superset ID (optional)',workoutDurationSec:'Workout duration (seconds or clock)',workoutNote:'Workout notes (optional)',note:'Notes'}
 export default function VitalCsvMapper({rows,onPreview,close}) {
   const [mapping,setMapping]=useState(()=>suggestedCsvMapping(rows[0]))
   const [settings,setSettings]=useState({dateOrder:'',weightUnit:'',distanceUnit:''})
@@ -17,7 +17,7 @@ export default function VitalCsvMapper({rows,onPreview,close}) {
       {MAPPED_CSV_FIELDS.slice(0,2).map(k=><SelectRow key={k} title={t(labels[k])} value={mapping[k]} options={options} onChange={v=>setMapping(m=>({...m,[k]:v}))} stackedValue />)}
       <SelectRow title={t('Date format')} value={settings.dateOrder} options={[{value:'',label:t('Choose format')},{value:'iso',label:'YYYY-MM-DD'},{value:'dmy',label:'DD/MM/YYYY'},{value:'mdy',label:'MM/DD/YYYY'}]} onChange={v=>set('dateOrder',v)} />
     </Section>
-    <Section title={t('Training fields')} footer={t('Map at least one of reps, duration or distance. Duration is the set, not the workout.') }>
+    <Section title={t('Training fields')} footer={t('Map at least one of reps, duration or distance. Set duration and workout duration are separate columns. Enter seconds or an HH:MM:SS / MM:SS clock value.') }>
       {MAPPED_CSV_FIELDS.slice(2).map(k=><SelectRow key={k} title={t(labels[k])} value={mapping[k]} options={options} onChange={v=>setMapping(m=>({...m,[k]:v}))} stackedValue />)}
       {mapping.weight>=0&&<SelectRow title={t('Weight unit in file')} value={settings.weightUnit} options={[{value:'',label:t('Choose unit')},{value:'kg',label:'kg'},{value:'lb',label:'lb'}]} onChange={v=>set('weightUnit',v)} />}
       {mapping.distance>=0&&<SelectRow title={t('Distance unit in file')} value={settings.distanceUnit} options={[{value:'',label:t('Choose unit')},{value:'m',label:'m'},{value:'km',label:'km'},{value:'mi',label:'mi'}]} onChange={v=>set('distanceUnit',v)} />}

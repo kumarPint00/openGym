@@ -168,9 +168,8 @@ export default function IntegrationsPage({ android = false, ios = false }) {
         const conn=(server.data?.connections||[]).find(c=>c.provider===card.id)
         if(conn) return sheet(close=><VendorDetail close={close} conn={conn} server={server} toast={toast} />)
         if(card.id==='garmin') return sheet(close=><GarminConnect close={close} server={server} toast={toast}/>)
-        if(MOBILE) return infoSheet(card,'Connect Fitbit from a browser signed in to your own server.')
-        window.location.assign(appBase().replace(/\/$/,'')+'/api/integrations/oauth/start?provider=fitbit')
-        return
+        if(MOBILE) return infoSheet(card,'Connect Fitbit / Google Health from a system browser signed in to your own server.')
+        return confirmSheet({title:'Connect Fitbit / Google Health?',message:'First sign into the Google Health app using your personal Google account. Continue in your system browser to choose which activity, sleep, nutrition and measurement data you allow VITAL to read. Uploads stay off until explicitly enabled.',confirmText:'Continue',onConfirm:()=>window.location.assign(appBase().replace(/\/$/,'')+'/api/integrations/oauth/start?provider=fitbit')})
       }
       case 'strava':
         if (status === 'server') return infoSheet(card, t('Strava uploads come from your own openGym server, so they need one. Connect this device to it in Account.'))
@@ -583,11 +582,14 @@ function VendorPull({c,busy,call}) {
 function VendorDetail({close,conn,server,toast}){
  const [c,setC]=useState(conn),[busy,setBusy]=useState(false)
  const call=async(path,body,after)=>{setBusy(true);try{const r=await api(path,{method:'POST',body:JSON.stringify({id:c.id,...body})});if(r.connection)setC(r.connection);after?.(r);server.load()}catch(e){toast?.(errText(e,'Vendor request failed'))}finally{setBusy(false)}}
- return <><SheetHead icon="heart" title={c.provider==='fitbit'?'Fitbit':'Garmin Connect'} status={statusOf(c)}/>
+ const legacy=c.provider==='fitbit'&&c.info?.api!=='google-health-v4'
+ const reconnect=()=>MOBILE?toast?.('Reconnect in a system browser signed in to your server.'):window.location.assign(appBase().replace(/\/$/,'')+'/api/integrations/oauth/start?provider=fitbit')
+ return <><SheetHead icon="heart" title={c.provider==='fitbit'?'Fitbit / Google Health':'Garmin Connect'} status={statusOf(c)}/>
+ {legacy?<><p>The old Fitbit Web API has been retired. Reconnect using Google Health to restore sync. Existing imported activities are kept.</p><ActRow icon="reset" label="Reconnect to Google Health" disabled={busy} onClick={reconnect}/></>:<>
   <Section><Row title="Enabled"><Switch aria-label="Enabled" checked={!c.paused} disabled={busy} onChange={v=>call('/api/integrations/update',{paused:!v})}/></Row>
-  {c.provider==='fitbit'&&<Row title="Upload completed workouts to Fitbit"><Switch aria-label="Upload completed workouts to Fitbit" checked={c.info?.upload==='on'} disabled={busy} onChange={v=>call('/api/integrations/update',{upload:v})}/></Row>}
+  {c.provider==='fitbit'&&<Row title="Upload completed workouts to Google Health" subtitle={!String(c.info?.scopes||'').split(' ').includes('upload')?'Read-only. To enable uploads, ask your server administrator and reconnect with write access.':null}><Switch aria-label="Upload completed workouts to Google Health" checked={c.info?.upload==='on'} disabled={busy||!String(c.info?.scopes||'').split(' ').includes('upload')} onChange={v=>v?confirmSheet({title:'Enable workout uploads?',message:'Future completed workout summaries will be shared with your Google Health account. You can disable this at any time. No nutrition, sleep or location data is uploaded.',confirmText:'Enable',onConfirm:()=>call('/api/integrations/update',{upload:true,consent:true})}):call('/api/integrations/update',{upload:false})}/></Row>}
   <ActRow icon="bolt" label="Check connection" disabled={busy} onClick={()=>call('/api/integrations/test',{},r=>toast?.(r.ok?'Connected':r.msg))}/></Section>
-  <VendorPull c={c} busy={busy} call={call}/>
+  <VendorPull c={c} busy={busy} call={call}/></>}
   <DangerRow label="Disconnect" disabled={busy} onClick={()=>confirmSheet({title:'Disconnect vendor?',message:'Remove this server’s credential. Previously imported activities remain.',confirmText:'Disconnect',danger:true,onConfirm:()=>call('/api/integrations/disconnect',{},close)})}/>
  </>}
 function GarminConnect({close,server,toast}){

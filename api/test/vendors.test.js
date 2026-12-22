@@ -7,7 +7,7 @@ import {createIntegrations} from '../integrations/index.js';
 import {mergeVendorActivities} from '../integrations/vendor-import.js';
 import {integrationRoutes} from '../integrations/routes.js';
 const NOW=Date.parse('2026-12-22T12:00:00Z');
-const env={INTEGRATIONS:'strava,fitbit,garmin',STRAVA_CLIENT_ID:'test',STRAVA_CLIENT_SECRET:'testsecret',FITBIT_CLIENT_ID:'fitbit',FITBIT_CLIENT_SECRET:'secret',FITBIT_PERSONAL_OWNER_ID:'alice',GARMIN_PERSONAL_OWNER_ID:'alice'};
+const env={INTEGRATIONS:'strava,fitbit,garmin',STRAVA_CLIENT_ID:'test',STRAVA_CLIENT_SECRET:'testsecret',GOOGLE_HEALTH_CLIENT_ID:'test-google',GOOGLE_HEALTH_CLIENT_SECRET:'test-secret',GOOGLE_HEALTH_ALLOW_WORKOUT_UPLOAD:'1',FITBIT_PERSONAL_OWNER_ID:'alice',GARMIN_PERSONAL_OWNER_ID:'alice'};
 const res=(data,status=200)=>({status,json:async()=>data});
 test('vendor activity import preserves tombstones, overlap, repeat and cross-source dedup; never makes lifting events',()=>{
  const s={workouts:[{id:'own',start:NOW-360000,end:NOW-240000}]};
@@ -25,13 +25,15 @@ test('owner-only vendor OAuth, actual routes, scoped bounded mock pulls and seal
  const f=async(url,opts={})=>{calls.push({url,opts});const u=new URL(url);
   if(url.includes('strava.com/oauth/token'))return res({access_token:'strava-access',refresh_token:'strava-refresh',expires_at:NOW/1000+3600,athlete:{id:1}});
   if(url.includes('/athlete/activities'))return res([{id:11,name:'Run',sport_type:'Run',start_date:'2026-12-22T06:00:00Z',start_date_local:'2026-12-22T06:00:00Z',elapsed_time:1800,distance:5000}]);
-  if(url.includes('/oauth2/token'))return res({access_token:'fit-access',refresh_token:'fit-refresh',expires_in:3600,scope:'activity sleep nutrition weight'});
-  if(url.includes('activities/list.json'))return res({activities:[{logId:12,activityName:'Run',startTime:'2026-12-22T07:00:00+00:00',duration:1800000,distance:2,distanceUnit:'Kilometer'}]});
-  if(url.includes('sleep/date'))return res({sleep:[{dateOfSleep:'2026-12-22',minutesAsleep:420}]});
-  if(url.includes('body/log/weight'))return res({weight:[{date:'2026-12-22',weight:70}]});
-  if(url.includes('body/log/fat'))return res({fat:[{date:'2026-12-22',fat:20}]});
-  if(url.includes('caloriesIn/date'))return res({'foods-log-caloriesIn':[{dateTime:'2026-12-22',value:'2000'}]});
-  if(url.includes('water/date'))return res({'foods-log-water':[{dateTime:'2026-12-22',value:'1800'}]});
+  if(u.pathname==='/v4/users/me/identity')return res({name:'users/me/identity',healthUserId:'synthetic-linked-account'});
+  if(u.hostname==='oauth2.googleapis.com')return res({access_token:'fit-access',refresh_token:'fit-refresh',expires_in:3600,scope:['activity_and_fitness.readonly','sleep.readonly','nutrition.readonly','health_metrics_and_measurements.readonly','activity_and_fitness.writeonly'].map(s=>'https://www.googleapis.com/auth/googlehealth.'+s).join(' ')});
+  const interval={startTime:'2026-12-22T07:00:00Z',startUtcOffset:'19800s',endTime:'2026-12-22T07:30:00Z',endUtcOffset:'19800s'};
+  if(u.pathname.includes('/exercise/dataPoints'))return res({dataPoints:[{dataPointName:'exercise/12',exercise:{exerciseType:'RUNNING',displayName:'Run',interval,metricsSummary:{distanceMillimeters:2000000}}}]});
+  if(u.pathname.includes('/sleep/dataPoints'))return res({dataPoints:[{dataPointName:'sleep/1',sleep:{interval,metadata:{processed:true},summary:{minutesAsleep:'25'}}}]});
+  if(u.pathname.includes('/weight/dataPoints'))return res({dataPoints:[{dataPointName:'weight/1',weight:{sampleTime:{physicalTime:'2026-12-22T06:00:00Z',utcOffset:'19800s'},weightGrams:70000}}]});
+  if(u.pathname.includes('/body-fat/dataPoints'))return res({dataPoints:[{dataPointName:'fat/1',bodyFat:{sampleTime:{physicalTime:'2026-12-22T06:00:00Z',utcOffset:'19800s'},percentage:20}}]});
+  if(u.pathname.includes('/nutrition-log/dataPoints'))return res({dataPoints:[{dataPointName:'food/1',nutritionLog:{interval,energy:{kcal:2000},totalFat:{grams:0},nutrients:[{nutrient:'PROTEIN',quantity:{grams:130}}]}}]});
+  if(u.pathname.includes('/hydration-log/dataPoints'))return res({dataPoints:[{dataPointName:'water/1',hydrationLog:{interval,amountConsumed:{milliliters:1800}}}]});
   if(url.includes('personalapitoken-service'))return res({access_token:'garmin-access'});
   if(url.includes('/activitylist-service/'))return res([{activityId:13,activityName:'Ride',activityType:{typeKey:'cycling'},startTimeGMT:'2026-12-22 08:00:00',startTimeLocal:'2026-12-22 08:00:00',duration:1800,distance:10000}]);
   if(url.includes('dailySleepSummariesByDate'))return res([{calendarDate:'2026-12-22',sleepTimeSeconds:24000}]);
@@ -54,28 +56,43 @@ test('owner-only vendor OAuth, actual routes, scoped bounded mock pulls and seal
  assert.equal((await pull('alice',strava.id,false)).status,400);
  const a=await pull('alice',strava.id);assert.equal(a.status,200);assert.equal(a.body.added,1);
  assert.equal((await pull('alice',strava.id)).status,429);
- const b=await pull('alice',fit.id);assert.equal(b.status,200);assert.equal(b.body.added,1);assert.equal(b.body.health.length,5);
+ const b=await pull('alice',fit.id);assert.equal(b.status,200);assert.equal(b.body.added,1);assert.equal(b.body.health.length,7);assert.deepEqual(b.body.health.find(x=>x.type==='fat'),{date:'2026-12-22',type:'fat',value:0,unit:'g'});assert.equal(b.body.health.some(x=>x.type==='carbohydrates'),false);assert.equal(b.body.health.find(x=>x.type==='weight').value,70);
  const c=await pull('alice',garmin.id);assert.equal(c.status,200);assert.equal(c.body.added,1);assert.equal(c.body.health.length,2);
  assert.equal(Object.keys(state.activities).length,3);
  assert.equal(calls.filter(x=>x.opts.method==='POST').length,3,'only authorization POSTs; no activity write on pull');
  assert.ok(!JSON.stringify(hub.describe('alice')).includes('fit-refresh'));
  const disk=fs.readFileSync(path.join(dataDir,'integrations','u-alice.json'),'utf8');
- assert.ok(!disk.includes('garmin-key')&&!disk.includes('fit-access'));
+ assert.ok(!disk.includes('garmin-key')&&!disk.includes('fit-access')&&!disk.includes('synthetic-linked-account'));
 });
-test('Fitbit upload is opt-in, uses vendor supplied ID and does not fabricate calories',async()=>{
+test('Google Health write requires explicit consent, never sends old tokens, uses duplicate preflight and no fabricated calories',async()=>{
  const {fitbitProvider}=await import('../integrations/providers/fitbit.js');
- const calls=[];
- const p=fitbitProvider({env,now:()=>NOW,fetchFn:async(url,o)=>{calls.push([url,o]);if(url.endsWith('/1/activities.json'))return res({categories:[{activities:[{id:123,name:'Weight Lifting'}]}]});if(url.endsWith('/1/user/-/activities.json'))return res({activityLog:{logId:1}},201);throw new Error('Unexpected call');}});
- const job={ev:'workout.finished',payload:{data:{workout:{name:'Strength',durationMin:30,startedAt:'2026-12-22T06:00:00Z',timeZone:'UTC',exercises:[{name:'Bench Press',sets:[{reps:5}]}]}}}};
+ const calls=[];let saved=null;
+ const p=fitbitProvider({env,now:()=>NOW,fetchFn:async(url,o)=>{calls.push([url,o]);const u=new URL(url);if(o.method==='GET')return res({dataPoints:saved?[{name:'existing',exercise:saved.exercise}]:[]});if(o.method==='POST'){saved=JSON.parse(o.body);return res({done:true,response:{name:'users/me/dataTypes/exercise/dataPoints/1'}},200);}throw new Error('Unexpected call');}});
+ const job={ev:'workout.finished',payload:{data:{workout:{name:'Strength',durationMin:30,startedAt:'2026-12-22T06:00:00Z',endedAt:'2026-12-22T06:30:00Z',timeZone:'Asia/Kolkata',exercises:[{name:'Bench Press',sets:[{reps:5}]}]}}}};
  const reveal=k=>({access:'token',expires:String(NOW+3600000)})[k];
- assert.equal((await p.deliver(job,reveal,{info:{upload:'off'},reseal(){}})).ok,true);assert.equal(calls.length,0);
- assert.equal((await p.deliver(job,reveal,{info:{upload:'on'},reseal(){}})).ok,true);
- const form=new URLSearchParams(calls[1][1].body);
- assert.equal(form.get('activityId'),'123');
- assert.equal(form.get('durationMillis'),'1800000');
- assert.equal(form.has('manualCalories'),false);
+ const info={api:'google-health-v4',scopes:'activity upload',upload:'off'};
+ assert.throws(()=>p.update({upload:true},{info}),{status:400});
+ const patch=p.update({upload:true,consent:true},{info});assert.deepEqual(patch.events,['workout.finished']);
+ assert.equal((await p.deliver(job,reveal,{info:{upload:'on'},reseal(){}})).ok,false);assert.equal(calls.length,0);
+ assert.equal((await p.deliver(job,reveal,{info,reseal(){}})).ok,true);assert.equal(calls.length,0);
+ assert.equal((await p.deliver(job,reveal,{info:patch.info,reseal(){}})).ok,true);
+ assert.equal(saved.exercise.exerciseType,'STRENGTH_TRAINING');assert.equal(saved.exercise.interval.startUtcOffset,'19800s');
+ assert.deepEqual(saved.exercise.metricsSummary,{});assert.ok(calls.every(([url,o])=>new URL(url).hostname==='health.googleapis.com'&&o.redirect==='error'));
+ assert.equal((await p.deliver(job,reveal,{info:patch.info,reseal(){}})).ok,true);assert.equal(calls.filter(([,o])=>o.method==='POST').length,1);
+ assert.equal(p.authorizeUrl({state:'s',redirectUri:'https://example.test/cb'}).startsWith('https://accounts.google.com/o/oauth2/v2/auth?'),true);
+ const readOnly=fitbitProvider({env:{...env,GOOGLE_HEALTH_ALLOW_WORKOUT_UPLOAD:'0'},fetchFn(){throw Error('unexpected')}});
+ assert.equal(new URL(readOnly.authorizeUrl({state:'s',redirectUri:'https://example.test/cb'})).searchParams.get('scope').includes('writeonly'),false);
+ assert.throws(()=>readOnly.update({upload:true,consent:true},{info}),{status:400});
 });
-
+test('Google Health bounded paginated pull: partial consent, missing offset and duplicate handling',async()=>{
+ const {fitbitProvider}=await import('../integrations/providers/fitbit.js');
+ const calls=[];const interval={startTime:'2026-12-22T07:00:00Z',startUtcOffset:'19800s',endTime:'2026-12-22T07:30:00Z'};
+ const p=fitbitProvider({env,now:()=>NOW,fetchFn:async(url,o)=>{const u=new URL(url);calls.push(u);assert.equal(o.redirect,'error');assert.equal(u.pathname,'/v4/users/me/dataTypes/exercise/dataPoints:reconcile');const a={dataPointName:'1',exercise:{exerciseType:'RUNNING',interval}};return res({dataPoints:[a,{...a,dataPointName:'2',exercise:{...a.exercise,interval:{...interval,startUtcOffset:undefined}}}],nextPageToken:u.searchParams.has('pageToken')?'':'next'});}});
+ const reveal=k=>({access:'token',expires:String(NOW+3600000)})[k];
+ const r=await p.pull(reveal,{reseal(){},info:{api:'google-health-v4',scopes:'activity'}},{days:7});
+ assert.equal(calls.length,2);assert.equal(r.activities.length,1);assert.deepEqual(r.health,[]);assert.equal(r.truncated,false);
+ assert.equal(r.activities[0].date,'2026-12-22');assert.equal(r.activities[0].seconds,1800);
+});
 test('automatic pull is opt-in, durable across restart, throttled on failure, revocable and owner-bound',async t=>{
  const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'vital-vendor-auto-'));t.after(()=>fs.rmSync(dataDir,{recursive:true,force:true}));
  let now=NOW, calls=0, broken=false, inFlight=null;
@@ -115,4 +132,16 @@ test('vendor import rejects impossible dates and separately persisted deletion s
  a.date='2026-12-22';assert.equal(mergeVendorActivities(s,[a],'strava',NOW).added,1);
  const id=Object.keys(s.activities)[0];s.deleted={activities:{[id]:NOW}};delete s.activities[id];
  assert.equal(mergeVendorActivities(s,[a],'strava',NOW).added,0);
+});
+
+test('Google Health rejects unlinked or different account before old connection is replaced',async t=>{
+ const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'vital-google-health-account-'));t.after(()=>fs.rmSync(dataDir,{recursive:true,force:true}));
+ let linked=true,account='alice-google';
+ const fetchFn=async(url)=>url==='https://oauth2.googleapis.com/token'?res({access_token:'fake',refresh_token:'fake-refresh',scope:'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',expires_in:3600}):url==='https://health.googleapis.com/v4/users/me/identity'?res({healthUserId:account},linked?200:400):assert.fail('Unexpected URL '+url);
+ const h=createIntegrations({dataDir,secret:'test-secret-that-is-long-enough',env:{...env,INTEGRATIONS:'fitbit'},now:()=>NOW,fetchFn});t.after(()=>h.stop());
+ const connect=async()=>{const url=h.oauthStart('alice','fitbit','https://private.example/cb');return h.oauthFinish({state:new URL(url).searchParams.get('state'),code:'fake'},'alice','https://private.example/cb')};
+ linked=false;await assert.rejects(connect(),{status:409});assert.deepEqual(h.describe('alice').connections,[]);
+ linked=true;const initial=await connect();account='different-google';await assert.rejects(connect(),{status:409});
+ assert.equal(h.describe('alice').connections[0].id,initial.connection.id);
+ account='alice-google';const next=await connect();assert.notEqual(next.connection.id,initial.connection.id);assert.equal(h.describe('alice').connections.length,1);
 });

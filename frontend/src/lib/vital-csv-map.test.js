@@ -36,3 +36,20 @@ describe('explicit mapped workout CSV',()=>{
     expect(parseMappedCsv(rows,map,{...prefs,dateOrder:'iso'}).workouts).toHaveLength(0)
   })
 })
+
+it('maps vendor-style clock durations, separate workout time, superset and notes; refuses blank session IDs',()=>{
+ const source=readMappedCsv(['start_time,exercise_title,session_id,weight_kg,reps,duration_seconds,workout_duration_seconds,superset_id,workout_notes,set_type',
+  '2026-06-05 08:00,Barbell Bench Press,AM,60,8,,00:35:00,G1,Early session,Normal',
+  '2026-06-05 08:00,Barbell Bent Over Row,AM,50,8,,00:35:00,G1,Early session,Normal',
+  '2026-06-05 18:00,Plank,PM,,,00:00:45,00:10:00,,Evening,Normal',
+  '2026-06-05 18:00,Plank,PM,,,00:99:00,600,,Evening,Normal',
+  '2026-06-05 19:00,Plank,,,,45,600,,Missing ID,Normal'].join('\n'))
+ const mapping=suggestedCsvMapping(source[0]);expect(mapping).toMatchObject({date:0,exercise:1,session:2,weight:3,reps:4,seconds:5,workoutDurationSec:6,superset:7,workoutNote:8,setType:9})
+ const r=parseMappedCsv(source,mapping,{dateOrder:'iso',weightUnit:'kg',distanceUnit:''},{unit:'kg'})
+ expect(r.skipped).toBe(2);expect(r.workouts).toHaveLength(2)
+ expect(r.workouts[0].end-r.workouts[0].start).toBe(35*60_000)
+ expect(r.workouts[0].entries[0].sg).toBeTruthy();expect(r.workouts[0].entries[0].sg).toBe(r.workouts[0].entries[1].sg)
+ expect(r.workouts[0].note).toBe('Early session')
+ expect(r.workouts[1].end-r.workouts[1].start).toBe(10*60_000)
+ expect(r.workouts[1].entries[0].sets[0].sec).toBe(45)
+})
