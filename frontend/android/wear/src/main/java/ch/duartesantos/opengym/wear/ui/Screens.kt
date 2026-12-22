@@ -171,7 +171,7 @@ fun WearApp(onWorkoutShown: () -> Unit = {}) {
     LaunchedEffect(w?.id) { if (w != null) onWorkoutShown() }
     // Wrist down on the Overview or the music: the set is what the next glance is for.
     LaunchedEffect(ambient) {
-        if (ambient && WearStore.page.value.let { it == Page.OVERVIEW || it == Page.MEDIA }) WearStore.page.value = Page.SET
+        if (ambient && WearStore.page.value.let { it == Page.OVERVIEW || it == Page.MEDIA || it == Page.REPS }) WearStore.page.value = Page.SET
     }
     val screen = when {
         countIn != null -> Screen.COUNT
@@ -577,6 +577,7 @@ fun SessionScreen() {
                     Page.SET -> LivePage(pager.currentPage == i)
                     Page.METRICS -> MetricsStack(pager.currentPage == i)
                     Page.MEDIA -> MediaPage()
+                    Page.REPS -> RepMotionPage(pager.currentPage == i)
                 }
             }
         }
@@ -1237,6 +1238,9 @@ fun OverviewPage(onScreen: Boolean) {
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = if (LocalRound.current) 22.dp else 0.dp))
         }
         if (total > 0) item { Quiet(stringResource(R.string.sets_of, done, total), 12.sp) }
+        if (WearStore.motionRepOwner()!=null && !ambient) item {
+            RowButton(stringResource(R.string.motion_count_title),Modifier.fillMaxWidth()) { WearStore.page.value=Page.REPS }
+        }
         items(rows) { row ->
             Column(Modifier.fillMaxWidth()) {
                 if (row.supersetStart) Row(Modifier.padding(start = 6.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {

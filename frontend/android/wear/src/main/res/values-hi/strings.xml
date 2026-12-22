@@ -142,4 +142,23 @@
     <string name="zone_current">मौजूदा</string>
     <string name="zone_n">ज़ोन %1$d</string>
     <string name="zones">ज़ोन</string>
+    <string name="motion_count_title">मोशन रेप गिनती</string>
+    <string name="motion_count_unavailable">रेस्ट या वर्क टाइमर बंद होने पर अधूरा रेप सेट खोलें।</string>
+    <string name="motion_no_sensor">एक्सेलेरोमीटर उपलब्ध नहीं है। रेप्स मैन्युअली दर्ज करें।</string>
+    <string name="motion_calibrate_hint">पहले बिना वजन के 3 धीमे पूरे चक्र करें। सेट में कलाई की दिशा समान रखें।</string>
+    <string name="motion_calibrate">3-चक्र कैलिब्रेशन शुरू करें</string>
+    <string name="motion_calibrating">ठीक 3 पूरे चक्र करें। शुरुआती स्थिति पर समाप्त करें।</string>
+    <string name="motion_finish_calibration">कैलिब्रेशन समाप्त करें</string>
+    <string name="motion_calibration_error">3 स्पष्ट चक्र नहीं मिले। फिर कोशिश करें या मैन्युअली दर्ज करें।</string>
+    <string name="motion_ready_hint">तैयार। कैलिब्रेटेड स्थिति से शुरू करें। अनुमान की पुष्टि करें।</string>
+    <string name="motion_start">गिनती शुरू करें</string>
+    <string name="motion_counting">अनुमानित रेप्स</string>
+    <string name="motion_review">रोकें और समीक्षा करें</string>
+    <string name="motion_review_hint">अनुमान सुधारें। लागू करने से केवल वर्तमान सेट भरेगा। दर्ज करने के लिए सेट स्क्रीन पर Done दबाएँ।</string>
+    <string name="motion_use">समीक्षित रेप्स उपयोग करें</string>
+    <string name="motion_recalibrate">फिर कैलिब्रेट करें</string>
+    <string name="motion_interrupted">कैप्चर बंद। फिर खोलें और कैलिब्रेट करें।</string>
+    <string name="motion_changed">सेट बदल गया। कुछ भी दर्ज नहीं हुआ।</string>
+    <string name="motion_left">बायाँ हाथ</string>
+    <string name="motion_right">दायाँ हाथ</string>
 </resources>

@@ -42,7 +42,7 @@ data class Fix(val ref: SetRef, val side: String?, val w: Double, val r: Double,
 }
 
 /** The session screen's pages, side by side like Apple Workout: Overview ← Set → Metrics → Media. */
-enum class Page { OVERVIEW, SET, METRICS, MEDIA }
+enum class Page { OVERVIEW, SET, METRICS, MEDIA, REPS }
 
 /**
  * The watch app's one copy of the session (the Apple Watch's SessionStore): the state, saved after
@@ -368,6 +368,23 @@ object WearStore {
     }
 
     fun setDraft(d: Draft) { ackRestOver(); draft.value = d }
+    /** Capture exact current row and draft. A motion estimate only fills its draft after review;
+     * it never completes a set or posts an event. Refuse if it changed while the sensor ran. */
+    fun motionRepOwner(): RepOwner? {
+        val w = _state.value.workout ?: return null
+        if ((w.pausedAt ?: 0.0)>0 || _rest.value!=null || _hold.value!=null || _holdCountIn.value!=null || fix.value!=null || ambient.value) return null
+        val ref=shownRef() ?: return null
+        val e=w.entries.getOrNull(ref.entry) ?: return null
+        val row=e.sets.getOrNull(ref.set) ?: return null
+        if (e.mode!="reps" || row.done || w.id.isNullOrEmpty()) return null
+        return RepOwner(w.id!!,ref.entry,ref.set,e.id,row,draft.value)
+    }
+    fun applyMotionEstimate(owner: RepOwner, reps:Int): Boolean {
+        if (reps !in 1..200 || motionRepOwner()!=owner) return false
+        setDraft(draft.value.copy(r=reps.toDouble()))
+        return true
+    }
+
 
     /** Another exercise on the set page, picked by hand (an Overview row). */
     fun jump(ei: Int) {

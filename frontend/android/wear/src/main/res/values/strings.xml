@@ -143,4 +143,23 @@
     <string name="zone_current">current</string>
     <string name="zone_n">Zone %1$d</string>
     <string name="zones">Zones</string>
+    <string name="motion_count_title">Motion rep count</string>
+    <string name="motion_count_unavailable">Open an unfinished reps set when no rest or work timer is running.</string>
+    <string name="motion_no_sensor">Accelerometer unavailable. Log reps manually.</string>
+    <string name="motion_calibrate_hint">Calibrate 3 slow full cycles with no load first. Hold the same wrist orientation during the set.</string>
+    <string name="motion_calibrate">Start 3-cycle calibration</string>
+    <string name="motion_calibrating">Perform exactly 3 complete cycles. Finish at starting position.</string>
+    <string name="motion_finish_calibration">Finish calibration</string>
+    <string name="motion_calibration_error">Motion did not match 3 clear cycles. Try again or log manually.</string>
+    <string name="motion_ready_hint">Ready. Start at the calibrated position. The estimate must be reviewed.</string>
+    <string name="motion_start">Start counting</string>
+    <string name="motion_counting">Estimated reps</string>
+    <string name="motion_review">Stop and review</string>
+    <string name="motion_review_hint">Correct the estimate. Applying fills the current set only. Tap Done on the set screen to log.</string>
+    <string name="motion_use">Use reviewed reps</string>
+    <string name="motion_recalibrate">Recalibrate</string>
+    <string name="motion_interrupted">Capture stopped. Reopen and calibrate again.</string>
+    <string name="motion_changed">Set changed. Nothing was logged.</string>
+    <string name="motion_left">Left arm</string>
+    <string name="motion_right">Right arm</string>
 </resources>
