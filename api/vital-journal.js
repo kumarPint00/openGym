@@ -66,5 +66,14 @@ export function createVitalJournalStore(dataDir, atomicWrite) {
     atomicWrite(file(uid,day),JSON.stringify(next),0o600)
     return { status:200, ...next }
   }
-  return {read,write,remove:uid=>fs.rmSync(folder(uid),{recursive:true,force:true})}
+  function index(uid) {
+    let names
+    try { names = fs.readdirSync(folder(uid)) }
+    catch(e) { if(e.code === 'ENOENT') return []; throw e }
+    return names.filter(n=>n.endsWith('.json') && validWellnessDate(n.slice(0,-5))).sort().map(n=>{
+      const day=n.slice(0,-5), row=read(uid,day)
+      return {day,rev:row.rev}
+    })
+  }
+  return {read,write,index,remove:uid=>fs.rmSync(folder(uid),{recursive:true,force:true})}
 }

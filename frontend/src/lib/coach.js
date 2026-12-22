@@ -431,7 +431,7 @@ export function defaultTrainingDays(count) {
 export function profileLines(p) {
   if (!p) return []
   const goal = { strength: 'Get stronger', muscle: 'Build muscle', general: 'General fitness', fatloss: 'Lose fat', endurance: 'Endurance' }[p.goal]
-  const exp = { new: 'New to lifting', returning: 'Coming back after a break', regular: 'Training regularly' }[p.experience]
+  const exp = { new: 'New to lifting', returning: 'Coming back after a break', regular: 'Training regularly', advanced: 'Advanced lifter' }[p.experience]
   const lines = []
   if (goal) lines.push(t(goal))
   if (exp) lines.push(t(exp))

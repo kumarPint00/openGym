@@ -74,7 +74,7 @@ import { backupSuggestions } from './lib/backup-suggestions.js'
 import { refusalsFor, markUsed } from './lib/session-targets.js'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.js'
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.ts'
-import { mergeImport, importHasWeighIn, measurementImportPlan } from './lib/import-csv.js'
+import { mergeImport, importHasWeighIn, measurementImportPlan, reviewImportSessions } from './lib/import-csv.js'
 import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, weighInSource, readingAt, DEFAULT_TIME } from './lib/weigh-ins.js'
 import { parseImportFile, mergeImportedRoutines, freshRoutines } from './lib/import-apps.js'
 import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevySummaryCounts } from './lib/import-hevy.js'
@@ -632,6 +632,10 @@ function ImportSummary({ parsed: initial, text, reparse, close, onImported }) {
     } catch { return initial }
   }, [text, choices, initial, reparse])
   const isBW = parsed.kind === 'bodyweight'
+  const [sameDayIds,setSameDayIds]=useState([])
+  const reviewed=isBW?[]:reviewImportSessions(st,parsed.workouts)
+  const pendingSameDay=reviewed.filter(r=>r.status==='review')
+  const selectedSameDay=pendingSameDay.filter(r=>sameDayIds.includes(r.workout.id)).length
   // Our own body CSV brings measurement check-ins along (#718); a day that has one keeps its
   // values, and only one the file cannot add anything to counts as already here (#1206).
   const checkIns = isBW ? parsed.measurements || [] : []
@@ -639,7 +643,7 @@ function ImportSummary({ parsed: initial, text, reparse, close, onImported }) {
   const haveM = mPlan ? [...mPlan].filter(([d, a]) => a === 'keep' && (st.measurements || []).some(x => x.d === d)).length : 0
   const have = (isBW
     ? parsed.bodyweight.filter(b => importHasWeighIn(st, b)).length
-    : parsed.workouts.filter(w => st.workouts.some(x => x.d === w.d)).length) + haveM
+    : reviewed.filter(r=>r.status!=='new'&&! (r.status==='review'&&sameDayIds.includes(r.workout.id))).length) + haveM
   // Liftosaur and Liftoff bring plans as well (lib/import-apps.js); one already imported stays as it is.
   const plans = !isBW && parsed.routines?.routines?.length ? parsed.routines : null
   const newPlans = plans ? freshRoutines(st, plans) : 0
@@ -653,7 +657,7 @@ function ImportSummary({ parsed: initial, text, reparse, close, onImported }) {
   const doImport = () => {
     let res, planRes
     update(s => {
-      res = mergeImport(s, parsed)
+      res = mergeImport(s, parsed,{sameDayIds})
       if (plans) planRes = mergeImportedRoutines(s, plans)
       rememberPicks(s, choices.picks)
     })
@@ -700,8 +704,17 @@ function ImportSummary({ parsed: initial, text, reparse, close, onImported }) {
       {t('The file doesn’t say which unit it uses, so numbers are imported as they are.')}
     </div>}
     {have > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('{0} days already have data here and will be left alone.', have)}
+      {isBW?t('{0} days already have data here and will be left alone.', have):have+' sessions already present or not selected; existing history will be left alone.'}
     </div>}
+    {pendingSameDay.length>0&&<details open className="card" style={{marginBottom:12}}>
+      <summary>Review additional sessions on dates already in your history ({pendingSameDay.length})</summary>
+      <p className="small dim">Import only sessions you recognize as separate. Identical sessions are excluded automatically. Nothing replaces an existing workout.</p>
+      <p className="small">{selectedSameDay} selected</p>
+      {pendingSameDay.map(({workout:w})=><label className="row" key={w.id} style={{gap:8}}>
+        <input type="checkbox" checked={sameDayIds.includes(w.id)} onChange={e=>setSameDayIds(ids=>e.target.checked?[...ids,w.id]:ids.filter(id=>id!==w.id))}/>
+        <span>{w.d} · {w.name} · {w.entries.length} exercises{w.start?' · '+new Date(w.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}</span>
+      </label>)}
+    </details>}
     {/* The file rated its sets. Say so: the column is off by default, so the ratings would
         otherwise arrive invisibly and look like they had been dropped. */}
     {!isBW && (parsed.rirSets + parsed.rpeSets) > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
@@ -827,6 +840,7 @@ function HevyImportSheet({ close }) {
     try { return parseHevyAccount(payload.raw, choiceOpts(S(), choices)) } catch { return payload }
   }, [payload, choices])
   const [wantWorkouts, setWantWorkouts] = useState(true)
+  const [hevySameDay,setHevySameDay]=useState([])
   const [wantRoutines, setWantRoutines] = useState(true)
   const [wantBody, setWantBody] = useState(true)
   const keyRef = useRef(null)
@@ -873,7 +887,7 @@ function HevyImportSheet({ close }) {
     let addedW = 0, addedR = 0, addedB = 0
     update(s => {
       if (wantWorkouts && payload.workouts.workouts.length) {
-        const res = mergeImport(s, payload.workouts)
+        const res = mergeImport(s, payload.workouts,{sameDayIds:hevySameDay})
         addedW = res.added
         parts.push(tn('{0} workout imported', '{0} workouts imported', res.added))
       }
@@ -928,7 +942,9 @@ function HevyImportSheet({ close }) {
   const w = view.workouts
   const r = view.routines
   const b = view.bodyweight
-  const haveW = w.workouts.filter(x => st.workouts.some(y => y.d === x.d)).length
+  const hevyReview=reviewImportSessions(st,w.workouts)
+  const hevyPending=hevyReview.filter(r=>r.status==='review')
+  const haveW=hevyReview.filter(r=>r.status!=='new'&&!(r.status==='review'&&hevySameDay.includes(r.workout.id))).length
   const freshW = w.workouts.length - haveW
   const haveB = b.bodyweight.filter(x => importHasWeighIn(st, x)).length
   const freshB = b.bodyweight.length - haveB
@@ -958,7 +974,10 @@ function HevyImportSheet({ close }) {
     {w.workouts.length > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', gap: 12 }}>
       <div>
         <div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Import workouts')}</div>
-        <div className="small dim">{t('{0} new · {1} days already here', freshW, haveW)}</div>
+        <div className="small dim">{freshW} new · {haveW} skipped or already here</div>
+        {hevyPending.length>0&&<details><summary>Review separate same-day sessions ({hevyPending.length})</summary>
+          {hevyPending.map(({workout:w})=><label key={w.id}><input type="checkbox" checked={hevySameDay.includes(w.id)} onChange={e=>setHevySameDay(ids=>e.target.checked?[...ids,w.id]:ids.filter(id=>id!==w.id))}/>{w.d} · {w.name}</label>)}
+        </details>}
       </div>
       <Switch checked={wantWorkouts} onChange={setWantWorkouts} />
     </div>}

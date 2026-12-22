@@ -231,6 +231,7 @@ export function validatePlan(data, ctx = {}) {
         errors.push(`${where}.id ${JSON.stringify(e.id)} is not in the exercise library and is not one of your own customEx entries — use an id from the library provided in the payload`);
         return;
       }
+      if(ctx.vitalPlan&&(!ctx.offered?.has(eid)||libraryHas(eid)&&((ctx.equipment?.length&&!equipmentAllows(ctx.equipment,eid))||(ctx.noDumbbells&&isDumbbellLift(eid))||!machineAllows(ctx.machines,eid)))){errors.push(OFF_EQUIPMENT(where+'.id',eid));return;}
       if (offEquipment(ctx, eid)) { errors.push(OFF_EQUIPMENT(`${where}.id`, eid)); return; }
       const clean = { id: eid, sets: isInt(e.sets, 1, 10) ? e.sets : 3 };
       const mode = MODES.includes(e.mode) ? e.mode : 'reps';
@@ -344,6 +345,15 @@ export function validatePlan(data, ctx = {}) {
     errors.push(`the week schedules ${Object.keys(week).length} days but ${want} were asked for`);
   }
 
+  if(ctx.vitalPlan){
+    const preferred=Array.isArray(ctx.preferredDays)?ctx.preferredDays:[];
+    if(preferred.length===want && preferred.some(d=>week[d]==null))errors.push('Use exactly the selected weekdays: '+preferred.join(', '));
+    for(const r of routines){
+      const budget=5+r.ex.reduce((m,e)=>m+0.5+e.sets*(e.mode==='cardio'?e.min:e.mode==='time'?Math.max(1,e.sec/60)+1:2.5),0);
+      if(Number.isFinite(ctx.sessionMin)&&budget>ctx.sessionMin)errors.push(r.name+' exceeds the session time budget (about '+Math.ceil(budget)+' min including rests); reduce sets or exercise count');
+      if(ctx.vitalReduced&&r.ex.some(e=>e.sets>2))errors.push(r.name+' must use at most two sets per exercise because recovery is reduced');
+    }
+  }
   if (errors.length) return fail(errors);
   return {
     ok: true,

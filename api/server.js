@@ -3209,6 +3209,14 @@ const routes = {
   // to read one number off it cost 31 ms per poll on a 2.4 MB state, all of it on the event loop.
   // Every write goes through atomicWrite's rename, so the cache can never hand out a stale rev.
   ...(vitalJournalOn ? {
+    'GET /api/vital/wellness-index': (req,res) => {
+      const user=readSession(req);
+      if (!user) return json(res,401,{error:'not signed in'});
+      if (wrongAccount(req,user)) return json(res,409,ACCOUNT_MISMATCH);
+      res.setHeader('Cache-Control','no-store');
+      try { return json(res,200,{days:vitalJournal.index(user.id)}); }
+      catch { return json(res,503,{error:'Your private journal could not be read. Nothing was changed.'}); }
+    },
     'GET /api/vital/wellness-day': (req, res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });

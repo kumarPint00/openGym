@@ -10,7 +10,7 @@
 // catalogue, the prompts and the validator arrive through one dynamic import, behind a
 // progress line that reports real steps rather than a pretend byte counter.
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate,useLocation } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
@@ -54,6 +54,8 @@ const cleartextRefused = () => t('Plain http:// only works for an address on you
 
 export default function CoachSetup() {
   const nav = useNavigate()
+  const vitalIntake=useLocation().state?.vitalIntake
+  const continueCoach=()=>vitalIntake?nav('/coach/intake',{state:{vitalIntake}}):nav('/coach')
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const coachLocal = useStore(s => s.coachLocal)
@@ -106,7 +108,7 @@ export default function CoachSetup() {
     if (!user) return openSheet(close => <ConnectSheet close={close} />)
     await setCoachLocal({ mode: 'server' })
     toast(t('The Coach is on'))
-    nav('/coach')
+    continueCoach()
   }
 
   // The lazy load, and the reachability check, as three real steps.
@@ -156,7 +158,7 @@ export default function CoachSetup() {
       await setCoachLocal({ mode: 'byok', provider, model: chosen, baseUrl: v.value })
       if (key.trim()) { await setApiKey(key.trim()); setHasKey(true); setKey('') }
       toast(t('The Coach is on'))
-      nav('/coach')
+      continueCoach()
     } catch (e) {
       toast(e?.message || t('Could not connect'))
     } finally { setBusy(false) }

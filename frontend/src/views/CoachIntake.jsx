@@ -9,7 +9,7 @@
 // `?edit=1` reuses every screen as the profile editor: consent is skipped, answers are
 // prefilled, and the last button saves instead of building.
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -42,7 +42,8 @@ const GOALS = [
 const EXPERIENCE = [
   ['new', () => [t('New to lifting'), t('First months in the gym.')], 'sparkles'],
   ['returning', () => [t('Coming back after a break'), t('You know the movements; the numbers need rebuilding.')], 'reset'],
-  ['regular', () => [t('Training regularly'), t('Consistent for a while now.')], 'trophy']
+  ['regular', () => [t('Training regularly'), t('Consistent for a while now.')], 'trophy'],
+  ['advanced', () => [t('Advanced lifter'), t('Volume and progression.')], 'trophy']
 ]
 
 // Equipment options come from the library's own taxonomy, most common first, so every choice
@@ -60,6 +61,7 @@ const toHHMM = min => Math.floor(min / 60) + ':' + String(min % 60).padStart(2, 
 export default function CoachIntake() {
   const nav = useNavigate()
   const [params] = useSearchParams()
+  const vitalIntake=useLocation().state?.vitalIntake
   const editing = params.get('edit') === '1'
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
@@ -71,7 +73,7 @@ export default function CoachIntake() {
   // An athlete who already answered the intake and only lacks the CURRENT consent (the wording
   // changed and CONSENT_VERSION moved) reads the new terms and goes back to the Coach. Without
   // this the redirect from the chat replayed all seven questions and ended in a new plan request.
-  const [reconsentOnly] = useState(() => !editing && !hasConsent(S) && !!S.coach?.profile)
+  const [reconsentOnly] = useState(() => !editing && !hasConsent(S) && !!S.coach?.profile && !vitalIntake)
   const STEPS = reconsentOnly ? ['consent'] : [...(needConsent ? ['consent'] : []), 'goal', 'experience', 'days', 'length', 'equipment', 'limits', 'extras']
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -79,7 +81,8 @@ export default function CoachIntake() {
     goal: null, experience: null, daysPerWeek: 3, preferredDays: defaultTrainingDays(3),
     // A home gym already set up under Settings → Equipment is the best first guess here.
     sessionMin: 60, equipment: (activeProfile(S)?.equipment || []).filter(e => EQUIPMENT.includes(e)), limitations: '', likes: '', dislikes: '', notes: '',
-    ...(S.coach?.profile || {})
+    ...(S.coach?.profile || {}),
+    ...(vitalIntake||{})
   }))
   const set = patch => setP(v => ({ ...v, ...patch }))
 

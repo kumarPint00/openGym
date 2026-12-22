@@ -2434,6 +2434,18 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "content-encoding must be gzip or none" }
 
+  /api/vital/wellness-index:
+    get:
+      tags: [data]
+      summary: List the signed-in owner's private wellness date revisions
+      description: Enabled only on opt-in private journal servers. Includes tombstones, never other accounts.
+      responses:
+        '200': { description: Owner-only date/revision index. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Feature disabled. }
+        '409': { description: Account mismatch. }
+        '503': { description: Journal storage unreadable. }
+
   /api/vital/wellness-day:
     parameters:
       - in: query

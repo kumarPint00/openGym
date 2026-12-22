@@ -22,7 +22,7 @@ import { consentTarget, hasAiConsent, aiConsents, _resetAiConsent } from '../lib
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, user: null, config: null, search: '', nav: vi.fn(), toast: vi.fn() }
+  const state = { S: null, user: null, config: null, search: '', locationState:null, nav: vi.fn(), toast: vi.fn() }
   state.snapshot = () => ({
     S: state.S,
     user: state.user,
@@ -47,6 +47,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mocks.nav,
+  useLocation:()=>({state:mocks.locationState}),
   useSearchParams: () => [new URLSearchParams(mocks.search), vi.fn()],
 }))
 vi.mock('../lib/coach-api.js', () => ({
@@ -66,6 +67,7 @@ const fresh = () => ({
 })
 
 beforeEach(() => {
+  mocks.locationState=null
   mocks.S = fresh()
   mocks.user = { uid: 'u1', name: 'Ana' }
   mocks.config = { coach: { enabled: true } }
@@ -184,7 +186,8 @@ describe('CoachIntake — the consent screen', () => {
     await settle()
     act(() => root.unmount()); root = createRoot(host)
 
-    mocks.S = fresh()
+    mocks.locationState=null
+  mocks.S = fresh()
     vi.mocked(disclosure).mockResolvedValue(null)
     mount()
     await settle()
@@ -321,7 +324,8 @@ describe('CoachIntake — the two answers that gate the flow', () => {
     const experience = [
       ['New to lifting', 'First months in the gym.'],
       ['Coming back after a break', 'You know the movements; the numbers need rebuilding.'],
-      ['Training regularly', 'Consistent for a while now.']
+      ['Training regularly', 'Consistent for a while now.'],
+      ['Advanced lifter', 'Volume and progression.']
     ]
     const choices = () => all('.ob-choice').map(c => [c.querySelector('.ob-choice-t').firstChild.textContent, c.querySelector('.ob-choice-s').textContent])
     const de = (await import('../locales/de.js')).default

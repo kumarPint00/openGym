@@ -1,3 +1,4 @@
+import { useVitalWellnessSync } from './lib/use-vital-wellness-sync.js'
 import VitalWorkoutWizardPage from './components/VitalWorkoutWizard.jsx'
 import VitalAccountability from './views/VitalAccountability.jsx'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -273,6 +274,7 @@ function Shell() {
   // A profile that never picked a language follows the instance default or the browser (#303) —
   // worked out here, on this device, and never written into the synced state (lib/default-lang.js).
   const config = useStore(s => s.config)
+  useVitalWellnessSync()
   const lang = effectiveLang(S, config)
   useEffect(() => { setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true) }, [lang, S.enParens, S.enOnly])
   // Same shape as the language: a module-level display setting, pushed when it changes (#139).

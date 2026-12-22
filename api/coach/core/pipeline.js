@@ -95,7 +95,11 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
       : validatePlan(answer, {
       customIds, customNames, equipment, offered, noDumbbells, machines,
       workingWeights: payload.history?.workingWeights,
-      daysPerWeek: payload.coachProfile?.daysPerWeek
+      daysPerWeek: payload.coachProfile?.daysPerWeek,
+      preferredDays: payload.coachProfile?.preferredDays,
+      sessionMin: payload.coachProfile?.sessionMin,
+      vitalPlan: payload.coachProfile?.vitalPlan===true,
+      vitalReduced:payload.coachProfile?.vitalReduced===true
     });
 
   if (!checked.ok) return { ok: false, repairable: !repair, errors: checked.errors, raw: r.text, errorClass: 'unusable' };

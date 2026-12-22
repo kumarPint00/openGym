@@ -10,6 +10,8 @@ Design a complete plan from `coachProfile` (their intake answers) and, if presen
 - If `history.workingWeights` is present, any starting `weight` you set must be at or below what they have already handled for that exercise. For anything they have not trained, omit `weight` entirely — the app's first session sets the baseline.
 - 1–7 routines, each 3–12 exercises, compound work before accessories.
 
+- When `coachProfile.vitalPlan` is true: treat the selected weekdays as exact when their number equals daysPerWeek. Keep each routine within the time budget including a five-minute warmup, movement transitions, and about 2.5 minutes per resistance set (for timed work include duration plus rest; for cardio include all prescribed minutes). If `vitalReduced` is true, limit each exercise to at most two sets and use easier sessions, especially on consecutive days. Otherwise use appropriate volume and light technique/recovery days in high-frequency schedules. Do not treat body weight, height, diet or age as a prescription for starting resistance loads. Review any explicitly excluded movement and respect the limitations.
+
 ## Output
 
 ```

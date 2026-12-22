@@ -134,7 +134,8 @@ function cleanProfile(profile) {
     limitations: text(profile.limitations, PROFILE_TEXT_MAX.limitations),
     likes: text(profile.likes, PROFILE_TEXT_MAX.likes),
     dislikes: text(profile.dislikes, PROFILE_TEXT_MAX.dislikes),
-    notes: text(profile.notes, PROFILE_TEXT_MAX.notes)
+    notes: text(profile.notes, PROFILE_TEXT_MAX.notes),
+    ...(profile.vitalPlan===true?{vitalPlan:true,vitalReduced:profile.vitalReduced===true}:{})
   };
 }
 
@@ -801,7 +802,7 @@ export function build(S, opts = {}) {
     // profile names get the bigger share (#829: "more core" offered four ab exercises).
     p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, workouts), max: 60, fresh: REVIEW_FRESH, focus: focusTexts(p.coachProfile, opts.note) });
   } else {
-    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, S.workouts || []), focus: focusTexts(p.coachProfile, opts.refine) });
+    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: p.coachProfile?.vitalPlan ? trainedIds(S,S.workouts||[]).slice(0,16) : trainedIds(S, S.workouts || []), ...(p.coachProfile?.vitalPlan?{max:64}:{}), focus: focusTexts(p.coachProfile, opts.refine) });
     // Creation for a returning user: what they have actually handled, so proposed baselines
     // start from evidence rather than optimism (B2/FR-20).
     const best = {};

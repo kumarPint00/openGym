@@ -17,5 +17,22 @@ const base=process.env.VITAL_QA_URL||'http://127.0.0.1:4490/'
  await p.getByRole('button',{name:'Import',exact:true}).click()
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length===2)
  await p.reload(); await p.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length===2)
+ // A distinct workout on an already populated date must be reviewed, not discarded.
+ const second=async()=>{
+   await p.getByLabel('Choose workout CSV to map').setInputFiles({name:'synthetic-evening.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Exercise,Weight,Reps\n2026-12-01 18:30:00,Barbell Bench Press,90,8')})
+   await p.getByRole('heading',{name:'Map workout CSV columns'}).waitFor()
+   await p.getByText('Date format',{exact:true}).click(); await p.getByText('YYYY-MM-DD',{exact:true}).click()
+   await p.getByText('Weight unit in file',{exact:true}).click(); await p.getByText('kg',{exact:true}).last().click()
+   await p.getByRole('button',{name:'Preview import'}).click()
+ }
+ await second()
+ const review=p.getByText(/Review additional sessions on dates already/);await review.waitFor()
+ await p.getByRole('dialog').last().getByRole('checkbox').first().check()
+ await p.getByRole('button',{name:'Import',exact:true}).click()
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length===3)
+ await p.reload();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length===3)
+ await second()
+ assert.equal(await p.getByText(/Review additional sessions on dates already/).count(),0)
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length||0),3)
  console.log('PASS '+width+'px: Settings, explicit mapping, preview without write, import and reload')
  }finally{await p.close()}}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

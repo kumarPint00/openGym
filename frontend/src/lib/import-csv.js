@@ -1414,7 +1414,26 @@ export function parseImport(text, opts) {
  * file has two sessions on brings both (they are checked against the state before the merge,
  * not against each other); a day already in the history brings neither.
  */
-export function mergeImport(S, parsed) {
+// Identical exercises and targets at the same timestamp are a duplicate even across
+// sources when timestamps are known. Include set type/side/drop metrics; don't treat a
+// missing value as zero, and never decide by date alone when the user reviews the session.
+function sessionSignature(w) {
+  const target=s=>[s?.w??null,s?.r??null,s?.sec??null,s?.min??null,s?.km??null,s?.speed??null,s?.type??null,s?.tag??null,s?.mode??null,s?.side??null,s?.sides?['L','R'].map(k=>target(s.sides[k])):null,Array.isArray(s?.drops)?s.drops.map(target):null]
+  return JSON.stringify([w.d,w.start??null,(w.entries||[]).map(e=>[e.id,(e.sets||[]).map(target)])])
+}
+export function reviewImportSessions(S,workouts) {
+  const ids=new Set((S.workouts||[]).map(w=>w.id))
+  const dates=new Set((S.workouts||[]).map(w=>w.d))
+  const signatures=new Set((S.workouts||[]).map(sessionSignature))
+  return (workouts||[]).map(w=>{
+    const sig=sessionSignature(w)
+    const duplicate=ids.has(w.id)||signatures.has(sig)
+    // Also skip a repeated row from the same file; stable imported ids preserve concurrent merge.
+    ids.add(w.id);signatures.add(sig)
+    return {workout:w,status:duplicate?'duplicate':dates.has(w.d)?'review':'new'}
+  })
+}
+export function mergeImport(S, parsed, {sameDayIds=[]}={}) {
   if (parsed.kind === 'bodyweight') {
     // Marked as imported (`src`, as lib/health-read.js marks what it reads): mostly another app's
     // or the health hub's own export, so it is never written back to Apple Health or Health
@@ -1437,7 +1456,6 @@ export function mergeImport(S, parsed) {
   const split = splitSportWorkouts(parsed.workouts, named)
   const sportIn = split.activities.length ? mergeImportedActivities(S, split.activities) : 0
   parsed = { ...parsed, workouts: split.workouts }
-  const have = new Set(S.workouts.map(w => w.d))
   // Every parse invents fresh ids for the names it cannot match, and a later export of the same
   // account names those exercises again. So a custom exercise is looked up by name among the ones
   // already here — from an earlier import or made by hand — and the new days are pointed at it,
@@ -1449,8 +1467,9 @@ export function mergeImport(S, parsed) {
     const same = S.customEx.find(x => x.id !== c.id && nameKey(x.n) === nameKey(c.n))
     if (same) exIdMap[c.id] = same.id
   })
-  const fresh = parsed.workouts.filter(w => !have.has(w.d))
-    .map(w => ({ ...w, entries: w.entries.map(e => (exIdMap[e.id] ? { ...e, id: exIdMap[e.id] } : e)) }))
+  const remapped=parsed.workouts.map(w=>({...w,entries:w.entries.map(e=>exIdMap[e.id]?{...e,id:exIdMap[e.id]}:e)}))
+  const selected=new Set(sameDayIds)
+  const fresh=reviewImportSessions(S,remapped).filter(row=>row.status==='new'||row.status==='review'&&selected.has(row.workout.id)).map(row=>row.workout)
   const used = new Set(fresh.flatMap(w => w.entries.map(e => e.id)))
   // (one an earlier import of the same name already made has the same id now: kept once)
   const known = new Set(S.customEx.map(c => c?.id))

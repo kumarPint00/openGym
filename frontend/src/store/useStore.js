@@ -1147,6 +1147,10 @@ export const useStore = create((set, get) => {
     // are never synced; sign-out/account deletion must not leave them on a shared device.
     try {
       const owner = get().user?.id || (get().isGuest() ? null : localStorage.getItem('gym_owner'))
+      if(owner) for(let n=localStorage.length-1;n>=0;n--){
+        const key=localStorage.key(n)
+        if(key?.startsWith('vital.wellness.sync.v2:'))try{if(JSON.parse(key.slice('vital.wellness.sync.v2:'.length))[1]===owner)localStorage.removeItem(key)}catch{}
+      }
       localStorage.removeItem('vital-planner-profile-v2:' + (owner ? encodeURIComponent(owner) : 'guest'))
     } catch { /* storage may be unavailable */ }
     get().setUser(null)

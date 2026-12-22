@@ -11,6 +11,10 @@ import {
   PROFILE_GROUPS, PROFILE_DURATIONS, PROFILE_MAX_DAYS,
 } from '../lib/vital-profile-planner.js'
 import { profileTextPrefill } from '../lib/vital-profile-text.js'
+import { toCoachIntake } from '../lib/vital-profile-ai.js'
+import { useCoachGate } from '../lib/use-coach-gate.js'
+import { MOBILE } from '../lib/mobile.js'
+import { isOn } from '../lib/modules.js'
 import './vital-profile-planner.css'
 
 const groupNames = () => ({
@@ -64,6 +68,8 @@ export default function VitalProfilePlanner() {
 
 function ProfilePlanner({storageKey}) {
   const navigate = useNavigate()
+  const coachGate=useCoachGate()
+  const coachOn=useStore(s=>isOn(s.S,'coach'))
   const ws = useStore(s => weekStartOf(s.S))
   const order = weekOrder(ws)
   const update = useStore(s => s.update)
@@ -187,6 +193,15 @@ function ProfilePlanner({storageKey}) {
       {error && <p role="alert">{error}</p>}
       <div className="vp-actions">
         <Button type="submit" variant="primary" icon="sparkles">{t('Generate my plan')}</Button>
+      {coachOn&&<section className="card vp-ai">
+        <h2>Generate with AI Coach</h2>
+        <p className="small muted">A real language-model plan using your answers and free-text preferences. Use your own local model (Ollama or LM Studio) for no provider subscription. Choosing AI opens a review of the details sent to the configured Coach. Nothing is sent until you approve.</p>
+        <Button type="button" variant="tinted" disabled={!toCoachIntake(profile,description)||(!coachGate.ok&&!MOBILE)} onClick={()=>{
+          const vitalIntake=toCoachIntake(profile,description)
+          if(!vitalIntake)return
+          navigate(coachGate.ok?'/coach/intake':'/coach/setup',{state:{vitalIntake}})
+        }}>{coachGate.ok?'Review answers and generate with AI':MOBILE?'Configure local AI Coach':'Connect a self-hosted AI Coach first'}</Button>
+      </section>}
         <Button type="button" onClick={() => navigate('/plan/programmes')}>{t('Browse starter programmes instead')}</Button>
       </div>
       <p className="small dim">{t('Generated on this device. No account, cloud AI or subscription required.')}</p>
