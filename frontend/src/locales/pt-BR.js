@@ -4,6 +4,9 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Map workout CSV columns": "Mapear colunas CSV de treinos",
+  "Effort gate: rate every planned work set before increasing the target.": "Avalie todas as séries de trabalho antes de aumentar a meta.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Mantenha pelo menos {0} repetições na reserva em cada série antes de aumentar.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---
@@ -4576,7 +4579,4 @@ export const PT_BR_OVERRIDES = {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
 }
 
-export default {
-  "Map workout CSV columns": "Mapear colunas CSV de treinos",
-  "Effort gate: rate every planned work set before increasing the target.": "Avalie todas as séries de trabalho antes de aumentar a meta.",
-  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Mantenha pelo menos {0} repetições na reserva em cada série antes de aumentar.", ...pt, ...PT_BR_OVERRIDES }
+export default { ...pt, ...PT_BR_OVERRIDES }
