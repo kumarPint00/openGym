@@ -429,3 +429,21 @@ describe('Media — built-in exercise tap to pause', () => {
     expect(host.querySelector('.gifhint').textContent).toContain('tap to play')
   })
 })
+
+describe('audited one-frame reference assets', () => {
+  it('shows a still and a noninteractive label instead of pretending to play video', () => {
+    mount({ex:{id:'10663', n:'ring skin the cat', gif:'10663.mp4', img:'10663.webp'}})
+    expect(host.querySelector('video')).toBeNull()
+    expect(host.querySelector('img').getAttribute('src')).toMatch(/still\/10663\.webp$/)
+    expect(host.querySelector('.gifhint').textContent).toBe('Still only')
+    expect(host.querySelector('.gifhint').getAttribute('role')).toBeNull()
+    act(()=>host.querySelector('.exmedia').click())
+    expect(host.querySelector('video')).toBeNull()
+  })
+  it('honors the audited one-frame alternate figure, not just the canonical ID', () => {
+    mocks.S.exFigure='female'
+    mount({ex:{id:'5376', n:'roll chest opener lying on floor',gif:'5376.mp4',img:'5376.webp',fv:'5415'}})
+    expect(host.querySelector('img').getAttribute('src')).toMatch(/still\/5415\.webp$/)
+    expect(host.querySelector('.gifhint').textContent).toBe('Still only')
+  })
+})

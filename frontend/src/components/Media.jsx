@@ -12,6 +12,11 @@ import { useAnimSources } from './Animations.jsx'
 import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
 import { exMediaOf } from '../lib/ex-media.js'
 import { reducedMotion } from '../lib/seasonal.js'
+import staticCatalogueClips from '../lib/vital-catalogue-static-clips.json'
+
+const staticClipIds = new Set(staticCatalogueClips)
+// Only classify the audited bundled source. Optional higher-quality packs were not audited.
+const isBundledStillReference = (gif, builtin) => gif === builtin && staticClipIds.has(gif.match(/(?:^|\/)(\d+)\.(?:mp4|webp)$/)?.[1])
 
 // Your own photo or video on this built-in exercise (lib/ex-media.js), or null. The raw entry is
 // selected, then read, so the store hands back the same value until it changes.
@@ -74,7 +79,8 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   const [tried, setTried] = useState({ key: sourcesKey, i: 0 })
   const at = tried.key === sourcesKey ? tried.i : 0
   const gif = anim.sources[Math.min(at, Math.max(0, anim.sources.length - 1))] || gifSrc(ex, body)
-  const clip = ex.gif && isVideoSrc(gif) ? gif : null
+  const staticReference = Boolean(ex.gif && isBundledStillReference(gif, gifSrc(ex, body)))
+  const clip = ex.gif && !staticReference && isVideoSrc(gif) ? gif : null
   const clipSrc = useClipInMemory(clip)
   const mini = minimizable && gifSize === 'mini'
   const hidden = !ex.gif || (minimizable && gifSize === 'off')
@@ -103,15 +109,15 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   }, [hasClip, clipSrc])
   if (hidden) return null
   const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
-  const showGif = playing && failed == null && !anim.still
-  const showingAnim = failed == null && !anim.still && (hasClip || playing)
+  const showGif = playing && failed == null && !anim.still && !staticReference
+  const showingAnim = failed == null && !anim.still && !staticReference && (hasClip || playing)
   const onError = () => {
     if (showingAnim && at < anim.sources.length - 1) { setTried({ key: sourcesKey, i: at + 1 }); return }
     setFailed(showingAnim ? 'gif' : 'all')
   }
   const onTap = () => {
     if (failed) { setFailed(null); setPlaying(true); setTried({ key: sourcesKey, i: 0 }); return }
-    if (anim.still) return
+    if (anim.still || staticReference) return
     // Start the clip here, inside the tap: WebKit lets a muted video play from a user gesture even
     // where it refuses autoplay, and the effect above runs after the gesture is over (Discord,
     // "tap to play does nothing on iPhone").
@@ -139,7 +145,8 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
         </button>
       )}
-      {!mini && !failed && !anim.still && (
+      {!mini && !failed && !anim.still && staticReference && <span className="gifhint">{t('Still only')}</span>}
+      {!mini && !failed && !anim.still && !staticReference && (
         // A button for a screen reader and the keyboard too: the whole media area is the tap target.
         <span className="gifhint" role="button" tabIndex={0} aria-label={playing ? t('Pause animation') : t('Play animation')}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap() } }}>

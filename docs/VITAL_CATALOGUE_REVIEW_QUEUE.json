@@ -2,7 +2,7 @@
   "counts": {
     "total": 5632,
     "patternClassified": 5632,
-    "mechanicsClassified": 5624,
+    "mechanicsClassified": 5626,
     "kind": {
       "description-reviewed": 698,
       "category": 1396,
@@ -12,11 +12,11 @@
     "mechanics": {
       "not-applicable": 2203,
       "compound": 2091,
-      "isolation": 1325,
-      "unclassified": 8,
+      "isolation": 1327,
+      "unclassified": 6,
       "mixed": 5
     },
-    "ambiguous": 8
+    "ambiguous": 6
   },
   "review": [
     {
@@ -52,16 +52,6 @@
       "evidence": "Reviewed original catalogue (3193): Instructions describe lifting upper torso, without establishing knee or hip motion; GHD movement unclear."
     },
     {
-      "id": "9509",
-      "name": "lever sitting toe raise",
-      "category": "strength",
-      "patterns": [
-        "Ankle movement"
-      ],
-      "mechanics": "unclassified",
-      "evidence": "Reviewed original catalogue (9509): Source descriptions/instructions are plantarflexion but names/target signify toe raise/dorsiflexion; retain conflict."
-    },
-    {
       "id": "3791",
       "name": "resistance band front plank with single arm pulldown",
       "category": "strength",
@@ -82,16 +72,6 @@
       ],
       "mechanics": "unclassified",
       "evidence": "Reviewed original catalogue (10553): overhead band swing down in chopping arc"
-    },
-    {
-      "id": "1396",
-      "name": "smith toe raise",
-      "category": "strength",
-      "patterns": [
-        "Ankle movement"
-      ],
-      "mechanics": "unclassified",
-      "evidence": "Reviewed original catalogue (1396): Source descriptions/instructions are plantarflexion but names/target signify toe raise/dorsiflexion; retain conflict."
     },
     {
       "id": "3291",
