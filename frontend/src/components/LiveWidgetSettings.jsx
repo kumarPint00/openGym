@@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.js'
 import { MOBILE } from '../lib/mobile.js'
 import { platformNow } from '../lib/platform-now.js'
 import { ACTIONS } from '../lib/live-layout.js'
-import { liveStatus, tryLive, endTryLive, TRY_SECONDS, liveOff, setLiveOff, askLiveNotifications } from '../lib/live-activity.js'
+import { liveStatus, tryLive, endTryLive, TRY_SECONDS, liveOff, setLiveOff, askLiveNotifications, openLiveNotificationSettings } from '../lib/live-activity.js'
 import { openAppSettings } from '../lib/gym-reminder.js'
 import { recordHintsOn } from '../lib/set-records.js'
 import { glanceOf, glanceView, shortOf, isDefaultGlance, normalizeGlance, KINDS, KIND_DETAILS, KIND_BUTTONS, detailsFor, workButtons } from '../lib/live-glance.js'
@@ -214,16 +214,20 @@ const NOTE = {
 
 // Android's own question first (it can still be answered in place); a "no" that stays a no can
 // only be changed in the system's settings.
+const openAndroidNotificationSettings = async () => {
+  if (!await openLiveNotificationSettings()) await openAppSettings()
+}
+
 const allowNotifications = async recheck => {
   const ok = await askLiveNotifications()
-  if (!ok) await openAppSettings()
+  if (!ok) await openAndroidNotificationSettings()
   recheck?.()
 }
 
 /**
  * "Not showing up?": the few reasons the widget stays away that the app can name for certain, the
- * first with the phone's own answer beside it and a way to the setting. (Low Power Mode, Focus and
- * silenced channels are left out: not verified.)
+ * first with the phone's own answer beside it and a way to the setting. Android's global lock
+ * screen settings still control whether the category's content and actions appear.
  */
 function LiveHelpSheet ({ close, os }) {
   const [status] = useLiveStatusFresh()
@@ -234,7 +238,13 @@ function LiveHelpSheet ({ close, os }) {
     {os === 'android'
       ? <Section footer={NOTE.android()}>
         <Row icon="bell" iconTint="var(--red)" title={t('Allow notifications')} subtitle={t('Android Settings, Apps, openGym, Notifications.')}
-          value={word(status?.allowed)} accessory="chevron" onClick={() => openAppSettings()} />
+          value={word(status?.allowed)} accessory="chevron" onClick={openAndroidNotificationSettings} />
+        <Row icon="layout" iconTint="var(--blue)" title={t('Workout in progress channel')}
+          subtitle={t('This Android notification category shows the workout card.')}
+          value={typeof status?.channelAllowed === 'boolean' ? word(status.channelAllowed) : null}
+          accessory="chevron" onClick={openAndroidNotificationSettings} />
+        <Row icon="lock" title={t('Lock screen privacy')}
+          subtitle={t('In Android notification settings, choose whether to show notifications and sensitive details on the lock screen. Expand the workout card to see its actions.')} />
       </Section>
       : <Section>
         <Row icon="layout" iconTint="var(--green)" title={t('Allow Live Activities')} subtitle={t('iPhone Settings, openGym, Live Activities.')}
@@ -306,7 +316,8 @@ export default function LiveWidgetSettings () {
   const blocked = !phone || !status ? null
     : tooOld ? 'old'
       : os === 'ios' && !status.supported ? 'ios'
-        : os === 'android' && status.allowed === false ? 'android' : null
+        : os === 'android' && status.allowed === false ? 'android'
+          : os === 'android' && status.channelAllowed === false ? 'channel' : null
   const healthy = phone && !blocked && !off
   const master = v => { setLiveOff(!v); setOff(!v); if (!v) endTryLive() }
   const offFooter = phone && !blocked && off
@@ -323,7 +334,16 @@ export default function LiveWidgetSettings () {
         accessory="chevron" onClick={() => openAppSettings()} />}
       {blocked === 'android' && <Row className="gl-warn" icon="warning" iconTint="var(--orange)" title={t('Notifications are off for openGym, so Android has nowhere to show this.')}
         accessory="chevron" onClick={() => allowNotifications(recheck)} />}
+      {blocked === 'channel' && <Row className="gl-warn" icon="warning" iconTint="var(--orange)"
+        title={t('Android’s Workout in progress notification category is off.')}
+        accessory="chevron" onClick={openAndroidNotificationSettings} />}
       {!off && (healthy || !status) && <TryIt S={S} G={G} sample={sample} os={os} status={status} recheck={recheck} />}
+    </Section>}
+    {os === 'android' && <Section title={t('Lock screen workout')}>
+      <Row icon="lock" iconTint="var(--green)" title={t('Android notification settings')} accessory="chevron"
+        subtitle={t('Control whether the lock screen shows your exercise, weight and reps, or hides those details. Android may require unlock.')}
+        onClick={openAndroidNotificationSettings} />
+      <p className="small dim" style={{ padding: '0 14px' }}>{t('Lock your phone during a workout or pull down the notification shade. Expand the card to log the current set or control rest. Tap the card to return to the workout.')}</p>
     </Section>}
     {!phone && <p className="gl-lede">{NOTE.web()}</p>}
 

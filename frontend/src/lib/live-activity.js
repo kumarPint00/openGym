@@ -817,6 +817,7 @@ let tryTimer = null
 /**
  * What the phone can show: `{ native, supported, island, allowed, tooOld }`. `island`: an iPhone
  * with a Dynamic Island. `allowed`: Android's notification permission (always true elsewhere).
+ * `channelAllowed`: optional Android workout-channel status.
  * `tooOld`: an iPhone below iOS 17, where `supported` is false for good and no setting helps.
  */
 export async function liveStatus () {
@@ -828,7 +829,7 @@ export async function liveStatus () {
   } catch { tooOld = false }
   try {
     const r = (await p.LiveActivity.status()) || {}
-    return { native: true, supported: !!r.supported, island: r.island === true, allowed: r.allowed !== false, tooOld }
+    return { native: true, supported: !!r.supported, island: r.island === true, allowed: r.allowed !== false, ...(typeof r.channelAllowed === 'boolean' ? { channelAllowed: r.channelAllowed } : {}), tooOld }
   } catch { return { native: true, supported: false, island: false, allowed: true, tooOld } }
 }
 
@@ -878,6 +879,14 @@ export async function askLiveNotifications () {
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     return (await LocalNotifications.requestPermissions())?.display === 'granted'
+  } catch { return false }
+}
+
+/** Open Android's app notification screen without changing device preferences. */
+export async function openLiveNotificationSettings () {
+  try {
+    const p = await livePlugin()
+    return (await p?.LiveActivity?.openNotificationSettings?.())?.opened === true
   } catch { return false }
 }
 

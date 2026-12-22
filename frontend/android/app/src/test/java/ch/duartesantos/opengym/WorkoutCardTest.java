@@ -64,6 +64,17 @@ public class WorkoutCardTest {
     }
 
     @Test
+    public void replayedLogSetTapCannotLogTheNextSet() throws Exception {
+        WorkoutCard.Move first = WorkoutCard.logSet(state(), "w1", "0:1", NOW);
+        assertNotNull(first);
+        assertNull(WorkoutCard.logSet(first.state, "w1", "0:1", NOW + 100));
+        assertEquals(2, first.state.getInt("done"));
+        WorkoutCard.Move second = WorkoutCard.logSet(first.state, "w1", "0:2", NOW + 90_100);
+        assertNotNull(second);
+        assertEquals(3, second.state.getInt("done"));
+    }
+
+    @Test
     public void theLastSetHasNoRestAndLeavesAllDone() throws Exception {
         JSONObject s = new JSONObject("{\"name\":\"Push\",\"cur\":" + set(0, 2, 0, 90) + ",\"ahead\":[],\"unitStarts\":[],\"done\":3,\"total\":4}");
         WorkoutCard.Move m = WorkoutCard.logSet(s, "w1", "0:2", NOW);

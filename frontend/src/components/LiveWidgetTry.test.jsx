@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => {
     status: async () => { state.asked++; return state.statusP ? state.statusP : state.status },
     update: async x => { state.calls.push(['update', x]); return { shown: state.shown } },
     end: async () => { state.calls.push(['end']) },
+    openNotificationSettings: async () => { state.calls.push(['notification-settings']); return { opened: true } },
     drain: async () => ({ events: [] }),
     ack: async () => {},
     addListener: async () => ({ remove () {} }),
@@ -107,6 +108,28 @@ describe('which surfaces a phone previews', () => {
 })
 
 describe('the status card', () => {
+  it('Android: gives a lock screen entry point and opens settings without requesting permissions', async () => {
+    android()
+    await render(<LiveWidgetSettings />)
+    await settle()
+    expect(host.textContent).toContain('Lock screen workout')
+    expect(host.textContent).toContain('Expand the card to log the current set or control rest.')
+    expect(host.textContent).toContain('Android may require unlock.')
+    await click(rowOf('Android notification settings'))
+    expect(mocks.calls).toContainEqual(['notification-settings'])
+    expect(mocks.permAsked).toBe(0)
+    expect(mocks.opened).toBe(0)
+  })
+  it('Android: a blocked workout category is separate from app-wide permission', async () => {
+    android()
+    mocks.status.channelAllowed = false
+    await render(<LiveWidgetSettings />)
+    await settle()
+    expect(rowOf('Try it on this phone')).toBeUndefined()
+    await click(rowOf('Android’s Workout in progress notification category is off.'))
+    expect(mocks.calls).toContainEqual(['notification-settings'])
+    expect(mocks.permAsked).toBe(0)
+  })
   it('healthy: the master switch, on, and the test row; no warning, no footer, no lede', async () => {
     await render(<LiveWidgetSettings />)
     await settle()
@@ -174,14 +197,14 @@ describe('the status card', () => {
     await click(warn())
     await settle()
     expect(mocks.permAsked).toBe(1)
-    expect(mocks.opened).toBe(1)
+    expect(mocks.calls.filter(([name]) => name === 'notification-settings')).toHaveLength(1)
     expect(warn()).toBeTruthy()
     // Allowed in Android's own question: no trip to the settings, and the row goes.
     mocks.perm = 'granted'
     await click(warn())
     await settle()
     expect(mocks.permAsked).toBe(2)
-    expect(mocks.opened).toBe(1)
+    expect(mocks.calls.filter(([name]) => name === 'notification-settings')).toHaveLength(1)
     expect(warn()).toBeNull()
     expect(host.querySelector('.gl-try')).toBeTruthy()
   })
@@ -413,13 +436,13 @@ describe('Not showing up?', () => {
     await render(<LiveWidgetSettings />)
     await settle()
     await openHelp()
-    expect(titles(box)).toEqual(['Allow notifications'])
+    expect(titles(box)).toEqual(['Allow notifications', 'Workout in progress channel', 'Lock screen privacy'])
     const r = rowOf('Allow notifications', box)
     expect(r.querySelector('.lrow-v').textContent).toBe('Off')
     expect(r.querySelector('.lrow-s').textContent).toBe('Android Settings, Apps, openGym, Notifications.')
     expect(box.querySelector('.sect-f').textContent).toMatch(/Live Update/)
     await click(r)
-    expect(mocks.opened).toBe(1)
+    expect(mocks.calls).toContainEqual(['notification-settings'])
   })
 })
 

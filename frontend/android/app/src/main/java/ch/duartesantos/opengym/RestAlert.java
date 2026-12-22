@@ -721,6 +721,12 @@ public final class RestAlert {
                 .setColor(accent)
                 .setContentIntent(openApp(ctx))
                 .setLocalOnly(true);
+        // Older Android renders the current workout on this separate rest channel.
+        // Redact its next-exercise details when the user hides sensitive content.
+        if (next != null && !next.isEmpty()) {
+            b.setVisibility(Notification.VISIBILITY_PRIVATE)
+                    .setPublicVersion(WorkoutNotification.redactedWorkout(ctx, COUNTDOWN_CHANNEL_ID));
+        }
         if (Build.VERSION.SDK_INT >= 24) {
             b.setCustomContentView(compact);
             b.setCustomBigContentView(expanded);

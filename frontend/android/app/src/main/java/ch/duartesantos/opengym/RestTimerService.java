@@ -52,7 +52,7 @@ public class RestTimerService extends Service {
             // Turning the screen on runs this loop at once (screenOn), so the bar catches up.
             boolean interactive = interactive();
             if (interactive) show();
-            boolean explicitTitle = Build.VERSION.SDK_INT >= 36 && WorkoutNotification.active(RestTimerService.this);
+            boolean explicitTitle = Build.VERSION.SDK_INT >= 36 && WorkoutNotification.active(RestTimerService.this) && WorkoutNotification.channelAllowed(RestTimerService.this);
             handler.postDelayed(this, RestCountdownPlan.notificationTickMs(
                     left, interactive, RestAlertPlugin.appInFront(), explicitTitle));
         }
@@ -321,7 +321,7 @@ public class RestTimerService extends Service {
             long left = paused ? pausedLeft : Math.max(0, endsAt - System.currentTimeMillis());
             // A workout card is up: on Android 16 the rest uses a standard ongoing card, older phones keep
             // the rest card with the set after it on top.
-            boolean card = WorkoutNotification.active(this);
+            boolean card = WorkoutNotification.active(this) && WorkoutNotification.channelAllowed(this);
             Notification n = card && Build.VERSION.SDK_INT >= 36
                     ? WorkoutNotification.rest(this, left, totalMs, paused, pauseLabel, resumeLabel, plusLabel, skipLabel)
                     : null;

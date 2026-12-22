@@ -35,7 +35,8 @@ final class WorkoutNotification {
     private static final String K_ATTRS = "attributes";
     private static final String K_STATE = "state";
     private static final String K_EVENTS = "events";
-    private static final Object LOCK = new Object();
+    // The receiver holds this same lock across native read, queue and save.
+    static final Object LOCK = new Object();
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     // The extra Notification.Builder#setRequestPromotedOngoing sets (Android 16 QPR2). compileSdk 36
     // does not have the method yet; the system reads the extra on every Android 16.
@@ -124,6 +125,15 @@ final class WorkoutNotification {
         return nm != null && (Build.VERSION.SDK_INT < 24 || nm.areNotificationsEnabled());
     }
 
+    /** A channel-level block is distinct from the app-wide permission. */
+    static boolean channelAllowed(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return true;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return false;
+        NotificationChannel ch = nm.getNotificationChannel(CHANNEL_ID);
+        return ch == null || ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
+    }
+
     /**
      * Brings the notification in line with the stored card: the rest's service draws it while one
      * runs, otherwise it is posted here. Without notification permission nothing is posted.
@@ -143,7 +153,7 @@ final class WorkoutNotification {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         if (attrs == null || state == null) return;
-        if (!allowed(ctx)) return;
+        if (!allowed(ctx) || !channelAllowed(ctx)) return;
         try {
             nm.notify(RestAlert.COUNTDOWN_ID, card(ctx, attrs, state));
         } catch (Exception e) {
@@ -160,7 +170,6 @@ final class WorkoutNotification {
         if (Build.VERSION.SDK_INT < 26 || nm.getNotificationChannel(CHANNEL_ID) != null) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL_ID, ctx.getString(R.string.workout_channel_name), NotificationManager.IMPORTANCE_DEFAULT);
         ch.setDescription(ctx.getString(R.string.workout_channel_desc));
-        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         ch.setSound(null, null);
         ch.enableVibration(false);
         ch.setShowBadge(false);
@@ -174,7 +183,8 @@ final class WorkoutNotification {
         b.setSmallIcon(R.drawable.ic_stat_dumbbell)
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_WORKOUT)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(redactedWorkout(ctx, CHANNEL_ID))
                 .setColor(accent)
                 .setLocalOnly(true)
                 .setContentIntent(openWorkout(ctx));
@@ -186,6 +196,15 @@ final class WorkoutNotification {
             b.addExtras(extra);
         }
         return b;
+    }
+
+    /** No exercise, set targets, timers or actions when Android hides sensitive content. */
+    static Notification redactedWorkout(Context ctx, String channel) {
+        Notification.Builder safe = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(ctx, channel) : new Notification.Builder(ctx);
+        return safe.setSmallIcon(R.drawable.ic_stat_dumbbell)
+                .setContentTitle(ctx.getString(R.string.workout_channel_name))
+                .setContentIntent(openWorkout(ctx)).setShowWhen(false).setLocalOnly(true)
+                .setVisibility(Notification.VISIBILITY_PUBLIC).build();
     }
 
     /** Android 16: the text in the status-bar chip, where a chronometer does not give it one. */
@@ -333,16 +352,14 @@ final class WorkoutNotification {
                 int dir = k.endsWith("Down") ? -1 : 1;
                 // The effort button says where it stands ("RIR 2"); − and + say what they change.
                 String t = "e".equals(field) ? WorkoutCard.text(state, "effort") : title;
-                Intent i = new Intent(ctx, WorkoutCardReceiver.class).setAction(WorkoutCardReceiver.ADJ)
-                        .putExtra(WorkoutCardReceiver.EXTRA_WID, wid).putExtra(WorkoutCardReceiver.EXTRA_SET, setKey)
+                Intent i = actionIntent(ctx, WorkoutCardReceiver.ADJ, wid, setKey, k)
                         .putExtra(WorkoutCardReceiver.EXTRA_FIELD, field).putExtra(WorkoutCardReceiver.EXTRA_DIR, dir);
                 return new Notification.Action.Builder(null, t.isEmpty() ? (dir < 0 ? "\u2212" : "+") : t, PendingIntent.getBroadcast(ctx, code, i, FLAGS)).build();
             }
             case "prev": case "warm": case "addSet": case "pause": {
                 if (cur == null && !"pause".equals(k)) return null;
                 String t = "pause".equals(k) && state.optBoolean("paused", false) ? WorkoutCard.tileLabel(state, "a.resume") : title;
-                Intent i = new Intent(ctx, WorkoutCardReceiver.class).setAction(WorkoutCardReceiver.QUEUE)
-                        .putExtra(WorkoutCardReceiver.EXTRA_WID, wid).putExtra(WorkoutCardReceiver.EXTRA_SET, setKey)
+                Intent i = actionIntent(ctx, WorkoutCardReceiver.QUEUE, wid, setKey, k)
                         .putExtra(WorkoutCardReceiver.EXTRA_KIND, k);
                 return t.isEmpty() ? null : new Notification.Action.Builder(null, t, PendingIntent.getBroadcast(ctx, code, i, FLAGS)).build();
             }
@@ -427,11 +444,20 @@ final class WorkoutNotification {
     }
 
     private static Notification.Action action(Context ctx, String what, String wid, String setKey, String title, int code) {
-        Intent i = new Intent(ctx, WorkoutCardReceiver.class).setAction(what)
-                .putExtra(WorkoutCardReceiver.EXTRA_WID, wid)
-                .putExtra(WorkoutCardReceiver.EXTRA_SET, setKey);
+        Intent i = actionIntent(ctx, what, wid, setKey, "");
         PendingIntent pi = PendingIntent.getBroadcast(ctx, code, i, FLAGS);
         return new Notification.Action.Builder(null, title, pi).build();
+    }
+
+    // Extras do not participate in Android PendingIntent identity. With a reused request
+    // code, UPDATE_CURRENT would bind an old visible Log set button to the *next* set.
+    private static Intent actionIntent(Context ctx, String what, String wid, String setKey, String variant) {
+        Uri identity = new Uri.Builder().scheme("opengym").authority("workout-action")
+                .appendQueryParameter("wid", wid).appendQueryParameter("set", setKey)
+                .appendQueryParameter("variant", variant).build();
+        return new Intent(ctx, WorkoutCardReceiver.class).setAction(what).setData(identity)
+                .putExtra(WorkoutCardReceiver.EXTRA_WID, wid)
+                .putExtra(WorkoutCardReceiver.EXTRA_SET, setKey);
     }
 
     /** A tap on the card: back to the running workout (lib/widget-links.js, opengym://start). */

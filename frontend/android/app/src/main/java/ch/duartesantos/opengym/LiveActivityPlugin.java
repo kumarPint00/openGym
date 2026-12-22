@@ -1,6 +1,10 @@
 package ch.duartesantos.opengym;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -41,7 +45,24 @@ public class LiveActivityPlugin extends Plugin {
         r.put("supported", true);
         Context ctx = getContext();
         r.put("allowed", ctx != null && WorkoutNotification.allowed(ctx));
+        r.put("channelAllowed", ctx != null && WorkoutNotification.channelAllowed(ctx));
         call.resolve(r);
+    }
+
+    @PluginMethod
+    public void openNotificationSettings(PluginCall call) {
+        Context ctx = getContext();
+        JSObject result = new JSObject();
+        boolean opened = false;
+        if (ctx != null && getActivity() != null) {
+            Intent intent = Build.VERSION.SDK_INT >= 26
+                    ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName())
+                    : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.getPackageName(), null));
+            try { getActivity().startActivity(intent); opened = true; }
+            catch (RuntimeException ignored) { /* the web view can open the generic app settings */ }
+        }
+        result.put("opened", opened);
+        call.resolve(result);
     }
 
     @PluginMethod
@@ -66,14 +87,14 @@ public class LiveActivityPlugin extends Plugin {
         }
         if (!WorkoutNotification.saveUnlessUnseen(ctx, attributes, state, seen)) {
             JSObject stale = new JSObject();
-            stale.put("shown", WorkoutNotification.allowed(ctx));
+            stale.put("shown", WorkoutNotification.allowed(ctx) && WorkoutNotification.channelAllowed(ctx));
             stale.put("stale", true);
             call.resolve(stale);
             return;
         }
         WorkoutNotification.refresh(ctx.getApplicationContext());
         JSObject r = new JSObject();
-        r.put("shown", WorkoutNotification.allowed(ctx));
+        r.put("shown", WorkoutNotification.allowed(ctx) && WorkoutNotification.channelAllowed(ctx));
         call.resolve(r);
     }
 
