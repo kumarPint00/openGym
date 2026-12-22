@@ -4,6 +4,8 @@ import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameFor, t } from '../lib/i18n.js'
 import { exerciseDetailSheet, addToRoutineSheet } from '../sheets.jsx'
 import { Button } from './ui.jsx'
+import PhotoCamera from './PhotoCamera.jsx'
+import { useUI } from '../store/useUI.js'
 
 export default function VitalMachineScan() {
   const [machine, setMachine] = useState('')
@@ -14,6 +16,8 @@ export default function VitalMachineScan() {
   const [busy, setBusy] = useState(false)
   const [manual, setManual] = useState(false)
   const job = useRef(null)
+  const gallery = useRef(null)
+  const deviceCamera = useRef(null)
   const selected = SCANNABLE_MACHINES.find(x=>x.id===machine)
   const choose = id => { setMachine(id); setExercise('') }
   useEffect(()=>{
@@ -22,9 +26,9 @@ export default function VitalMachineScan() {
   },[photo])
   useEffect(()=>()=>job.current?.abort(),[])
 
-  async function scan(input) {
-    const file = input.files?.[0]
-    input.value = ''
+  const pick = input => { const file = input.files?.[0]; input.value = ''; if (file) scan(file) }
+  const openCamera = () => useUI.getState().openSheet(close => <PhotoCamera photos={[]} machineLabel close={close} onTaken={scan}/>, {kind:'viewer'})
+  async function scan(file) {
     if (!file) return
     job.current?.abort()
     const controller = new AbortController()
@@ -71,8 +75,11 @@ export default function VitalMachineScan() {
     <h2 id="machine-scan-title">{t('Identify a gym machine')}</h2>
     <p>{t('Take a close, straight-on photo of the printed machine name. The app reads English labels on this device; it does not identify a machine by its shape. VITAL does not upload the photo or add it to your workout history.')}</p>
     <div className="vital-machine-inputs">
-      <label><strong>{t('Take a label photo')}</strong><input type="file" accept="image/*" capture="environment" onChange={e=>scan(e.currentTarget)} /></label>
-      <label><strong>{t('Choose a label photo')}</strong><input type="file" accept="image/*" onChange={e=>scan(e.currentTarget)} /></label>
+      <Button type="button" variant="primary" icon="camera" onClick={openCamera}>{t('Take a label photo')}</Button>
+      <Button type="button" variant="tinted" onClick={()=>gallery.current?.click()}>{t('Choose a label photo')}</Button>
+      <input ref={gallery} type="file" accept="image/*" aria-label={t('Choose a label photo')} hidden onChange={e=>pick(e.currentTarget)} />
+      <input ref={deviceCamera} type="file" accept="image/*" capture="environment" aria-label={t('Use camera app')} hidden onChange={e=>pick(e.currentTarget)} />
+      <Button type="button" variant="ghost" onClick={()=>deviceCamera.current?.click()}>{t('Use camera app')}</Button>
     </div>
     {photo && <div className="vital-machine-preview">
       <img src={photo} alt={t('Selected machine label photo')} />

@@ -12,7 +12,7 @@ const base = { goal: 'basics', level: 'beginner', equipment: 'bodyweight', minut
 describe('VITAL profile planner', () => {
   it('validates unanswered and out-of-range profiles', () => {
     for (const patch of [{ goal: '' }, { level: '' }, { equipment: '__proto__' }, { days: [] },
-      { days: [7] }, { days: [1, 1] }, { days: [1, 2, 3, 4, 5] }, { minutes: 22 }]) {
+      { days: [7] }, { days: [1, 1] }, { days: [0, 1, 2, 3, 4, 5, 6, 7] }, { minutes: 22 }]) {
       expect(buildProfileDraft({ ...base, ...patch })).toBeNull()
     }
   })
@@ -34,11 +34,11 @@ describe('VITAL profile planner', () => {
     expect(gain.sessions[0].ex.length).toBeGreaterThan(fast.sessions[0].ex.length)
     expect(gain.weeks[2].rpe).toBeGreaterThan(fast.weeks[2].rpe)
   })
-  it('stays in budget and never silently swaps in unavailable equipment across 288 profiles', () => {
+  it('stays in budget and never silently swaps in unavailable equipment across 1260 profiles', () => {
     let checked = 0
-    for (const equipment of ['bodyweight','dumbbells','gym']) for (const goal of ['basics','strength','muscle'])
-      for (const minutes of PROFILE_DURATIONS) for (const level of ['beginner','intermediate'])
-        for (const days of [[1],[2,4],[1,3,5],[1,2,4,5]]) {
+    for (const equipment of ['bodyweight','dumbbells','gym']) for (const goal of ['basics','strength','muscle','fitness','fat-loss'])
+      for (const minutes of PROFILE_DURATIONS) for (const level of ['beginner','intermediate','advanced'])
+        for (const days of [[1],[2,4],[1,3,5],[1,2,4,5],[1,2,3,4,5],[1,2,3,4,5,6],[0,1,2,3,4,5,6]]) {
           const draft = buildProfileDraft({ ...base, equipment, goal, minutes, level, days })
           expect(draft.sessions).toHaveLength(days.length)
           for (const s of draft.sessions) {
@@ -59,7 +59,38 @@ describe('VITAL profile planner', () => {
           }
           checked++
         }
-    expect(checked).toBe(288)
+    expect(checked).toBe(1260)
+  }, 30000)
+  it('supports all selected weekdays, advanced PPL, and lower-volume light days', () => {
+    for (const count of [5,6,7]) {
+      const days = [1,2,3,4,5,6,0].slice(0,count)
+      for (const level of ['beginner','intermediate','advanced']) {
+        const p = {...base, level, goal:'muscle', equipment:'gym', minutes:60, days}
+        const d = buildProfileDraft(p)
+        expect(d.sessions.map(s => s.day)).toEqual(days)
+        expect(d.sessions.every(s => s.ex.length && estimateProfileSession(s.ex) <= 60)).toBe(true)
+        if (level === 'beginner' || count === 7 || count === 5) expect(d.sessions.some(s => s.kind === 'light')).toBe(true)
+        for (const light of d.sessions.filter(s => s.kind === 'light')) {
+          expect(light.ex.every(e => e.sets === 1 && EXIDX[e.id].eq === 'body weight')).toBe(true)
+          expect(changeProfileSets(light,0,1,60)).toBe(light)
+        }
+        if (count >= 6 && level === 'advanced') {
+          expect(d.sessions.slice(0,6).map(s => s.kind)).toEqual(['push','pull','legs','push','pull','legs'])
+          expect(d.weeks[2].rpe).toBe(8)
+        }
+      }
+    }
+  })
+  it('uses declared low sleep, demanding work or poor recovery for lighter prescriptions, not body size', () => {
+    const p = {...base, goal:'strength', level:'advanced', equipment:'gym', minutes:60, days:[1,2,3,4,5,6,0]}
+    const standard = buildProfileDraft(p)
+    expect(buildProfileDraft({...p,age:'41',height:'179',weight:'82'})).toEqual(standard)
+    for (const change of [{sleep:'short'},{workActivity:'physical'},{recovery:'low'}]) {
+      const easy = buildProfileDraft({...p,...change})
+      expect(easy.reduced).toBe(true)
+      expect(easy.sessions.every(s => s.ex.every(e=>e.sets===1))).toBe(true)
+      expect(easy.weeks[2].rpe).toBeLessThan(standard.weeks[2].rpe)
+    }
   })
   it('honours exclusions for both original movements and alternatives', () => {
     const draft = buildProfileDraft({ ...base, days: [1, 2, 4, 5], avoid: ['push','core'] })

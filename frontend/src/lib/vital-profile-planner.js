@@ -25,7 +25,11 @@ const UPPER = ['push', 'pull', 'core', 'bonus']
 const LOWER = ['squat', 'hinge', 'core']
 const MINUTES = [20, 30, 45, 60]
 const TIME_ID = '0463'
-const MAX_DAYS = 4
+const MAX_DAYS = 7
+const PUSH = ['push', 'bonus']
+const PULL = ['pull', 'core']
+const LEGS = ['squat', 'hinge', 'core']
+const LIGHT_GROUPS = ['core', 'hinge', 'pull', 'squat', 'push', 'bonus']
 const unique = a => [...new Set(a)]
 
 export const PROFILE_GROUPS = ALL
@@ -48,47 +52,81 @@ const validGear = (equipment, id) => {
 
 export function buildProfileDraft(profile, weekdayOrder = [1, 2, 3, 4, 5, 6, 0]) {
   if (!profile || !Object.hasOwn(MOVES, profile.equipment) ||
-      !['basics', 'strength', 'muscle'].includes(profile.goal) ||
-      !['beginner', 'intermediate'].includes(profile.level) ||
+      !['basics', 'strength', 'muscle', 'fitness', 'fat-loss'].includes(profile.goal) ||
+      !['beginner', 'intermediate', 'advanced'].includes(profile.level) ||
       !MINUTES.includes(profile.minutes) || !Array.isArray(profile.days)) return null
   if (unique(profile.days).length !== profile.days.length) return null
   const days = weekdayOrder.filter(d => Number.isInteger(d) && d >= 0 && d <= 6 && profile.days.includes(d))
   if (!days.length || days.length > MAX_DAYS || unique(days).length !== days.length ||
       profile.days.some(d => !days.includes(d))) return null
   const avoid = Array.isArray(profile.avoid) ? profile.avoid : []
-  const experienced = profile.level === 'intermediate'
+  const advanced = profile.level === 'advanced'
+  const experienced = profile.level !== 'beginner'
   const strength = profile.goal === 'strength'
   const muscle = profile.goal === 'muscle'
+  // Recovery choices are self-reported, not inferred from body size or a diagnosis.
+  const reduced = profile.workActivity === 'physical' || profile.sleep === 'short' || profile.recovery === 'low'
   const restSec = strength ? (experienced ? 120 : 90) : (muscle ? 75 : 60)
-  const split = days.length === MAX_DAYS && !avoid.some(g => ['squat', 'hinge', 'push', 'pull'].includes(g))
+  const split = days.length >= 4 && !avoid.some(g => ['squat', 'hinge', 'push', 'pull'].includes(g))
   const hasAdjacent = days.some(d => days.includes((d + 1) % 7))
+  const highFrequency = days.length > 4
+  // Five/six/seven available days need not mean five/six/seven hard lifting days.
+  // Experienced six-day schedules use PPL; the seventh is deliberately light.
+  // Beginners and low-recovery profiles get at most four resistance sessions.
+  const ppl = highFrequency && split && experienced && !reduced && days.length >= 6
+  const pattern = ppl
+    ? ['push', 'pull', 'legs', 'push', 'pull', 'legs', 'light']
+    : highFrequency
+      ? ['upper', 'lower', 'light', 'upper', 'lower', 'light', 'light']
+      : split ? ['upper', 'lower', 'upper', 'lower'] : days.map(() => 'full')
   const sessions = days.map((day, index) => {
-    const slots = split ? (index % 2 ? LOWER : UPPER) : ALL
+    let kind = pattern[index]
+    if (!split && !highFrequency) kind = 'full'
+    const slots = kind === 'push' ? PUSH : kind === 'pull' ? PULL : kind === 'legs' ? LEGS
+      : kind === 'upper' ? UPPER : kind === 'lower' ? LOWER : kind === 'light' ? LIGHT_GROUPS : ALL
     const ex = []
     for (const group of slots) {
       if (avoid.includes(group)) continue
-      const options = MOVES[profile.equipment][group].filter(id => validGear(profile.equipment, id))
-      if (group === 'push' && profile.equipment === 'bodyweight' && !experienced) options.splice(1)
-      if (group === 'bonus' && profile.minutes <= 30) continue
+      // Light technique sessions use only reviewed bodyweight moves, regardless of gym gear.
+      const options = (kind === 'light' ? MOVES.bodyweight[group] : MOVES[profile.equipment][group])
+        .filter(id => validGear(kind === 'light' ? 'bodyweight' : profile.equipment, id))
+      if (group === 'push' && (profile.equipment === 'bodyweight' || kind === 'light') && !experienced) options.splice(1)
+      if (group === 'bonus' && profile.minutes <= 30 && kind !== 'light') continue
       const id = options[(split ? Math.floor(index / 2) : index) % options.length]
       if (!id) continue
-      const defaultSets = (muscle || strength) && experienced && profile.minutes >= 30 && (split || !hasAdjacent) ? 3 : 2
-      const row = { id, group, options, sets: group === 'bonus' ? 2 : defaultSets, restSec,
-        reps: strength ? 6 : muscle ? (experienced ? 12 : 10) : 8 }
-      ex.push(id === TIME_ID ? { ...row, sec: experienced ? 30 : 20, reps: undefined } : row)
+      const defaultSets = kind === 'light' || reduced ? 1
+        : advanced && (strength || muscle) && profile.minutes >= 45 && (split || !hasAdjacent) ? 3
+        : highFrequency ? 2
+        : (muscle || strength) && experienced && profile.minutes >= 30 && (split || !hasAdjacent) ? 3 : 2
+      const row = { id, group, options, sets: kind === 'light' || reduced ? 1 : group === 'bonus' ? 2 : defaultSets, restSec,
+        reps: kind === 'light' ? 6 : strength ? 6 : muscle ? (experienced ? 12 : 10) : ['fitness','fat-loss'].includes(profile.goal) ? 10 : 8 }
+      ex.push(id === TIME_ID ? { ...row, sec: kind === 'light' ? 15 : experienced ? 30 : 20, reps: undefined } : row)
+      if (kind === 'light' && ex.length >= 2) break
+    }
+    // With exclusions, fall back to a permitted light movement rather than silently removing a chosen weekday.
+    if (!ex.length && kind !== 'full' && kind !== 'light') {
+      kind = 'light'
+      for (const group of LIGHT_GROUPS) {
+        if (avoid.includes(group)) continue
+        const options = MOVES.bodyweight[group].filter(id => validGear('bodyweight', id))
+        if (!options.length) continue
+        const id = options[0]
+        ex.push({id, group, options, sets:1, restSec:60, ...(id === TIME_ID ? {sec:15} : {reps:6})})
+        break
+      }
     }
     // Keep the selected patterns when possible rather than throwing away whole movements.
     while (estimateProfileSession(ex) > profile.minutes && ex.some(row => row.sets > 1)) {
       const row = [...ex].reverse().find(move => move.sets > 1)
       row.sets -= 1
     }
-    return { day, kind: split ? (index % 2 ? 'lower' : 'upper') : 'full', ex }
+    return { day, kind, ex }
   })
-  const rpe = experienced && (strength || muscle) ? [6.5, 7, 7.5, 6] : [6, 6, 7, 6]
+  const rpe = reduced ? [5, 5, 6, 5] : advanced && (strength || muscle) ? [7, 7.5, 8, 6] : experienced && (strength || muscle) ? [6.5, 7, 7.5, 6] : [6, 6, 7, 6]
   // Logged sets still go through the app's existing progression rules. Never promise a
   // bodyweight "deload" will reduce load, or guess a new user's starting weight.
   return { sessions, weeks: rpe.map((r, i) => ({ rpe: r, ...(i === 3 && { deload: true }) })),
-    minutes: profile.minutes, split, hasAdjacent }
+    minutes: profile.minutes, split, hasAdjacent, highFrequency, ppl, reduced }
 }
 
 export function swapProfileMove(row, id) {
@@ -101,7 +139,7 @@ export function swapProfileMove(row, id) {
 export function changeProfileSets(session, rowIndex, delta, minutes) {
   if (![-1, 1].includes(delta) || !session.ex[rowIndex]) return session
   const sets = session.ex[rowIndex].sets + delta
-  if (sets < 1 || sets > 3) return session
+  if (sets < 1 || sets > (session.kind === 'light' ? 1 : 3)) return session
   const ex = session.ex.map((row, i) => i === rowIndex ? { ...row, sets } : row)
   return estimateProfileSession(ex) <= minutes ? { ...session, ex } : session
 }

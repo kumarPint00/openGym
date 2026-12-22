@@ -18,21 +18,62 @@ const groupNames = () => ({
   pull: t('Pulling & upper back'), core: t('Core work'), bonus: t('Accessory exercises'),
 })
 
-function ProfileSelect({ label, value, onChange, options }) {
+function ProfileSelect({ label, value, onChange, options, optional = false }) {
   return <label className="vp-field">{label}
-    <select className="input" value={value} onChange={e => onChange(e.target.value)} required>
-      <option value="" disabled>{t('Choose one')}</option>
+    <select className="input" value={value} onChange={e => onChange(e.target.value)} required={!optional}>
+      <option value="" disabled={!optional}>{optional ? t('Not specified') : t('Choose one')}</option>
       {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
     </select>
   </label>
 }
 
+const emptyProfile = () => ({ goal: '', level: '', equipment: '', days: [], minutes: '', avoid: [],
+  age: '', height: '', weight: '', diet: '', workActivity: '', workSchedule: '', sleep: '', recovery: '' })
+const kindName = kind => ({ upper: t('Upper body'), lower: t('Lower body'), full: t('Full body'),
+  push: t('Push'), pull: t('Pull'), legs: t('Legs'), light: t('Light technique day') })[kind] || t('Full body')
+function OptionalNumber({ label, value, onChange, min, max, step = 1 }) {
+  return <label className="vp-field">{label}<input className="input" type="number" inputMode="decimal" min={min} max={max} step={step}
+    value={value} onChange={e => onChange(e.target.value)} /></label>
+}
+
+// Separate from workout sync/backup. Personal answers are stored only by opt-in and
+// isolated to the current local guest or signed-in account.
+function localProfileKey(userId, guest) {
+  return userId ? 'vital-planner-profile-v2:' + encodeURIComponent(userId) : guest ? 'vital-planner-profile-v2:guest' : null
+}
+function readProfile(key) {
+  if (!key) return null
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || 'null')
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+    const clean = emptyProfile()
+    for (const key of Object.keys(clean)) {
+      if (key === 'days') clean.days = Array.isArray(data.days) ? [...new Set(data.days.filter(v => Number.isInteger(v) && v >= 0 && v <= 6))] : []
+      else if (key === 'avoid') clean.avoid = Array.isArray(data.avoid) ? data.avoid.filter(v => PROFILE_GROUPS.includes(v)) : []
+      else if (typeof data[key] === 'string') clean[key] = data[key].slice(0, 100)
+    }
+    return clean
+  } catch { return null }
+}
 export default function VitalProfilePlanner() {
+  const userId = useStore(s => s.user?.id)
+  const guest = useStore(s => s.isGuest())
+  const key = localProfileKey(userId, guest)
+  return <ProfilePlanner key={key || 'unremembered'} storageKey={key}/>
+}
+
+function ProfilePlanner({storageKey}) {
   const navigate = useNavigate()
   const ws = useStore(s => weekStartOf(s.S))
   const order = weekOrder(ws)
   const update = useStore(s => s.update)
-  const [profile, setProfile] = useState({ goal: '', level: '', equipment: '', days: [], minutes: '', avoid: [] })
+  const [profile, setProfile] = useState(() => readProfile(storageKey) || emptyProfile())
+  const [remember, setRemember] = useState(() => !!readProfile(storageKey))
+  const [rememberStatus, setRememberStatus] = useState('')
+  const forgetProfile = () => {
+    try { if (storageKey) localStorage.removeItem(storageKey) } catch { setRememberStatus(t('Could not clear saved answers.')); return }
+    setRemember(false); setRememberStatus(t('Saved answers cleared from this device.'))
+  }
   const [draft, setDraft] = useState(null)
   const [description, setDescription] = useState('')
   const [prefillStatus,setPrefillStatus] = useState('')
@@ -41,9 +82,9 @@ export default function VitalProfilePlanner() {
   const [saved, setSaved] = useState(false)
   const title = useRef(null)
   const labels = groupNames()
-  const goals = { basics: t('Build a training habit'), strength: t('Gain strength'), muscle: t('Build muscle') }
+  const goals = { basics: t('Build a training habit'), strength: t('Gain strength'), muscle: t('Build muscle'), fitness: t('General fitness'), 'fat-loss': t('Fat loss') }
   const gear = { bodyweight: t('Bodyweight only'), dumbbells: t('Dumbbells and floor space'), gym: t('Full gym with machines and free weights') }
-  const experience = { beginner: t('New or returning'), intermediate: t('Training regularly') }
+  const experience = { beginner: t('New or returning'), intermediate: t('Intermediate — training regularly'), advanced: t('Advanced — experienced resistance training') }
   const set = (key, value) => { setProfile(p => ({ ...p, [key]: value })); setError('') }
   const switchStep = (next) => {
     setDraft(next)
@@ -59,6 +100,10 @@ export default function VitalProfilePlanner() {
       setError(t('No workouts fit these choices. Allow a movement or change your schedule.'))
       return
     }
+    if (remember && storageKey) {
+      try { localStorage.setItem(storageKey, JSON.stringify(profile)); setRememberStatus('') }
+      catch { setRememberStatus(t('Could not remember answers on this device.')) }
+    }
     if (!name.trim()) setName(t('My 4-week plan'))
     switchStep(result)
   }
@@ -69,9 +114,8 @@ export default function VitalProfilePlanner() {
     let p
     update(s => {
       p = saveProfileDraft(s, draft, name, (session, i) =>
-        session.kind === 'upper' ? t('Upper body · {0}', t(DAYS[session.day]))
-          : session.kind === 'lower' ? t('Lower body · {0}', t(DAYS[session.day]))
-            : t('Full body · Session {0}', i + 1))
+        session.kind === 'full' ? t('Full body · Session {0}', i + 1)
+          : kindName(session.kind) + ' · ' + t(DAYS[session.day]))
     })
     if (!p) { setError(t('Could not save this plan. Check the sessions and try again.')); return }
     setSaved(true)
@@ -102,9 +146,34 @@ export default function VitalProfilePlanner() {
         <ProfileSelect label={t('Equipment available')} value={profile.equipment} onChange={v => set('equipment', v)} options={Object.entries(gear)} />
         <ProfileSelect label={t('Time per workout')} value={profile.minutes} onChange={v => set('minutes', v)} options={PROFILE_DURATIONS.map(n => [n, t('{0} minutes', n)])} />
       </div>
+      <section className="card vp-personal">
+        <h2>{t('About you (optional)')}</h2>
+        <p className="small dim">{t('Use your own current information. Body measurements do not determine your starting load or medical risk. Answers stay on this device; remembering them is optional.')}</p>
+        <div className="vp-grid">
+          <OptionalNumber label={t('Age (years, adults only)')} value={profile.age} onChange={v => set('age', v)} min={18} max={100} />
+          <OptionalNumber label={t('Height (cm)')} value={profile.height} onChange={v => set('height', v)} min={100} max={250} step={0.1}/>
+          <OptionalNumber label={t('Body weight (kg)')} value={profile.weight} onChange={v => set('weight', v)} min={30} max={300} step={0.1}/>
+          <ProfileSelect optional label={t('Diet preference')} value={profile.diet} onChange={v => set('diet', v)} options={[
+            ['mixed',t('Mixed diet')],['vegetarian',t('Vegetarian')],['vegan',t('Vegan')],['other',t('Other')]]}/>
+          <ProfileSelect optional label={t('Daily work and activity')} value={profile.workActivity} onChange={v => set('workActivity', v)} options={[
+            ['desk',t('Mostly sitting')],['active',t('Standing or walking')],['physical',t('Physically demanding work')]]}/>
+          <ProfileSelect optional label={t('Work schedule')} value={profile.workSchedule} onChange={v => set('workSchedule', v)} options={[
+            ['regular',t('Regular daytime hours')],['night',t('Night shifts')],['rotating',t('Rotating or irregular shifts')]]}/>
+          <ProfileSelect optional label={t('Typical sleep')} value={profile.sleep} onChange={v => set('sleep', v)} options={[
+            ['short',t('Less than 6 hours')],['moderate',t('6–7 hours')],['adequate',t('7 or more hours')]]}/>
+          <ProfileSelect optional label={t('Current recovery')} value={profile.recovery} onChange={v => set('recovery', v)} options={[
+            ['low',t('Often tired or under-recovered')],['normal',t('Usually feel recovered')]]}/>
+        </div>
+        {storageKey && <div className="vp-personal-memory">
+          <label><input type="checkbox" checked={remember} onChange={e=>{if(e.target.checked){setRemember(true);setRememberStatus('')}else forgetProfile()}} /> {t('Remember my answers on this device')}</label>
+          <p className="small dim">{t('Not synced or included in your training backup. Avoid remembering personal answers on a shared device.')}</p>
+          <Button type="button" variant="ghost" onClick={forgetProfile}>{t('Forget saved answers')}</Button>
+          {rememberStatus && <p role="status" className="small">{rememberStatus}</p>}
+        </div>}
+      </section>
       <fieldset className="card vp-options">
         <legend>{t('Which days work for you?')}</legend>
-        <p className="small dim">{t('Pick between 1 and 4 days.')}</p>
+        <p className="small dim">{t('Pick between 1 and 7 days. Longer schedules can include light days.')}</p>
         <div className="vp-days">{order.map(day => <button key={day} type="button" className={'chip' + (profile.days.includes(day) ? ' on' : '')}
           aria-label={t(DAYN[day])} aria-pressed={profile.days.includes(day)} disabled={profile.days.length >= PROFILE_MAX_DAYS && !profile.days.includes(day)}
           onClick={() => set('days', profile.days.includes(day) ? profile.days.filter(d => d !== day) : [...profile.days, day])}>{t(DAYS[day])}</button>)}</div>
@@ -125,8 +194,17 @@ export default function VitalProfilePlanner() {
       <p className="vp-lead">{goals[profile.goal]} · {gear[profile.equipment]} · {t('Up to {0} minutes per session', draft.minutes)}</p>
       <div className="card vp-overview">
         <h2>{t('Why this plan')}</h2>
-        <p>{draft.split ? t('Alternating upper- and lower-body days limits repeating the same movements back to back.')
+        <p>{draft.ppl ? t('Push, pull and legs alternate to spread work across muscle groups.')
+          : draft.highFrequency ? t('Your available days include planned light technique sessions to limit weekly lifting volume.')
+          : draft.split ? t('Alternating upper- and lower-body days limits repeating the same movements back to back.')
           : t('Full-body sessions give you several movement patterns in the days you chose.')}</p>
+        {draft.sessions.some(s => s.kind === 'light') && <p className="small">{t('Keep light sessions easy. Rest instead if you need recovery; light days are not extra hard workouts.')}</p>}
+        {draft.reduced && <p className="small">{t('Your work activity, sleep or recovery answers suggest starting with fewer sets and lower effort.')}</p>}
+        {profile.level === 'advanced' && !draft.reduced && <p className="small">{t('Advanced training uses a higher planned effort for strength and muscle goals, while keeping a lighter fourth week.')}</p>}
+        {profile.workSchedule && profile.workSchedule !== 'regular' && <p className="small">{t('With irregular or night shifts, place workouts after sufficient rest rather than forcing a fixed time.')}</p>}
+        {(profile.age || profile.height || profile.weight) && <p className="small">{t('Your baseline: {0}', [profile.age && t('{0} years',profile.age),profile.height && t('{0} cm',profile.height),profile.weight && t('{0} kg',profile.weight)].filter(Boolean).join(' · '))} · {t('Choose starting loads by controlled movement, not body size.')}</p>}
+        {profile.diet && <p className="small">{profile.diet === 'vegan' || profile.diet === 'vegetarian' ? t('Plan regular meals with protein-rich foods such as beans, lentils or tofu, and drink water.') : t('Plan regular meals with protein-rich foods, and drink water.')}</p>}
+        {profile.goal === 'fat-loss' && <p className="small">{t('This plan focuses on sustainable activity and resistance training, not a calorie prescription or a promised weight change.')}</p>}
         {draft.hasAdjacent && !draft.split && <p className="small">{t('You picked back-to-back days. Keep the effort comfortable or spread out the days if you need more recovery.')}</p>}
         {profile.equipment === 'bodyweight' && !profile.avoid.includes('pull') && <p className="small">{t('Without pulling equipment, upper-back floor work replaces rows and pulldowns.')}</p>}
         {profile.avoid.length > 0 && <p className="small">{t('Left out: {0}', profile.avoid.map(g => labels[g]).join(', '))}</p>}
@@ -137,7 +215,7 @@ export default function VitalProfilePlanner() {
         <p className="small dim">{t('Start with a load you control and finish sets with reps to spare. In week 4, use lighter weights or stop earlier on bodyweight sets. Nothing here requires testing a maximum.')}</p>
       </div>
       {draft.sessions.map((session, index) => <section className="card vp-session" key={session.day}>
-        <header><h2>{t(DAYN[session.day])} · {session.kind === 'upper' ? t('Upper body') : session.kind === 'lower' ? t('Lower body') : t('Full body')}</h2>
+        <header><h2>{t(DAYN[session.day])} · {kindName(session.kind)}</h2>
           <span className="tag acc">{t('About {0} min', estimateProfileSession(session.ex))}</span></header>
         <ul>{session.ex.map((row, j) => {
           const exercise = exerciseNameText(exOr(row.id))

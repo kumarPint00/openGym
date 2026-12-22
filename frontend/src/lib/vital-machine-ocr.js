@@ -1,6 +1,6 @@
 import { appBase } from './app-base.js'
 
-import { canScanMachinePhoto } from './vital-machine-scan.js'
+import { canScanMachinePhoto, matchMachineLabels } from './vital-machine-scan.js'
 const targetEdge = 1600
 
 function decode(url) {
@@ -60,7 +60,21 @@ export async function scanMachinePhoto(file, { signal } = {}) {
         check()
         await worker.setParameters({ tessedit_pageseg_mode:'11' })
         const { data } = await worker.recognize(canvas)
-        return { text:data.text || '', confidence:data.confidence || 0 }
+        const first = { text:data.text || '', confidence:data.confidence || 0 }
+        if (matchMachineLabels(first.text).length) return first
+        // A very close camera label can contain glyphs too large for sparse-text
+        // segmentation. Try a smaller, single-block image within the same timeout.
+        check()
+        const small = document.createElement('canvas')
+        const scale = Math.min(1, 800 / Math.max(canvas.width, canvas.height))
+        small.width = Math.max(1, Math.round(canvas.width * scale))
+        small.height = Math.max(1, Math.round(canvas.height * scale))
+        small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height)
+        await worker.setParameters({ tessedit_pageseg_mode:'6' })
+        const { data: retry } = await worker.recognize(small)
+        return matchMachineLabels(retry.text).length
+          ? {text:retry.text || '', confidence:retry.confidence || 0}
+          : first
       })(),
     ])
     return result

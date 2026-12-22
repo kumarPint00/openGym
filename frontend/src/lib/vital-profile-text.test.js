@@ -11,3 +11,5 @@ it('does not infer negated equipment, days or medical limitations',()=>{
   expect(profileTextPrefill('beginner with knee pain, full gym').medical).toBe(true)
   expect(profileTextPrefill('beginner with knee pain, full gym').values).toEqual({})
 })
+
+it('prefills advanced and seven explicit weekdays',()=>{expect(profileTextPrefill('Advanced, build muscle, full gym, 60 minutes, Monday Tuesday Wednesday Thursday Friday Saturday Sunday').values).toMatchObject({level:'advanced',days:[0,1,2,3,4,5,6]})})

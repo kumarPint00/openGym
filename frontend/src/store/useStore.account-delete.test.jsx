@@ -29,6 +29,8 @@ const stash = () => ({
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('gym_owner', USER.id)
+  localStorage.setItem('vital-planner-profile-v2:user-1','{"weight":"82"}')
+  localStorage.setItem('vital-planner-profile-v2:user-2','{"weight":"91"}')
   localStorage.setItem('gym_stash', JSON.stringify(stash()))
   api.mockReset(); toast.mockReset(); stopRest.mockReset()
   useStore.setState({ S: S0(), user: USER, ready: true, sync: { ...fresh }, config: null })
@@ -46,6 +48,8 @@ describe('deleteAccount', () => {
     expect(api).toHaveBeenCalledWith('/api/account/delete', { method: 'POST', body: JSON.stringify({ name: 'One', current: 'correct horse battery staple' }) })
     const st = useStore.getState()
     expect(st.user).toBeNull()
+    expect(localStorage.getItem('vital-planner-profile-v2:user-1')).toBeNull()
+    expect(localStorage.getItem('vital-planner-profile-v2:user-2')).toBe('{"weight":"91"}')
     expect(st.S.workouts).toEqual([])
     expect(st.S.active).toBeFalsy()
     expect(stopRest).toHaveBeenCalled()
@@ -59,6 +63,7 @@ describe('deleteAccount', () => {
 
     const st = useStore.getState()
     expect(st.user).toEqual(USER)
+    expect(localStorage.getItem('vital-planner-profile-v2:user-1')).toBe('{"weight":"82"}')
     expect(st.S.workouts.map(w => w.id)).toEqual(['w1'])
     expect(st.S.active?.id).toBe('run')
     expect(stopRest).not.toHaveBeenCalled()

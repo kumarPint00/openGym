@@ -26,9 +26,9 @@ const CHOICES = 24
 // The self-timer's steps, in seconds: off, then the delays the shutter can wait.
 const TIMERS = [0, 5, 10, 20]
 
-export default function PhotoCamera({ photos, onTaken, close, capture = frameToBlob }) {
+export default function PhotoCamera({ photos, onTaken, close, capture = frameToBlob, machineLabel = false }) {
   const videoRef = useRef(null)
-  const [facing, setFacing] = useState('user')                // the front camera first, the way a progress photo is usually taken
+  const [facing, setFacing] = useState(machineLabel ? 'environment' : 'user') // the front camera first, the way a progress photo is usually taken
   const [error, setError] = useState(null)               // null, 'denied' or 'unavailable'
   const [live, setLive] = useState(false)               // the video is playing: until then nothing but black
   const [mirror, setMirror] = useState(false)             // the front camera's preview is shown mirrored, as in any camera app
@@ -144,18 +144,19 @@ export default function PhotoCamera({ photos, onTaken, close, capture = frameToB
         them, so the bar never changes height and the frame does not move when the shutter is pressed. */}
     <div className="pp-cam-controls">
       <div style={shot ? { visibility: 'hidden' } : undefined}>
-        <label className="pp-cam-op" dir="ltr">
+        {!machineLabel && <label className="pp-cam-op" dir="ltr">
           <span>{t('Opacity')}</span>
           <input type="range" min="0" max="100" value={Math.round(opacity * 100)} data-swipe-ignore onChange={e => setOpacity(+e.target.value / 100)} />
-        </label>
+        </label>}
+        {machineLabel && <p className="small" style={{textAlign:'center'}}>{t('Frame the printed machine name in good light.')}</p>}
         <div className="pp-cam-row">
-          <Button variant="tinted" size="sm" onClick={() => setChoosing(c => !c)}>{t('Overlay: {0}', label)}</Button>
+          {machineLabel ? <span /> : <Button variant="tinted" size="sm" onClick={() => setChoosing(c => !c)}>{t('Overlay: {0}', label)}</Button>}
           <button type="button" className={'pp-shutter' + (count !== null ? ' timing' : '')} aria-label={count !== null ? t('Cancel') : t('Take photo')} disabled={!!error || !live || busy} onClick={press}><span /></button>
-          <button type="button" className={'pp-cam-timer' + (timer ? ' on' : '')} disabled={count !== null}
+          {machineLabel ? <span /> : <button type="button" className={'pp-cam-timer' + (timer ? ' on' : '')} disabled={count !== null}
             aria-label={t('Self-timer') + (timer ? ': ' + tn('{0} second', '{0} seconds', timer) : '')}
             onClick={() => setTimer(TIMERS[(TIMERS.indexOf(timer) + 1) % TIMERS.length])}>
             <Icon name="timer" />{timer > 0 && <span>{timer}</span>}
-          </button>
+          </button>}
         </div>
       </div>
       {shot && <div className="pp-cam-actions">

@@ -69,7 +69,7 @@ const opts = {executablePath:process.env.CHROME_BIN, args:process.env.VITAL_QA_S
         await page.waitForURL(u=>/^#\/plan\/r\//.test(u.hash))
         await page.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1') || '{}').routines?.some(r=>r.ex.some(x=>x.id==='0739')))
         await page.goto(root+'#/explore?tab=machine')
-        await attach(files[1],'Take a label photo')
+        await attach(files[1],'Use camera app')
         await page.getByRole('status').filter({hasText:/No supported label/}).waitFor({timeout:45000})
         await page.getByLabel('Machine type',{exact:true}).selectOption('shoulder-press')
         await page.getByRole('radio',{name:/lever shoulder press/i}).first().check()

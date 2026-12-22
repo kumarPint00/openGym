@@ -27,3 +27,10 @@
 .vp-text-prefill {display:grid;gap:12px;}
 .vp-text-prefill textarea {width:100%;min-width:0;resize:vertical;font:inherit;padding:12px;line-height:1.4;}
 .vp-text-prefill p {margin:0;}
+
+.vp-personal { display: grid; gap: 12px; }
+.vp-personal p { margin: 0; }
+
+.vp-personal-memory { display: grid; gap: 8px; }
+.vp-personal-memory label { display: flex; gap: 10px; align-items: center; }
+.vp-personal-memory input[type=checkbox] { width: 22px; min-height: 22px; flex: none; }

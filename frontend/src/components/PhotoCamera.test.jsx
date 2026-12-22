@@ -51,6 +51,13 @@ describe('the camera', () => {
     expect(tracks[0].stop).toHaveBeenCalled()
     root = createRoot(document.createElement('div'))   // for afterEach
   })
+  it('opens rear-facing label capture without progress-photo overlays', async () => {
+    await mount({machineLabel:true, photos:[]})
+    expect(getUserMedia).toHaveBeenCalledWith({video:{facingMode:{ideal:'environment'}},audio:false})
+    expect(host.textContent).toContain('Frame the printed machine name')
+    expect(host.textContent).not.toContain('Overlay:')
+    expect(button('Take photo')).toBeTruthy()
+  })
   it('flips to the rear camera and stops the first stream', async () => {
     await mount()
     await act(async () => { button('Flip camera').click() })

@@ -6,8 +6,8 @@ export function profileTextPrefill(text) {
   const s=String(text??'').trim().toLowerCase().slice(0,500)
   const values={}, ambiguous=[]
   const one=(field,choices)=>{const m=choices.filter(([,re])=>re.test(s)); if(m.length===1)values[field]=m[0][0];else if(m.length>1)ambiguous.push(field)}
-  one('goal',[['strength',/\b(?:gain strength|get stronger|strength training|strength)\b/],['muscle',/\b(?:build muscle|hypertrophy|muscle gain)\b/],['basics',/\b(?:habit|general fitness|get started|consistency)\b/]])
-  one('level',[['beginner',/\b(?:beginner|new to training|returning)\b/],['intermediate',/\b(?:intermediate|training regularly|experienced)\b/]])
+  one('goal',[['strength',/\b(?:gain strength|get stronger|strength training|strength)\b/],['muscle',/\b(?:build muscle|hypertrophy|muscle gain)\b/],['basics',/\b(?:habit|get started|consistency)\b/],['fitness',/\b(?:general fitness|endurance)\b/],['fat-loss',/\b(?:fat loss|lose fat)\b/]])
+  one('level',[['beginner',/\b(?:beginner|new to training|returning)\b/],['intermediate',/\b(?:intermediate|training regularly|experienced)\b/],['advanced',/\badvanced\b/]])
   one('equipment',[['bodyweight',/\b(?:bodyweight only|no equipment|without equipment)\b/],['dumbbells',/\b(?:dumbbells? only|only dumbbells?|dumbbells? and floor)\b/],['gym',/\b(?:full gym|commercial gym|machines and free weights)\b/]])
   const durations=[...new Set([...s.matchAll(/\b(\d{1,3})\s*(?:min(?:ute)?s?)\b/g)].map(m=>Number(m[1])))]
   if (durations.length===1&&PROFILE_DURATIONS.includes(durations[0]))values.minutes=String(durations[0]);else if(durations.length)ambiguous.push('minutes')

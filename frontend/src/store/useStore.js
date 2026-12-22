@@ -1143,6 +1143,12 @@ export const useStore = create((set, get) => {
   // it sees the new copy, or it joins its own copy of the account into it (QA 2026-10-06).
   const clearLocalSession = () => {
     const hadMedia = keptHashes(get().S).size > 0
+    // Planner answers may include personal measurements and recovery preferences. They
+    // are never synced; sign-out/account deletion must not leave them on a shared device.
+    try {
+      const owner = get().user?.id || (get().isGuest() ? null : localStorage.getItem('gym_owner'))
+      localStorage.removeItem('vital-planner-profile-v2:' + (owner ? encodeURIComponent(owner) : 'guest'))
+    } catch { /* storage may be unavailable */ }
     get().setUser(null)
     localStorage.removeItem('gym_guest')
     forgetSync()
