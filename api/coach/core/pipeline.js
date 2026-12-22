@@ -13,6 +13,7 @@
 import { CONTRACT } from './payload.js';
 import { buildPrompt, buildPromptParts } from './prompt.js';
 import { SCHEMAS } from './schemas.js';
+import {VITAL_PLAN_SCHEMA,expandVitalPlan} from './vital-plan-schema.js';
 import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
 import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
@@ -32,7 +33,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   const r = await adapter.invoke({
     cfg,
     prompt: split ? parts.user : parts.system + '\n\n---\n\n' + parts.user,
-    ...(split ? { system: parts.system, schema: SCHEMAS[parts.task] || null } : {}),
+    ...(split ? { system: parts.system, schema: kind==='create'&&payload.coachProfile?.vitalPlan===true?VITAL_PLAN_SCHEMA:(SCHEMAS[parts.task] || null) } : {}),
     model: model || null, timeoutMs, vitalPlan:kind==='create'&&payload.coachProfile?.vitalPlan===true, ...invokeOpts
   });
 
@@ -83,7 +84,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   // when every change can be placed exactly, and then judged as the plan it now is.
   const answer = kind === 'create' && isChangeList(parsed.value)
     ? changesOntoPlan(payload.refine?.previous, parsed.value) || parsed.value
-    : parsed.value;
+    : kind==='create'&&payload.coachProfile?.vitalPlan===true?expandVitalPlan(parsed.value,payload.coachProfile):parsed.value;
   const checked = kind === 'review'
     ? validateReview(parsed.value, payload.plan, { customIds, customNames, equipment, offered, noDumbbells, machines })
     : kind === 'debrief'

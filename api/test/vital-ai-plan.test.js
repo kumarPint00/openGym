@@ -19,3 +19,19 @@ test('VITAL plan validates exact schedule, equipment, duration and reduced recov
  assert.equal(validatePlan({...bundle,routines:[{...bundle.routines[0],ex:ids.map(id=>({id,sets:3,reps:8}))}]},ctx).ok,false)
  assert.equal(validatePlan({...bundle,routines:[{...bundle.routines[0],ex:[{id:'0025',sets:2,reps:8}]}]},ctx).ok,false)
 })
+
+import {expandVitalPlan,VITAL_PLAN_SCHEMA} from '../coach/core/vital-plan-schema.js'
+import {localOllamaUrl,invokeVitalOllama} from '../coach/core/adapters/vital-ollama.js'
+test('compact plan preserves exact selected days and rejects malformed target and repeated days',()=>{
+ const p=payload(),id=p.library[0].id,ctx={offered:new Set(p.library.map(e=>e.id)),equipment:intake.equipment,daysPerWeek:3,preferredDays:[1,3,5],sessionMin:45,vitalPlan:true,vitalReduced:true};
+ const sessions=[1,3,5].map(day=>({day,name:'Training',ex:[{id,sets:2,reps:8}]}));const value={name:'Selected days',coach_contract:1,sessions};
+ const expanded=expandVitalPlan(value,intake);assert.equal(validatePlan(expanded,ctx).ok,true);assert.equal(expanded.routines[0].ex[0].prog,'steady');
+ assert.deepEqual(expandVitalPlan({...value,sessions:[sessions[0],sessions[0]]},intake),{});assert.deepEqual(expandVitalPlan({...value,sessions:[{...sessions[0],ex:[{id,sets:2}]}]},intake),{});
+ assert.equal(expandVitalPlan({...value,sessions:[{...sessions[0],ex:[{id,sets:2,sec:30}]}]},intake).routines[0].ex[0].prog,'off');
+});
+test('Ollama native transport is restricted to local non-cloud endpoints, sends schema and forbids redirects',async()=>{
+ assert.equal(localOllamaUrl('http://127.0.0.1:11434/v1','qwen2.5-coder:3b',''),'http://127.0.0.1:11434/api/chat');
+ for(const base of ['https://127.0.0.1:11434','http://example.com:11434','http://127.0.0.1:11434/sneaky','http://user:pass@127.0.0.1:11434']) assert.equal(localOllamaUrl(base,'qwen:3b',''),null);
+ assert.equal(localOllamaUrl('http://localhost:11434','qwen:cloud',''),null);assert.equal(localOllamaUrl('http://localhost:11434','qwen:3b','token'),null);
+ const result=await invokeVitalOllama('http://127.0.0.1:11434/api/chat',{model:'qwen:3b',prompt:'synthetic',schema:VITAL_PLAN_SCHEMA,timeoutMs:1000,fetch:async(url,o)=>{assert.equal(o.redirect,'error');assert.deepEqual(JSON.parse(o.body).format,VITAL_PLAN_SCHEMA);return {ok:true,json:async()=>({message:{content:'{}'}})}}});assert.equal(result.code,0);
+});

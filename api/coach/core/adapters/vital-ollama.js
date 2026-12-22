@@ -8,7 +8,7 @@ export function localOllamaUrl(base,model,key){
    ? u.origin+'/api/chat':null
  }catch{return null}
 }
-export async function invokeVitalOllama(url,{model,prompt,system,timeoutMs=300000,maxTokens=4096,fetch:fetchImpl=globalThis.fetch,signal}){
+export async function invokeVitalOllama(url,{model,prompt,system,schema,timeoutMs=300000,maxTokens=4096,fetch:fetchImpl=globalThis.fetch,signal}){
  const abort=new AbortController()
  const cancel=()=>abort.abort()
  if(signal?.aborted)return {code:1,timedOut:true,stderr:'cancelled'}
@@ -18,7 +18,7 @@ export async function invokeVitalOllama(url,{model,prompt,system,timeoutMs=30000
  const call=(async()=>{
   try{
    const r=await fetchImpl(url,{method:'POST',headers:{'Content-Type':'application/json'},signal:abort.signal,redirect:'error',
-    body:JSON.stringify({model,messages:[{role:'system',content:system||''},{role:'user',content:prompt}],stream:false,format:'json',
+    body:JSON.stringify({model,messages:[{role:'system',content:system||''},{role:'user',content:prompt}],stream:false,format:schema||'json',
      options:{num_ctx:8192,num_predict:Math.max(512,Math.min(4096,Number(maxTokens)||4096)),temperature:0},keep_alive:'1m'})})
    if(!r.ok)return {code:1,text:'',stderr:'Local Ollama returned HTTP '+r.status}
    const j=await r.json()
