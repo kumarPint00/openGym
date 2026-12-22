@@ -55,8 +55,8 @@ function nutritionField(foods, key) {
 export function wellnessTrainingDays(S, journal, from, to, deviceVitals = null) {
   const dates = new Map()
   const cursor = new Date(from + 'T12:00:00')
-  if (!Number.isFinite(cursor.getTime()) || from > to) return []
-  for (let i = 0; i < 84 && isoOf(cursor) <= to; i++, cursor.setDate(cursor.getDate()+1)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || !Number.isFinite(cursor.getTime()) || from > to || from < '1900-01-01' || to > '9998-12-31') return []
+  for (; isoOf(cursor) <= to; cursor.setDate(cursor.getDate()+1)) {
     const day = isoOf(cursor), data = journal?.[day]
     const foods = Array.isArray(data?.foods) ? data.foods : []
     const manual = data?.sleep_minutes
@@ -96,4 +96,38 @@ export function publicStrengthLevel({ lift, weight, reps, bodyweight, sex, age }
   const index = ratio >= thresholds[0] ? levelAt(ratio, thresholds) : -1
   return { estimated:est.mid, ratio, level:index < 0 ? null : LEVELS[index], thresholds,
     next: index >= LEVELS.length - 1 ? null : thresholds[index + 1] * Number(bodyweight) }
+}
+
+// Complete-case, same-day descriptive relationships. Do not treat unlogged
+// workouts/foods as zero and do not infer causation from selected observations.
+export function wellnessAssociations(rows) {
+  return ['sleep','kcal','protein'].map(key => {
+    const pairs = rows.flatMap(r => {
+      const x = key==='sleep' ? r.sleep?.minutes : r[key]?.partial ? null : r[key]?.value
+      return Number.isFinite(x) && r.workouts>0 && r.volumeCoverage===r.workouts && Number.isFinite(r.volume) ? [[x,r.volume]] : []
+    })
+    const n=pairs.length
+    if(n<10) return {key,n,r:null}
+    const mean = index => pairs.reduce((a,p)=>a+p[index],0)/n
+    const mx=mean(0),my=mean(1)
+    let xx=0,yy=0,xy=0
+    for(const [x,y] of pairs) { xx+=(x-mx)**2; yy+=(y-my)**2; xy+=(x-mx)*(y-my) }
+    return {key,n,r:xx>0 && yy>0 ? Math.max(-1,Math.min(1,xy/Math.sqrt(xx*yy))) : null}
+  })
+}
+
+export function wellnessCoverage(rows) {
+  return { days:rows.length, volume:rows.filter(r=>r.workouts>0 && r.volumeCoverage===r.workouts).length,
+    sleep:rows.filter(r=>r.sleep).length, kcal:rows.filter(r=>r.kcal&&!r.kcal.partial).length,
+    protein:rows.filter(r=>r.protein&&!r.protein.partial).length }
+}
+
+export function wellnessRange(today, horizon, workouts, journal, device) {
+  const date = new Date(today+'T12:00:00')
+  if(horizon!=='all') {
+    date.setDate(date.getDate()+1-Number(horizon))
+    return isoOf(date)
+  }
+  const valid = d => typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d>='1900-01-01' && d<=today
+  return [...(workouts||[]).map(workoutDay),...Object.keys(journal||{}),...Object.keys(device?.days||{}),today].filter(valid).sort()[0] || today
 }

@@ -13,6 +13,7 @@ const fmtRatio = r => new Intl.NumberFormat(dateLocale(), { maximumFractionDigit
 import { EXIDX } from '../lib/exercises.ts'
 import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.js'
 import Icon from './Icon.jsx'
+import { loggedCompetitionRank } from '../lib/competition-strength.js'
 import { Button, Segmented, Stepper } from './ui.jsx'
 import { isOn } from '../lib/modules.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
@@ -26,8 +27,14 @@ function LevelBar({ level }) {
   </div>
 }
 
+function CompetitionHint({ S, lv }) {
+  const rank=loggedCompetitionRank(lv,S)
+  if(!rank) return null
+  return <div className="small dim slevel-src">{t('Estimated competition comparison: {0}% midrank among {1} recorded names, age {2}, body mass {3} kg.',fmtRatio(rank.percentile),rank.n,rank.ageBand.join('–'),rank.bodyBand.join('–'))} {t('OpenPowerlifting historical raw tested meets; gym estimates and nearby weigh-ins are approximate, not judged results or population rankings.')}</div>
+}
+
 function SexHint({ S }) {
-  if (sexOf(S)) return <div className="small dim slevel-src">{t('Against published strength standards, worked out on this device.')}</div>
+  if (sexOf(S)) return <div className="small dim slevel-src">{t('Reference strength landmarks, calculated on this device; not population percentiles.')}</div>
   return <div className="small dim slevel-src">
     {t('Using the men’s table for now. Add your sex and year of birth for a fairer read.')}{' '}
     <button type="button" className="slevel-about" onClick={aboutYouSheet}>{t('About you')}</button>
@@ -56,6 +63,7 @@ export function StrengthLevelBlock({ exId }) {
     <div className="small muted">{lv.next
       ? t('{0} from an estimated 1RM of {1}', t(LEVEL_NAME[lv.next.name]), weightOf(lv, lv.next.weight, S.unit))
       : t('Top of the table. Take a bow.')}</div>
+    <CompetitionHint S={S} lv={lv} />
     <SexHint S={S} />
   </div>
 }
@@ -74,11 +82,11 @@ export function StrengthLevelsCard({ S }) {
       <h2 style={{ margin: 0 }}>{t('Strength levels')}</h2>
       <Button size="sm" icon="person" onClick={aboutYouSheet}>{t('About you')}</Button>
     </div>
-    {shown.map(lv => <div key={lv.lift} className="slevel-row" role="group"
+    {shown.map(lv => <div key={lv.lift}><div className="slevel-row" role="group"
       aria-label={(EXIDX[lv.id] ? exerciseNameText(EXIDX[lv.id]) : lv.id) + ': ' + t(LEVEL_NAME[lv.name]) + ', ' + t('{0} × body weight', fmtRatio(lv.ratio))}>
       <span className="slevel-ex">{EXIDX[lv.id] ? exerciseNameText(EXIDX[lv.id]) : lv.id}</span>
       <span className="slevel-meta" aria-hidden="true"><b>{t(LEVEL_NAME[lv.name])}</b> · {fmtRatio(lv.ratio)}×</span>
-    </div>)}
+    </div><CompetitionHint S={S} lv={lv}/></div>)}
     {rows.length > LEVEL_ROWS && <Button className="sbar-more" trailingIcon={all ? 'chevronUp' : 'chevronDown'} aria-expanded={all} aria-label={nameIn(t('Strength levels'), t(all ? 'Show less' : 'Show more'))}
       onClick={() => setAll(v => !v)}>{t(all ? 'Show less' : 'Show more')}</Button>}
     <SexHint S={S} />

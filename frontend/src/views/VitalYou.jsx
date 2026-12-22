@@ -85,7 +85,7 @@ export default function VitalYou() {
     ['/stats?section=lifts', t('Exercise progress'), t('Open lift trends, set history and estimated strength.')],
     ['/stats', t('Detailed stats'), t('Explore training activity and your progress charts.')],
     ['/calculators/1rm', t('Standalone 1RM calculator'), t('Estimate your maximum without using your workout history.')],
-    ['/calculators/strength', t('Standalone strength calculator'), t('Compare with bodyweight-based landmarks, not population rankings.')],
+    ['/calculators/strength', t('Standalone strength calculator'), t('Compare bodyweight landmarks and published competition cohorts.')],
     ...(isOn(S, 'body') ? [
       ['/measurements', t('Body measurements'), t('View and log measurements.')],
       ['/progress-photos', t('Progress photos'), t('Review photos you chose to keep.')],
