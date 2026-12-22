@@ -48,7 +48,7 @@
 .vital-home-workout-open { appearance: none; display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: start; gap: 10px; padding: 12px 10px; width: 100%; min-height: 64px; border: 0; border-radius: 13px; font: inherit; color: inherit; background: transparent; text-align: start; cursor: pointer; }
 .vital-home-workout-open:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .vital-home-workout-open:active { background: var(--surface-3); }
-.vital-home-workout-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: color-mix(in srgb, var(--acc) 17%, var(--surface-3)); color: var(--acc-ink); font-size: 20px; }
+.vital-home-workout-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background:var(--acc-soft); background: color-mix(in srgb, var(--acc) 17%, var(--surface-3)); color: var(--acc-ink); font-size: 20px; }
 .vital-home-workout-details { min-width: 0; display: grid; gap: 4px; }
 .vital-home-workout-details strong { overflow-wrap: anywhere; line-height: 1.25; }
 .vital-home-workout-details small { color: var(--label-2); font-size: var(--fs-caption, .75rem); line-height: 1.3; }
@@ -56,7 +56,7 @@
 .vital-home-workout-metrics > span { min-width: 0; display: inline-flex; align-items: center; gap: 3px; white-space: normal; overflow-wrap: anywhere; }
 .vital-home-workout-metrics svg { flex: 0 0 auto; }
 .vital-home-workout-chevron { align-self: center; color: var(--label-2); }
-.vital-home-milestone { display: flex; gap: 7px; align-items: center; padding: 8px 10px; margin: 0 8px 8px; border-radius: 9px; background: color-mix(in srgb, var(--yellow) 12%, var(--surface)); color: var(--gold-ink); font-weight: 650; font-size: var(--fs-caption, .75rem); line-height: 1.35; overflow-wrap: anywhere; }
+.vital-home-milestone { display: flex; gap: 7px; align-items: center; padding: 8px 10px; margin: 0 8px 8px; border-radius: 9px; background:var(--surface-2); background: color-mix(in srgb, var(--yellow) 12%, var(--surface)); color: var(--gold-ink); font-weight: 650; font-size: var(--fs-caption, .75rem); line-height: 1.35; overflow-wrap: anywhere; }
 .vital-home-milestone svg { flex: 0 0 auto; font-size: 1.05rem; }
 .vital-home-activity .vital-home-start { width: 100%; min-height: 48px; }
 .vital-home-connections { margin-top: 12px; border-top: 1px solid var(--sep); padding-top: 9px; display: flex; flex-wrap: wrap; gap: 4px; }

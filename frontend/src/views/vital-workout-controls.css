@@ -48,15 +48,15 @@
 .vital-live-stats b { color: var(--label); font-size: var(--fs-callout); font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
 .whdr .vital-live-stats + .wprog { margin-block-end: 10px; }
 .vital-log-row { border-radius: 9px; padding-inline: 3px; transition: background-color 150ms ease, box-shadow 150ms ease; }
-.vital-log-row.current { box-shadow: inset 2px 0 var(--acc); background: color-mix(in srgb,var(--acc) 6%,var(--surface)); }
-.vital-log-row.done { background: color-mix(in srgb,var(--acc) 12%,var(--surface)); }
+.vital-log-row.current { box-shadow: inset 2px 0 var(--acc); background:var(--surface-2); background: color-mix(in srgb,var(--acc) 6%,var(--surface)); }
+.vital-log-row.done { background:var(--acc-soft); background: color-mix(in srgb,var(--acc) 12%,var(--surface)); }
 .vital-log-row.done > *:not(.n) { opacity: 1; }
 .vital-row-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-block: 3px; }
 .vital-row-tools .vital-set-reference { flex: 1 1 120px; margin: 0; min-width: 0; }
 .vital-quick-log {
   display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; padding: 6px 12px;
   min-height: 44px; border-radius: 9px; font: inherit; font-size: var(--fs-footnote); font-weight: 700;
-  border: 1px solid color-mix(in srgb,var(--acc) 45%,var(--sep)); background: color-mix(in srgb,var(--acc) 9%,var(--surface));
+  border:1px solid var(--sep); border: 1px solid color-mix(in srgb,var(--acc) 45%,var(--sep)); background:var(--surface-2); background: color-mix(in srgb,var(--acc) 9%,var(--surface));
   color: var(--acc-ink); touch-action: manipulation;
 }
 .vital-quick-log svg { width: 16px; height: 16px; }

@@ -60,7 +60,7 @@ function MuscleButton({ filter, current, body, onClick }) {
   const levels = useMemo(() => Object.fromEntries((filter.muscles || []).map(m=>[m,4])),[filter])
   return <button type="button" className={'vital-pick-muscle'+(current?' is-on':'')} aria-pressed={current} onClick={onClick}>
     <span className="vital-pick-muscle-figure" aria-hidden="true">
-      {filter.muscles ? <BodyMap body={body} levels={levels} className="bm-mini" />
+      {filter.muscles ? <BodyMap body={body} levels={levels} hits={[]} className="bm-mini" />
         : <Icon name={filter.id === 'cardio' ? 'figureRun':'figureStrength'} />}
     </span><span>{capFirst(t(filter.name))}</span>
   </button>

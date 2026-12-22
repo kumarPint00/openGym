@@ -28,7 +28,7 @@
 /* Training desk: date rows retain the original details action and show the already-saved
    session's actual metrics. Narrow/large-font layouts wrap rather than hide totals. */
 .vital-training-desk .vth-history-row { grid-template-columns: 32px minmax(0,1fr) auto auto; gap: 7px; min-height: 60px; padding: 10px; }
-.vital-training-desk .vth-completed-icon { display: grid; place-items: center; background: color-mix(in srgb,var(--acc) 17%,var(--surface-3)); color: var(--acc-ink); width:32px; height:32px; border-radius:10px; }
+.vital-training-desk .vth-completed-icon { display: grid; place-items: center; background:var(--acc-soft); background: color-mix(in srgb,var(--acc) 17%,var(--surface-3)); color: var(--acc-ink); width:32px; height:32px; border-radius:10px; }
 .vital-training-desk .vth-history-content { display:grid; gap: 4px; min-width:0; }
 .vital-training-desk .vth-history-content > strong { overflow-wrap:anywhere; line-height:1.25; }
 .vital-training-desk .vth-history-metrics { display:flex; flex-wrap:wrap; gap: 4px 9px; min-width:0; line-height:1.35; }

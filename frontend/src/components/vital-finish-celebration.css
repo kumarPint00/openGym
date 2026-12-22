@@ -1,9 +1,9 @@
 .vital-celebration { margin: 10px 0 6px; min-width: 0; }
-.vital-celebration-card { min-height: 230px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px 12px; border: 1px solid color-mix(in srgb,var(--acc) 25%,var(--surface-3)); border-radius: 22px; background: radial-gradient(ellipse at 94% 3%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 55%),var(--surface); color:var(--label); touch-action:pan-y; user-select:none; }
+.vital-celebration-card { min-height: 230px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px 12px; border:1px solid var(--sep); border: 1px solid color-mix(in srgb,var(--acc) 25%,var(--surface-3)); border-radius: 22px; background:var(--surface); background: radial-gradient(ellipse at 94% 3%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 55%),var(--surface); color:var(--label); touch-action:pan-y; user-select:none; }
 .vital-celebration-card:focus-visible,.vital-celebration-nav button:focus-visible { outline:2px solid var(--acc-ink); outline-offset:2px; }
 .vital-celebration-summary { padding: 12px; gap: 4px; }
 .vital-celebration-summary .vital-celebration-glyph { width:42px;height:42px;font-size:27px; }
-.vital-celebration-glyph { display:grid; place-items:center; width:52px; height:52px; border-radius:18px; background:color-mix(in srgb,var(--acc) 17%,var(--surface-2)); color:var(--acc-ink); font-size:32px; }
+.vital-celebration-glyph { display:grid; place-items:center; width:52px; height:52px; border-radius:18px; background:var(--acc-soft); background:color-mix(in srgb,var(--acc) 17%,var(--surface-2)); color:var(--acc-ink); font-size:32px; }
 .vital-celebration-kicker { font-size:var(--fs-subhead); font-weight:700; letter-spacing:.01em; }
 .vital-celebration-value { font-size:clamp(1.5rem,8vw,2.4rem); line-height:1.12; font-weight:800; margin:2px 0; max-width:100%; overflow-wrap:anywhere; }
 .vital-celebration-summary .vital-celebration-value { font-size:1.45rem; }

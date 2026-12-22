@@ -50,7 +50,7 @@ export function VitalExerciseProgress({S,compact=false}) {
       const latest=series.at(-1),prev=series.at(-2),shown=compact&&series.length?series.reduce((a,b)=>a.y>=b.y?a:b):latest
       return <button key={r.id} className="vital-exercise-progress-row" type="button" onClick={()=>exerciseHistorySheet(r.id)}>
         <Thumb ex={r.ex}/><span className="vital-exercise-progress-title"><strong>{exerciseNameText(r.ex)}</strong>
-          <small>{fmtDate(r.date,true)} · {tn('{0} completed set','{0} completed sets',r.sets)}</small>
+          <small>{fmtDate(r.date,true)} · {t('Completed sets')+': '+fmtNum(r.sets)}</small>
           {shown&&<small>{compact?t('Best estimated 1RM'):t('Estimated 1RM')}: {fmtWeight(round(shown.y),S.unit||'kg')}{!compact&&prev&&latest.y!==prev.y&&' · '+(latest.y>prev.y?'+':'')+fmtWeight(round(latest.y-prev.y),S.unit||'kg')}</small>}</span>
         <MiniTrend values={series.slice(-12).map(p=>p.y)}/>
       </button>
@@ -73,7 +73,7 @@ export function VitalMeasurePane({S,today,owner}){
   if(!isOn(S,'body'))return <section className="card"><h2>{t('Measurements')}</h2><p>{t('Turn on body measurements in Settings to track your measurements.')}</p><Link to="/settings/modules" className="btn tinted">{t('Settings')}</Link></section>
   return <>
     <section className="card vital-you-overview"><h2>{t('Weight and weigh-ins')}</h2>
-      <div className="vital-measure-grid"><article className="vital-mini-card"><h3>{t('Current weight')}</h3><strong className="vital-measure-number">{last?fmtWeight(+last.w,S.unit||'kg'):'—'}</strong>
+      <div className="vital-measure-grid"><article className="vital-mini-card"><h3>{t('Current weight')}</h3><strong className="vital-measure-number">{last?fmtWeight(+last.w,S.unit||'kg'):'–'}</strong>
         {S.targetW>0&&<small>{t('Goal')}: {fmtWeight(S.targetW,S.unit||'kg')}</small>}
         <button type="button" className="btn tinted" onClick={()=>goalSheet()}>{t('Set goal')}</button></article>
         <article className="vital-mini-card"><h3>{t('Weigh-in')}</h3><small>{t('Last 30 days')} · {days.filter(x=>x.logged).length}/30</small><div className="vital-weigh-days" aria-label={t('Weigh-in activity in the last 30 days')}>{days.map(d=><span key={d.date} className={d.logged?'logged':''} title={fmtDate(d.date)+': '+(d.logged?t('Logged'):t('Not logged'))}/>)}</div><button type="button" className="btn tinted" onClick={()=>bwSheet()}>{t('Log weight')}</button></article></div>
@@ -83,7 +83,7 @@ export function VitalMeasurePane({S,today,owner}){
       <button type="button" className="btn ghost" onClick={()=>weighInsSheet()}>{t('Weigh-in history')}</button>
     </section>
     <section className="card vital-you-overview"><h2>{t('Body measurements')}</h2>
-      <div className="vital-measure-grid">{listed.map(f=>{const samples=measurementSeries(S,f.key).sort((a,b)=>a.t-b.t),latest=samples.at(-1),unit=measurementUnitLabel(measurementUnit(lengthUnitOf(S),f));return <article className="vital-mini-card" key={f.key}><h3>{t(f.label)}</h3><strong className="vital-measure-number">{latest?fmtNum(latest.y)+' '+unit:'—'}</strong>{latest&&<small>{fmtDate(latest.d)}</small>}<MiniTrend values={samples.slice(-12).map(p=>p.y)}/><button type="button" className="btn tinted" onClick={()=>measurementLogSheet()}>{t('Add measurement')}</button></article>})}</div>
+      <div className="vital-measure-grid">{listed.map(f=>{const samples=measurementSeries(S,f.key).sort((a,b)=>a.t-b.t),latest=samples.at(-1),unit=measurementUnitLabel(measurementUnit(lengthUnitOf(S),f));return <article className="vital-mini-card" key={f.key}><h3>{t(f.label)}</h3><strong className="vital-measure-number">{latest?fmtNum(latest.y)+' '+unit:'–'}</strong>{latest&&<small>{fmtDate(latest.d)}</small>}<MiniTrend values={samples.slice(-12).map(p=>p.y)}/><button type="button" className="btn tinted" onClick={()=>measurementLogSheet()}>{t('Add measurement')}</button></article>})}</div>
       <div className="vital-hub-actions"><button type="button" className="btn ghost" onClick={()=>setExpanded(x=>!x)}>{expanded?t('Show less'):t('See all')}</button><button type="button" className="btn tinted" onClick={()=>manageMeasurementsSheet()}>{t('Custom measurements')}</button></div>
       <Link className="btn ghost" to="/measurements">{t('Full measurement history')}</Link>
       <Link className="btn ghost" to="/progress-photos">{t('Progress photos')}</Link>
@@ -100,7 +100,7 @@ export function VitalHistoryPane({S,compact=false}){
     {!shown.length&&<p>{t('No workouts yet. Your first one will land here.')}</p>}
     {shown.map((w,i)=><button type="button" className="vital-hub-workout" key={w.id||i} onClick={()=>workoutDetailSheet(w)}>
       <div className="vital-hub-workout-head"><strong>{w.name||t('Workout')}</strong><small>{workoutDay(w)?fmtDate(workoutDay(w),true):t('Unknown date')}</small></div>
-      <div className="vital-hub-workout-stats"><span><small>{t('Duration')}</small><b>{duration(w)}</b></span><span><small>{t('Volume')}</small><b>{realVol(w)?fmtVol(sessionVolume(w,S),S.unit||'kg'):t('Not tracked')}</b></span><span><small>{t('Records')}</small><b>{Array.isArray(w.prs)?w.prs.length:'—'}</b></span></div>
+      <div className="vital-hub-workout-stats"><span><small>{t('Duration')}</small><b>{duration(w)}</b></span><span><small>{t('Volume')}</small><b>{realVol(w)?fmtVol(sessionVolume(w,S),S.unit||'kg'):t('Not tracked')}</b></span><span><small>{t('Records')}</small><b>{Array.isArray(w.prs)?w.prs.length:'–'}</b></span></div>
       {w.entries?.length>0&&<div className="vital-hub-workout-exercises">{w.entries.slice(0,3).map((e,index)=>{const ex=EXIDX[e.id]||e.exercise||e.ex;return <div key={e.id+':'+index}>{ex&&<Thumb ex={ex}/>}<span>{ex?exerciseNameText(ex):e.name||e.id}</span></div>})}</div>}
     </button>)}
     {!compact&&shown.length<sessions.length&&<button className="btn ghost" onClick={()=>setLimit(n=>n+12)}>{t('Show more')}</button>}
