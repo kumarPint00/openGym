@@ -31,6 +31,8 @@
 // workout says so (refusalsFor), and the routine builds as it always does. A target for another
 // day does nothing at all.
 import { convertExact, EXACT_STORE } from './units.js'
+import { isWarmupRow,isFailureSet,isSideSet } from './workout-model.ts'
+import { isPyramid } from './pyramid.js'
 
 // The longest rest a row may ask for: lib/duration.js REST_MAX (that file pulls in the locales,
 // this one is read while a session is built; session-targets.test.js holds the two together).
@@ -54,6 +56,49 @@ const cfgSets = cfg => Number(cfg?.sets)
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi
 const numIn = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
 
+// Mesocycle deltas preserve actual-date policy rows and stamps. Refuse set schemes
+// whose semantics cannot survive a generic +/- row (including intentional deload weeks).
+export function eligibleMesocycleEntry(e,cfg,r,{modeOf,isPerSide}){
+  if(!e||!cfg||r?.excludeFromProgression||e.noProg||e.deload||e.plan?.kind==='deloadweek'||e.plan?.prog?.deload)return 'Excluded or programmed deload'
+  if(!['reps','time'].includes(modeOf(cfg))||isPerSide(cfg)||cfg.sg||cfg.intensifier||cfg.backoff||cfg.lastToFailure||cfg.failureSets||cfg.bands||isPyramid(cfg))return 'Specialized set format must retain its programmed rows'
+  if(['wendler','accumulation','greyskull','ladder'].includes(e.plan?.policy||cfg.prog))return 'Training-max, AMRAP or skill-ladder policy must retain its cycle rows'
+  const work=(e.sets||[]).filter(s=>!isWarmupRow(s))
+  if(!work.length||work.some(s=>s.done||isFailureSet(s)||isSideSet(s)||s.drops?.length||s.clusters?.length))return 'Nonordinary work rows'
+  return null
+}
+function batchSlots(target,routine){
+ const ex=target.ex
+ if(!Array.isArray(ex)||!ex.length||target.rid!==routine?.id)return null
+ const slots=new Map()
+ for(const t of ex){
+  const cfg=routine.ex?.[t.slot]
+  if(!cfg||cfg.id!==t.id||slots.has(t.slot)||JSON.stringify(cfg)!==t.expectedSlot||![-1,1].includes(t.delta)||!intIn(t.expectedSets,1,TARGET_MAX_ROWS))return null
+  slots.set(t.slot,t)
+ }
+ return slots
+}
+function laterFatigue(S,end){
+ return Object.entries(S.dayForm||{}).some(([k,v])=>((k.startsWith('volume-review:')&&k.slice(14)>end)||(k.startsWith('mesocycle-feedback:')&&k.slice(19,29)>end))&&v?.volumeFeedback&&(v.volumeFeedback.jointPain>1||v.volumeFeedback.sore>2))
+}
+function applyMesocycleBatch(S,routine,entries,target,helpers){
+ const slots=batchSlots(target,routine)
+ const record=S.dayForm?.['mesocycle-policy'],policy=record?.mesocycle
+ if(!slots||!policy?.enabled||policy.start!==target.mesocycleStart||(record?._ts??null)!==target.mesocyclePolicyStamp)return entries
+ // Refuse whole date batch if a planned row count changed or any specialized format appeared.
+ for(const [i,t] of slots){
+  const e=entries[i],work=e?.sets?.filter(s=>!isWarmupRow(s))||[]
+  if(eligibleMesocycleEntry(e,routine.ex[i],routine,helpers)||work.length!==t.expectedSets||work.length+t.delta<1||work.length+t.delta>6||t.delta===1&&laterFatigue(S,target.mesocycleEnd))return entries
+ }
+ return entries.map((e,i)=>{
+  const t=slots.get(i);if(!t)return e
+  const last=e.sets.filter(s=>!isWarmupRow(s)).at(-1)
+  const sets=t.delta<0?e.sets.filter(s=>s!==last):[...e.sets,{...last,done:false}]
+  const n=t.expectedSets+t.delta, targetCfg={...e.target,sets:n}
+  // Keep per-row goals aligned when triple/managed policies stamp arrays.
+  for(const k of ['rowReps','rowWeights'])if(Array.isArray(targetCfg[k]))targetCfg[k]=t.delta<0?targetCfg[k].slice(0,n):[...targetCfg[k],targetCfg[k].at(-1)]
+  return {...e,sets,target:targetCfg,noProg:true,sessionTarget:{id:target.id,by:target.by}}
+ })
+}
 /**
  * Checks a target against the routine it is for and the profile. `{ ok: true, slots }` with the
  * rows per routine position, or `{ ok: false, errors }` in plain words. `modeOf(cfg)` and
@@ -62,6 +107,7 @@ const numIn = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >=
 export function checkTarget(target, routine, { modeOf, isPerSide }) {
   const errors = []
   if (!isMap(target)) return { ok: false, errors: ['not a target'] }
+  if(target.vitalMesocycleBatch===true)return batchSlots(target,routine)?{ok:true,slots:new Map()}:{ok:false,errors:['the reviewed routine changed']}
   if (!routine || target.rid !== routine.id) errors.push('it is for another routine')
   if (typeof target.d !== 'string' || !ISO.test(target.d)) errors.push('its day is not a date (YYYY-MM-DD)')
   if (target.unit !== 'kg' && target.unit !== 'lb') errors.push('it does not say whether its weights are kg or lb')
@@ -124,6 +170,7 @@ function rowOf(r, mode, from, to) {
 export function withSessionTarget(S, routine, entries, d, helpers) {
   const [target] = routine ? targetsFor(S, routine.id, d) : []
   if (!target) return entries
+  if(target.vitalMesocycleBatch===true)return applyMesocycleBatch(S,routine,entries,target,helpers)
   // An automatic increase is invalidated by any later pain/soreness rating,
   // disabled/restarted block, or changed landmarks. Never force an extra set.
   if (target.vitalMesocycle === 'increase') {
