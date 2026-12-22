@@ -6,7 +6,7 @@ import VitalBarMetrics from './VitalBarMetrics.jsx'
 import VitalCameraRepReview from './VitalCameraRepReview.jsx'
 import './VitalBarPath.css'
 
-const MAX_SETUP_MS=120000, MAX_TRACK_SEC=20, MAX_REVIEW=32
+const MAX_SETUP_MS=120000, MAX_TRACK_SEC=20, MAX_WORK_SET_SEC=75, MAX_REVIEW=32
 const fnum=n=>Number.isFinite(n)?n.toFixed(2):'–'
 const stopTracks=s=>s?.getTracks().forEach(tr=>tr.stop())
 function cameraFrame(video,canvas) {
@@ -37,6 +37,11 @@ const messages={
 export default function VitalLiveBarPath({onBack,targetSet,exerciseName,close}) {
   const videoRef=useRef(null), displayRef=useRef(null), session=useRef(null), mounted=useRef(true)
   const snapshots=useRef([])
+  // Ordinary analytical clips retain the original 20s bound. A selected workout set
+  // gets a longer, still bounded sampling window for normal slower lifting cadence.
+  const maxSec=targetSet?MAX_WORK_SET_SEC:MAX_TRACK_SEC
+  const maxFrames=targetSet?Math.ceil(maxSec/BAR_SAMPLE_SECONDS)+1:BAR_MAX_FRAMES
+  const snapshotStride=targetSet?Math.max(6,Math.ceil(maxFrames/(MAX_REVIEW-1))):6
   const [stage,setStage]=useState('idle'), [status,setStatus]=useState(''), [image,setImage]=useState(null)
   const [points,setPoints]=useState([]),[cursor,setCursor]=useState(null),[target,setTarget]=useState(null)
   const [mode,setMode]=useState('bar'),[a,setA]=useState(null),[b,setB]=useState(null),[cm,setCm]=useState('')
@@ -162,7 +167,7 @@ export default function VitalLiveBarPath({onBack,targetSet,exerciseName,close}) 
     const exactMode=typeof v.requestVideoFrameCallback==='function'
     setTiming(exactMode?'frame':'approx')
     setPoints([]);setReviewed(false);setStage('tracking');setStatus(t('Live tracking is running. Keep the phone fixed.'))
-    clearTimeout(s.timeout);s.timeout=setTimeout(()=>finish(s,'finished'),(MAX_TRACK_SEC+1)*1000)
+    clearTimeout(s.timeout);s.timeout=setTimeout(()=>finish(s,'finished'),(maxSec+1)*1000)
     const watchdog=()=>{clearTimeout(s.watchdog);s.watchdog=setTimeout(()=>finish(s,'stalled'),1100)}
     const next=()=>{
       if(s.closed)return
@@ -191,9 +196,9 @@ export default function VitalLiveBarPath({onBack,targetSet,exerciseName,close}) 
         if(origin===null)origin=raw
         const p={x:m.x,y:m.y,t:raw-origin,exact,score:m.score,margin:m.margin}
         prev=p;last=raw;s.points.push(p);s.lastImage=f;watchdog()
-        if((s.points.length-1)%6===0)saveSnapshot(f,p)
+        if((s.points.length-1)%snapshotStride===0)saveSnapshot(f,p)
         setPoints([...s.points]);setImage(f)
-        if(p.t>=MAX_TRACK_SEC-0.14||s.points.length>=BAR_MAX_FRAMES){finish(s,'finished');return}
+        if(p.t>=maxSec-0.14||s.points.length>=maxFrames){finish(s,'finished');return}
         next()
       }catch{finish(s,'stalled')}
     }
@@ -244,7 +249,7 @@ export default function VitalLiveBarPath({onBack,targetSet,exerciseName,close}) 
       <b>{t('Live movement')}: {fnum(points.at(-1)?.t)} s · {points.length} {t('points')}</b>
       <p>{t(timing==='frame'?'Actual camera frame timestamps':'Approximate sample timing; calibrated speed disabled')}</p>
       {previewSpeed!=null&&<p>{t('Unreviewed sampled speed preview')}: {fnum(previewSpeed)} m/s</p>}
-      <p className="small muted">{t('Maximum 20 seconds. Tracking stops at ambiguity, loss, discontinuous timestamps or camera interruption.')}</p>
+      <p className="small muted">{t(targetSet?'Maximum 75 seconds for the selected workout set. Tracking stops at ambiguity, loss, discontinuous timestamps or camera interruption.':'Maximum 20 seconds. Tracking stops at ambiguity, loss, discontinuous timestamps or camera interruption.')}</p>
     </div>}
     <p role="status" aria-live="polite" className="small muted">{status}</p>
     {guard&&<p className="small muted">{t(guard==='verified'?'Fixed reference endpoints are being checked periodically during tracking.':guard==='invalid'?'Reference check failed; physical speed and distance withheld.':'Reference endpoints are not distinctive enough for automated drift detection; scale is based on your manual confirmation.')}</p>}
