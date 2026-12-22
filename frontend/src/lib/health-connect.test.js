@@ -366,3 +366,9 @@ describe('the record of a finished workout is kept between saves', async () => {
     expect(planSync(healthRecords(big, opts), want.written).sessions).toEqual([])
   })
 })
+
+// Explicit finish-review privacy flags do not touch older records or weigh-ins.
+it('omits a reviewed workout unless it explicitly allows local health sharing', () => {
+  const workouts = [workout([strength], {id:'legacy'}), workout([strength], {id:'off',finishShare:{health:false}}), workout([strength], {id:'yes',finishShare:{health:true}}),workout([strength], {id:'bad',finishShare:{health:'true'}})]
+  expect(healthRecords({unit:'kg',workouts,bodyweight:[]},{nameOf}).sessions.map(s=>s.id)).toEqual(['opengym-w-legacy','opengym-w-yes'])
+})

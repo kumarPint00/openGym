@@ -154,6 +154,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
     describe(uid) {
       if (!active) return { providers: [], connections: [] };
       return {
+        finishReviewSharing: true,
         providers: ids.filter(id=>!providers[id].owner||providers[id].owner===uid).map(id => ({ id, kind: providers[id].kind, category: providers[id].category, events: providers[id].events, max: providers[id].max, ...(id === 'webhook' && allowLan ? { lan: true } : {}) })),
         connections: store.list(uid).filter(r => providers[r.provider]&&(!providers[r.provider].owner||providers[r.provider].owner===uid)).map(r => view(uid, r)),
       };
@@ -326,6 +327,10 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       for (const ev of evs) {
         for (const c of conns) {
           if (!c.events.includes(ev.type) || ev.at < c.createdAt) continue;
+          // Manual finish grants this workout to one verified connection explicitly. Legacy,
+          // watch and automatic finishes retain their existing global integration choices.
+          if (ev.type === 'workout.finished' && (c.provider === 'strava' || c.provider === 'fitbit')
+            && Object.hasOwn(ev.data || {}, 'finishShare') && ev.data?.finishShare?.[c.provider] !== c.id) continue;
           const eid = newId('evt');
           const r = outbox.enqueue({
             id: eid, key: `${c.provider}:${uid}:${c.id}:${ev.type}:${ev.entity}`, uid, conn: c.id, provider: c.provider, ev: ev.type,

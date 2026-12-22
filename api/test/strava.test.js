@@ -194,3 +194,19 @@ test('the start is the wall clock of the device that finished it, without an off
   const old = activityFor(workoutPayload(w, doc)).start_date_local;
   assert.match(old, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/, 'without a zone: the server zone, still without an offset');
 });
+
+test('manual finish review queues only the exact approved Strava connection, not unchecked or a stale selection', async () => {
+  const {h,s} = hub(); const {connection} = await connect(h);
+  assert.equal(h.describe('u1').finishReviewSharing,true);
+  const candidates = [
+    {...cardio,id:'private',finishShare:{strava:null,health:false,fitbit:null}},
+    {...cardio,id:'stale',finishShare:{strava:'another-connection'}},
+    {...cardio,id:'malformed',finishShare:{strava:true}},
+    {...cardio,id:'approved',finishShare:{strava:connection.id}},
+    {...cardio,id:'legacy'},
+  ];
+  assert.equal(h.onStateWrite('u1',{}, {...doc,workouts:candidates}),2);
+  await h._outbox().run();
+  assert.equal(s.activities.length,2);
+  assert.equal(h.onStateWrite('u1',{workouts:candidates},{...doc,workouts:candidates}),0);
+});

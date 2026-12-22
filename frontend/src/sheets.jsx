@@ -1,4 +1,6 @@
 import VitalClassificationEditor from './components/VitalClassificationEditor.jsx'
+import FinishReview from './components/VitalFinishReview.jsx'
+import { applyFinishReview, FINISH_TYPES, FINISH_EFFORTS } from './lib/vital-finish-review.js'
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
@@ -136,7 +138,7 @@ import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { dayPicks, setDayPick } from './lib/day-pick.ts'
 import { leadEntries } from './lib/leftovers.js'
-import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
+import { workoutsOn, backfillStart, backfillEnd, completeBackfill, insertChronological, historyAsOf, sessionHistory } from './lib/backfill.js'
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
 import { stampWorkout } from './lib/sync-merge.ts'
@@ -4230,6 +4232,10 @@ function WorkoutDetail({ w, close, again }) {
   const kcal = workoutKcal(st, w)
   return <>
     <h3>{w.name}</h3>
+    {w.sessionReview && <div className="muted small" style={{ marginBottom: 8 }} data-session-review>{[
+      FINISH_TYPES.find(([key]) => key === w.sessionReview.type && key !== 'auto')?.[1],
+      FINISH_EFFORTS.find(([value]) => value === w.sessionReview.effort)?.[1],
+    ].filter(Boolean).map(label => t(label)).join(' · ')}</div>}
     {/* The estimated active energy (lib/active-energy.js, #1368): the number Apple Health and Health
         Connect get, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
@@ -4998,7 +5004,7 @@ function WorkoutComplete({ close }) {
     <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name="checkCircle" /></div>
     <h3 style={{ margin: '8px 0' }}>{t("That's the whole workout!")}</h3>
     <div className="muted small" style={{ marginBottom: 16 }}>{t('All exercises done. Nice work! Finish up, or add another one if you’ve got more in you.')}</div>
-    <Button variant="primary" icon="flag" onClick={() => { close(); finishWorkout() }}>{t('Finish workout')}</Button>
+    <Button variant="primary" icon="flag" onClick={() => { close(); finishWorkoutSheet() }}>{t('Finish workout')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={() => { close(); useUI.getState().toast(t('Keep going: tap “+ Add exercise” below')) }}>{t('Continue workout')}</Button>
   </div>
@@ -5299,32 +5305,23 @@ export function finishWorkout() {
   if (done < total) { confirmSheet({ title: t('Finish early?'), message: tn('{0} set still unchecked. Finish the workout now?', '{0} sets still unchecked. Finish the workout now?', total - done), confirmText: t('Finish workout'), onConfirm: doFinishWorkout }); return }
   doFinishWorkout()
 }
-// The workout screen's Finish pill (v1.3.11): one sheet with both ways out, Finish and save or
-// Discard. It says what finishWorkout's confirm would have said about sets still unchecked, so
-// the save needs no second question. `onDiscard` is the screen's own discard, with its confirm.
-// The editor of a saved workout still saves at once.
+// The manual Finish pill pauses on a review draft, before the single existing save boundary.
+// The watch, automatic finish and historical editor still call the unchanged paths.
 export function finishWorkoutSheet({ onDiscard } = {}) {
   if (S().active?.editingWorkoutId) { saveWorkoutEdits(); return }
   const A = S().active
   if (!A) return
-  const done = setsDoneActive(A)
-  const total = setUnitsTotal(A.entries)
-  menuSheet({
-    title: !done ? t('Nothing logged yet') : done < total ? t('Finish early?') : t('Finish workout?'),
-    subtitle: !done ? t('You haven’t checked off any sets. Finish the workout anyway?')
-      : done < total ? tn('{0} set still unchecked. Finish the workout now?', '{0} sets still unchecked. Finish the workout now?', total - done) : null,
-    sections: [
-      { items: [{ icon: 'flag', accent: true, label: t('Finish and save'), onClick: doFinishWorkout }] },
-      { items: [onDiscard && { icon: 'trash', danger: true, label: t('Discard workout'), onClick: onDiscard }] },
-    ],
-  })
+  const tapAt = Date.now()
+  ui().openSheet(close => <FinishReview expectedId={A.id} tapAt={tapAt} close={close} onDiscard={onDiscard}
+    onSave={review => doFinishWorkout({ end: review.end, review })} />, { wide: true })
 }
 // Finish and save without a question: the Apple Watch's Finish (lib/watch-sync.js) runs exactly
 // what the phone's Finish and save runs.
 // `end` and `auto` (lib/forgotten-workout.js): a workout that ended by itself is saved ending at
 // its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
 export const finishWorkoutNow = (opts) => doFinishWorkout(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : undefined)
-function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
+function doFinishWorkout({ end: endAt, auto, kcal, review } = {}) {
+  if (review && (!S().active || S().active.id !== review.expectedId || S().active.editingWorkoutId != null)) return false
   // A circuit's clock still running (store/useCircuit.js) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()
@@ -5336,13 +5333,13 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // it outdoes loses its own. It used to report none at all while the editor's Save awarded them
   // (QA 1.3.9). The confirmed weights are left alone either way.
   // The decision itself is lib/finish-workout.js sessionPrs, shared with the live trophy.
-  const { prs, e1prs } = past ? { prs: [], e1prs: [] } : sessionPrs(st, A.entries)
+  let { prs, e1prs } = past ? { prs: [], e1prs: [] } : sessionPrs(st, A.entries)
   const autoEnd = !past && auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, Math.min(Date.now(), Number(endAt))) : null
   // Finish tapped on a watch at `endAt` and heard of later (no `auto`): the workout ended as if
   // Finish had been tapped here at that moment, never before its last set.
   const lastTick = Math.max(0, ...(A.entries || []).flatMap(e => e.sets || []).map(x => (x && x.done && Number.isFinite(x.at) ? x.at : 0)))
   const tappedAt = !past && !auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, lastTick, Math.min(Date.now(), Number(endAt))) : null
-  const w = buildCompletedWorkout(A, {
+  let w = buildCompletedWorkout(A, {
     end: past ? backfillEnd(A) : autoEnd || (tappedAt ? sessionEnd(A, tappedAt) : sessionEnd(A)),
     prs,
     snapshotFor: e => isCustomEx(EXIDX[e.id]) ? exerciseMuscleSnapshot(EXIDX[e.id]) : null,
@@ -5350,6 +5347,16 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
     tz: deviceZone(),
     nameFor: ids => deriveSessionName(ids.map(id => (st.routines || []).find(r => r && r.id === id)?.name).filter(Boolean)),
   })
+  let retimed = false
+  if (review) {
+    const checked = applyFinishReview(w, review.draft, review.initial, { available: review.available })
+    if (checked.error) { toast(t(checked.error)); return false }
+    w = checked.workout; retimed = checked.retimed
+    if (retimed && !past) {
+      const records = sessionPrs(historyAsOf(st, { d: w.d, start: w.start }), A.entries)
+      prs = records.prs; e1prs = records.e1prs; w.prs = prs
+    }
+  }
   w.vol = workoutVolume(w)
   // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.js);
   // it is taken below, with the save, and the saved workout does not carry it.
@@ -5376,7 +5383,12 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
         const mx = bestWeightForEntry(e)
         if (mx > 0 && beatsWeight(e.id, mx, (s.exWeights[e.id] || {}).w || 0)) s.exWeights[e.id] = { w: mx, d: w.d }
       })
-      s.workouts.push(w)
+      if (retimed) {
+        stampWorkout(w)
+        s.workouts = rebuildPrHistory(insertChronological(s.workouts, w), w.entries.map(e => e.id), w)
+        shown = s.workouts.find(x => x.id === w.id) || w
+        prs = [...(shown.prs || [])]
+      } else s.workouts.push(w)
     }
     // The run/walk ladder moves up now that the session is saved (lib/circuit.js).
     applyProgramAdvances(s.routines, A.circuits)
@@ -5405,6 +5417,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
   const kept = additions.filter(a => !offers.some(o => o.routineId === a.routineId))
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} close={close} />, { kind: 'center', locked: true, wide: true })
+  return true
 }
 
 /**

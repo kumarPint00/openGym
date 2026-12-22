@@ -96,18 +96,20 @@ describe('the Finish sheet', () => {
     act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
     return host
   }
-  const tapItem = (host, text) => act(() => { [...host.querySelectorAll('.menu-item')].find(el => el.textContent.includes(text)).click() })
+  const tapItem = (host, text) => act(() => { [...host.querySelectorAll('button')].find(el => el.textContent.trim() === text).click() })
 
   it('all sets done: Finish workout? and a save that needs no confirm', () => {
     install([{ w: 40, r: 5, done: true }])
     act(() => finishWorkoutSheet({ onDiscard: vi.fn() }))
     const host = sheetText()
     expect(host.querySelector('h3').textContent).toBe('Finish workout?')
-    expect([...host.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toEqual(['Finish and save', 'Discard workout'])
-    expect(host.querySelector('.menu-item.danger').textContent).toContain('Discard workout')
+    expect(host.querySelector('[data-vital-finish-review]')).toBeTruthy()
+    expect([...host.querySelectorAll('.vfinish-footer button')].map(e => e.textContent.trim())).toEqual(['Finish and save', 'Cancel', 'Discard workout'])
+    expect(host.querySelector('.vfinish-footer .danger').textContent).toContain('Discard workout')
     tapItem(host, 'Finish and save')
     expect(S().active).toBeNull()
     expect(S().workouts).toHaveLength(1)
+    expect(S().workouts[0].finishShare).toEqual({ health: false, strava: null, fitbit: null })
   })
 
   it('keeps the early-finish wording as its message, and Discard calls the screen\'s own discard', () => {
@@ -122,6 +124,14 @@ describe('the Finish sheet', () => {
     expect(S().active).not.toBeNull()
   })
 
+  it('cancel closes the draft and never saves a history record', () => {
+    install([{ w: 40, r: 5, done: true }])
+    act(() => finishWorkoutSheet())
+    const host = sheetText()
+    tapItem(host, 'Cancel')
+    expect(S().active.id).toBe('fin')
+    expect(S().workouts).toHaveLength(0)
+  })
   it('nothing checked: says so', () => {
     install([{ w: 40, r: 5 }])
     act(() => finishWorkoutSheet({ onDiscard: vi.fn() }))

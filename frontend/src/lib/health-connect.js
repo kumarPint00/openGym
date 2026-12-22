@@ -207,7 +207,7 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = f
   // permission changes the records, so the next sync writes them all again, with or without.
   const o = { unit, nameOf, speedUnit, kcal, segments, customEx: S?.customEx, bw: kcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
   return {
-    sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
+    sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w) && (!w.finishShare || w.finishShare.health === true)).map(w => keptSession(S, w, o, now)).filter(Boolean),
     // A weigh-in read from the hub (`src`, lib/health-read.js) is already there: never written back.
     // Every weigh-in of a day with several (lib/weigh-ins.js), each at its own time.
     weights: (S?.bodyweight || []).flatMap(b => (Array.isArray(b?.ins)

@@ -3444,6 +3444,9 @@ paths:
               schema:
                 type: object
                 properties:
+                  finishReviewSharing:
+                    type: boolean
+                    description: When true, explicit per-workout finish-review consent governs the provider outbox.
                   providers:
                     type: array
                     items:

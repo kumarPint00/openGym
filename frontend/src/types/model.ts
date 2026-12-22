@@ -99,6 +99,10 @@ export interface Workout {
   /** Before routineIds (one routine per session). */
   routineId?: string | null
   note?: string
+  /** Optional subjective finish review; does not alter exercise classification or energy estimates. */
+  sessionReview?: { type: string; effort?: number }
+  /** Explicit manual-finish destination consent. Missing on older/watch/automatic workouts. */
+  finishShare?: { health: boolean; strava: string | null; fitbit: string | null }
   /** The device's IANA time zone when it was finished. */
   tz?: string
   entries: Entry[]
