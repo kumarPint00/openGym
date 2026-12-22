@@ -83,6 +83,8 @@ import { voiceSetTarget, sameVoiceTarget, applyVoiceSet, voiceControlSnapshot, s
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
 import { previousSetLabel } from '../lib/vital-previous-set.js'
+import { canQuickLog } from '../lib/vital-quick-log.js'
+import { openQuickLog } from '../components/VitalQuickLog.jsx'
 import './vital-workout-controls.css'
 import VitalTrainingDesk from './VitalTrainingDesk.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
@@ -221,7 +223,7 @@ function LadderNext ({ entry, next }) {
   </div>
 }
 
-function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onAddSet, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
+function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onQuickFields, onAddSet, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
   // The block reads the state as its exercise sees it (lib/ex-unit.js): in the exercise's own
   // weight unit when it has one (#657), so its rows, steppers, plates, owned weights, "last time"
   // and records all speak that unit. Every change goes through inEntryUnit or the parent's
@@ -356,6 +358,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // same one the rows and the progression line were built from (#216).
   const last = lastEntryFor(H, entry.id, entry.rid)
   const nextWorkRow = entry.sets.findIndex(row => !row.done && !isWarmupRow(row))
+  const nextOpenRow = entry.sets.findIndex(row => !row.done)
   const previousSet = previousSetLabel(S, entry, last, nextWorkRow)
   // Each finished set against the same set last time (#907, lib/set-trend.js): a small arrow on
   // the set's number, said in words to a screen reader. Settings → Workout can switch it off.
@@ -532,6 +535,15 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     ? { f: 'incline', step: INCLINE_STEP, dec: true, opt: true, hd: t('Incline (%)'), store: clampIncline }
     : third === 'level' ? { f: 'level', step: 1, dec: false, opt: true, hd: t('Level'), store: clampLevel } : null
   const col3 = cardio ? inclineCol : mode === 'reps' && eff ? { f: eff.f, eff: kind, hd: t(eff.hd) } : null
+  const quickAvailable = i => !editing && !busy && !working && !!onQuickFields && canQuickLog(entry.sets[i])
+  const quickLog = (i, initial = 0) => openQuickLog({
+    idx: entryIdx, i, exercise: exerciseNameFor(ex), setName: setSay(entry.sets[i], i),
+    previous: previousSetLabel(S, entry, last, i), initial,
+    fields: [col1, col2, col3].filter(c => c && !c.eff).map(c => ({
+      f: c.f, label: c.hd, decimal: !!c.dec, nullable: !!c.opt, get: c.get, view: c.view, store: c.store,
+    })),
+    apply: changes => onQuickFields(i, changes), log: () => onToggle(i),
+  })
   // The effort column walks its own scale — see stepEffort. Weight and reps step up from 0
   // with no ceiling, as they always did.
   const bump = (s, i, col, dir) => {
@@ -950,7 +962,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
   const plainRow = (s, i) => (
-    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
+    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow vital-log-row' + (s.done ? ' done' : '') + (i === nextOpenRow ? ' current' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
       <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
@@ -1090,8 +1102,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             if (!rec) return null
             return ' · ' + (rec.w > 0 ? tn('Record: {0} rep at {1}', 'Record: {0} reps at {1}', rec.r, fmtNum(rec.w) + ' ' + S.unit) : tn('Record: {0} rep', 'Record: {0} reps', rec.r))
           })()}</div>}
-          {i === nextWorkRow && !pairTail && previousSet && <div className="vital-set-reference">
-            <span>{t('Last time')} · {t('Set {0}', phaseNum)}:</span> <bdi>{previousSet}</bdi>
+          {(!pairTail && (i === nextWorkRow && previousSet || i === nextOpenRow && quickAvailable(i))) && <div className="vital-row-tools">
+            {i === nextWorkRow && previousSet && <div className="vital-set-reference">
+              <span>{t('Last time')} · {t('Set {0}', phaseNum)}:</span> <bdi>{previousSet}</bdi>
+            </div>}
+            {i === nextOpenRow && quickAvailable(i) && <button className="vital-quick-log" type="button" data-quick-log-opener aria-label={inSet(s, i, t('Log set'))}
+              onClick={() => quickLog(i)}><Icon name="pencil" />{t('Log set')}</button>}
           </div>}
           {!pairTail && swipeRow(s, i, perSide && isSideSet(s) ? (
             // Unilateral set: the number sits beside a two-row L/R stack, each side logged and
@@ -1673,28 +1689,31 @@ function ActiveWorkout() {
   const mutEntry = (idx, fn) => update(s => { inEntryUnit(s, idx, fn) }, true)
   // Clearing an optional field drops the key rather than storing null, so a set only carries
   // what was actually logged — in the session, in history and in a backup.
-  const setField = (idx, i, field, v) => mutEntry(idx, e => {
-    const prev = e.sets[i]?.w
-    if (v == null) delete e.sets[i][field]; else e.sets[i][field] = v
-    // Typing a duration IS the new plan, the same way ticking the row ends it: a plan a displaced
-    // hold put aside must not outrank what you just typed, or the field would read 45 and the ▶
-    // would still hold the 30 the row was asking for before.
-    if (field === 'sec') delete e.sets[i].planSec
-    // A cardio row with a distance (#887): its speed follows the distance and the minutes.
-    if (field === 'km' || (field === 'min' && Number(e.sets[i].km) > 0)) settleSpeed(e.sets[i])
-    // Changing a work set's weight cascades to the following inherited work sets, so a correction
-    // carries through without retyping every row while explicit manual exceptions stay put. A
-    // warm-up edit stays on its own row, and the later rungs keep their ramp loads.
-    if (field === 'w') {
-      e.sets[i].weightOrigin = WEIGHT_ORIGIN_MANUAL
-      // Only the later sets that still held this set's old weight follow (#1166): a pyramid's
-      // or last time's per-set loads stay their own.
-      e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, { prev })
-      rerampOpen(useStore.getState().S, e, i)
+  const setFields = (idx, i, changes) => mutEntry(idx, e => {
+    for (const { field, value: v } of changes) {
+      const prev = e.sets[i]?.w
+      if (v == null) delete e.sets[i][field]; else e.sets[i][field] = v
+      // Typing a duration IS the new plan, the same way ticking the row ends it: a plan a displaced
+      // hold put aside must not outrank what you just typed, or the field would read 45 and the ▶
+      // would still hold the 30 the row was asking for before.
+      if (field === 'sec') delete e.sets[i].planSec
+      // A cardio row with a distance (#887): its speed follows the distance and the minutes.
+      if (field === 'km' || (field === 'min' && Number(e.sets[i].km) > 0)) settleSpeed(e.sets[i])
+      // Changing a work set's weight cascades to the following inherited work sets, so a correction
+      // carries through without retyping every row while explicit manual exceptions stay put. A
+      // warm-up edit stays on its own row, and the later rungs keep their ramp loads.
+      if (field === 'w') {
+        e.sets[i].weightOrigin = WEIGHT_ORIGIN_MANUAL
+        // Only the later sets that still held this set's old weight follow (#1166): a pyramid's
+        // or last time's per-set loads stay their own.
+        e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, { prev })
+        rerampOpen(useStore.getState().S, e, i)
+      }
+      // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
+      e.sets[i] = markWarmupEdited(e.sets[i], field)
     }
-    // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
-    e.sets[i] = markWarmupEdited(e.sets[i], field)
   })
+  const setField = (idx, i, field, value) => setFields(idx, i, [{ field, value }])
   const modeAt = idx => modeOf({ ...(A.entries[idx].target || {}), id: A.entries[idx].id })
   const addSet = idx => mutEntry(idx, e => {
     const l = e.sets[e.sets.length - 1]
@@ -1923,6 +1942,7 @@ function ActiveWorkout() {
     onToggle: (i, onFocusProgress) => checkedToggle(idx, i, undefined, { onFocusProgress }),
     onToggleSide: (i, side, onFocusProgress) => checkedToggle(idx, i, side, { onFocusProgress }),
     onField: (i, f, v) => setField(idx, i, f, v),
+    onQuickFields: (i, changes) => setFields(idx, i, changes),
     onMutateSet: (i, fn) => mutEntry(idx, entry => { entry.sets[i] = fn(entry.sets[i]) }),
     onAddSet: () => addSet(idx),
     onRemoveSet: () => removeSet(idx),
@@ -3027,7 +3047,7 @@ function ActiveWorkout() {
       {editing
         ? <button className="iconbtn" aria-label={t('Close editor')} title={t('Close editor')} onClick={() => exitWorkoutEdit()}><Icon name="xmark" /></button>
         : <button className="iconbtn" aria-label={t('Minimize')} title={t('Minimize')} onClick={() => nav('/home')}><Icon name="chevronDown" /></button>}
-      <div className="whdr-mid"><div className="whdr-name"><span className="whdr-title">{A.name}</span></div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <>{paused && <span className="whdr-paused">{t('Paused')} </span>}<Elapsed start={A.start} pausedAt={A.pausedAt} /></>} · {t('{0} sets', done + '/' + total)}{!(A.backfill || editing) && isOn(S, 'health') && <LiveHeartRate />}</div>{gymShown && (gymSwitchable
+      <div className="whdr-mid"><div className="whdr-name"><span className="whdr-title">{A.name}</span></div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <>{paused && <span className="whdr-paused">{t('Paused')} </span>}{isOn(S, 'health') && <LiveHeartRate />}</>}</div>{gymShown && (gymSwitchable
         ? <button type="button" className="whdr-gym" onClick={openGymMenu} aria-label={t('Gym: {0}', gymShown)}><Icon name="house" />{gymShown}</button>
         : <span className="whdr-gym"><Icon name="house" />{gymShown}</span>)}</div>
       {!chipRow && sessionMap}
@@ -3036,13 +3056,14 @@ function ActiveWorkout() {
       <button className="btn primary pill whdr-finish" data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
         onClick={() => (editing ? finishWorkout() : finishWorkoutSheet({ onDiscard: discardWorkout }))}>{editing ? t('Save') : t('Finish')}</button>
     </div>
-    {/* The volume so far rides at the end of the progress bar (#774): one line that never wraps,
-        so a growing number cannot reflow the header the way a third item in the line above did
-        on a 320 px phone. */}
-    {weighable
-      ? <div className="wprog-row"><div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>
-        <span className="wvol" data-session-volume>{fmtVol(vol, S.unit)}</span></div>
-      : <div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>}
+    {/* Live totals have the same sources in every layout. No invented tonnage for wholly
+        timed/bodyweight workouts and no running clock for historical edits. */}
+    <div className="vital-live-stats" data-live-stats>
+      {!(A.backfill || editing) && <div><span>{t('Duration')}</span><b data-session-duration><Elapsed start={A.start} pausedAt={A.pausedAt} /></b></div>}
+      {weighable && <div><span>{t('Volume')}</span><b data-session-volume>{fmtVol(vol, S.unit)}</b></div>}
+      <div><span>{t('Sets')}</span><b data-session-sets>{done}/{total}</b></div>
+    </div>
+    <div className="wprog" role="progressbar" aria-label={t('Sets')} aria-valuemin={0} aria-valuemax={total || 1} aria-valuenow={done}><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>
     {/* In the list the chips ride in the pinned header, so any exercise is one tap away from
         anywhere in a long stack. */}
     {listMode && chipRow}

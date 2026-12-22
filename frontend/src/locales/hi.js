@@ -10,6 +10,8 @@ export default {
   "Workout changed. Open the exercise picker again.": "वर्कआउट बदल गया है। एक्सरसाइज़ चयन फिर खोलें।",
   "Could not add exercises. Try again.": "एक्सरसाइज़ नहीं जोड़ी जा सकीं। फिर कोशिश करें।",
   "Added {0} to this workout": "इस वर्कआउट में {0} जोड़ी गईं",
+  "Enter a valid number.": "सही संख्या दर्ज करें।",
+  "Workout changed. Reopen this set to continue.": "वर्कआउट बदल गया है। जारी रखने के लिए यह सेट दोबारा खोलें।",
   "Fitbit / Google Health": "Fitbit / Google Health",
   "AI on this phone (no Mac)": "इसी फ़ोन पर AI (Mac के बिना)",
   "Use Gemini Nano or a separately installed local llama.cpp runtime. No subscription.": "Gemini Nano या अलग से इंस्टॉल किए स्थानीय llama.cpp का उपयोग करें। कोई सदस्यता नहीं।",

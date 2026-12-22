@@ -12,6 +12,8 @@ import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
 import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { sessionHistory } from '../lib/backfill.js'
 import { previousSetLabel } from '../lib/vital-previous-set.js'
+import { canQuickLog } from '../lib/vital-quick-log.js'
+import { openQuickLog } from '../components/VitalQuickLog.jsx'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
@@ -135,7 +137,7 @@ function PlateBadge({ S, entry, set }) {
 }
 
 export default function FocusView({
-  entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
+  entryIdx, unit, onToggle, onToggleSide, onField, onQuickFields, onMutateSet, onStartTimed,
   onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
   onNoProg, busy, editing, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
@@ -364,6 +366,19 @@ export default function FocusView({
       {onSwap && !editing && sets.some(row => !row.done && !isWarmupRow(row)) && <button type="button" className="btn ghost vital-swap-quick"
         aria-label={t('Swap exercise: {0}', exerciseNameText(ex))} onClick={onSwap} disabled={busy}><Icon name="swap" />{t('Swap exercise')}</button>}
       {previousSet && <div className="vital-set-reference"><span>{t('Last time')}:</span> <bdi>{previousSet}</bdi></div>}
+      {!readOnly && !editing && !busy && onQuickFields && canQuickLog(set) && <button type="button" className="vital-quick-log" data-quick-log-opener onClick={() => {
+        const n = sets.slice(0, setIdx + 1).filter(row => isWarmupRow(row) === isWarmupRow(set)).length
+        const fields = mode === 'cardio' ? [
+          { f:'min', label:t('Duration (min)'), decimal:false },
+          { f:'speed', label:speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'), decimal:true, view:v=>toSpeed(v,speedUnit), store:v=>fromSpeed(v,speedUnit) },
+          ...(cardioCol(ex,sets) === 'incline' ? [{ f:'incline', label:t('Incline (%)'), decimal:true, nullable:true, store:clampIncline }] : cardioCol(ex,sets) === 'level' ? [{ f:'level', label:t('Level'), decimal:false, nullable:true, store:clampLevel }] : []),
+        ] : [
+          { f:'w', label:t('Load ({0})', S.unit), decimal:true },
+          ...(mode === 'time' ? [{ f:'sec', label:t('Seconds'), decimal:false }] : mode === 'distance' ? [{ f:'m', label:t('Metres'), decimal:false }] : [{ f:'r', label:t('Reps'), decimal:false }]),
+        ]
+        openQuickLog({ idx:entryIdx, i:setIdx, exercise:exerciseNameFor(ex), setName:isWarmupRow(set) ? t('Warm-up {0}',n) : t('Set {0}',n),
+          previous:previousSet, fields, apply:changes=>onQuickFields(setIdx,changes), log:()=>onToggle(setIdx,onProgress) })
+      }}><Icon name="pencil" />{t('Log set')}</button>}
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}
 
       {set ? <>

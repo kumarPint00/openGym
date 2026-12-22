@@ -30,3 +30,62 @@
 }
 .focus-card > .vital-set-reference { margin-inline: 0; }
 .focus-card > .vital-swap-quick { justify-self: start; }
+
+/* Compact, honest live totals and distinct active/completed states. */
+.vital-live-stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-block: 0 7px;
+  padding-block: 8px;
+}
+.vital-live-stats > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-inline: 8px; }
+.vital-live-stats > div + div { border-inline-start: 1px solid var(--sep); }
+.vital-live-stats > div > span { color: var(--label-2); font-size: var(--fs-caption); overflow-wrap: anywhere; }
+.vital-live-stats b { color: var(--label); font-size: var(--fs-callout); font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+.whdr .vital-live-stats + .wprog { margin-block-end: 10px; }
+.vital-log-row { border-radius: 9px; padding-inline: 3px; transition: background-color 150ms ease, box-shadow 150ms ease; }
+.vital-log-row.current { box-shadow: inset 2px 0 var(--acc); background: color-mix(in srgb,var(--acc) 6%,var(--surface)); }
+.vital-log-row.done { background: color-mix(in srgb,var(--acc) 12%,var(--surface)); }
+.vital-log-row.done > *:not(.n) { opacity: 1; }
+.vital-row-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-block: 3px; }
+.vital-row-tools .vital-set-reference { flex: 1 1 120px; margin: 0; min-width: 0; }
+.vital-quick-log {
+  display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; padding: 6px 12px;
+  min-height: 44px; border-radius: 9px; font: inherit; font-size: var(--fs-footnote); font-weight: 700;
+  border: 1px solid color-mix(in srgb,var(--acc) 45%,var(--sep)); background: color-mix(in srgb,var(--acc) 9%,var(--surface));
+  color: var(--acc-ink); touch-action: manipulation;
+}
+.vital-quick-log svg { width: 16px; height: 16px; }
+.vital-quick-log:active, .vital-pad-keys button:active { transform: scale(.97); }
+/* Dedicated keypad: legible at narrow widths; big targets and no system keyboard popping up. */
+.vital-pad { display: grid; gap: 9px; max-width: 560px; margin-inline: auto; }
+.vital-pad-head { display: flex; align-items: center; gap: 8px; }
+.vital-pad-head h3 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.vital-pad-exercise { margin: 0; font-size: var(--fs-callout); font-weight: 650; overflow-wrap: anywhere; }
+.vital-pad-last { margin: 0; color: var(--label-2); font-size: var(--fs-footnote); }
+.vital-pad-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+.vital-pad-field { display: flex; flex-direction: column; align-items: start; min-width: 0; gap: 5px;
+  min-height: 64px; padding: 8px; border-radius: 10px; border: 1px solid var(--sep); background: var(--surface);
+  color: var(--label); text-align: start; font: inherit; }
+.vital-pad-field span { font-size: var(--fs-caption); color: var(--label-2); overflow-wrap: anywhere; }
+.vital-pad-field bdi { font-variant-numeric: tabular-nums; font-size: var(--fs-title3); font-weight: 700; overflow-wrap: anywhere; }
+.vital-pad-field.active { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.vital-pad-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; direction: ltr; }
+.vital-pad-keys button { min-height: 44px; height: clamp(44px,6.3vh,60px); color: var(--label); background: var(--surface-2);
+  border: 1px solid var(--sep); border-radius: 9px; font: inherit; font-weight: 650; font-size: var(--fs-title3);
+  touch-action: manipulation; transition: transform 90ms ease, background 90ms ease; }
+.vital-pad-keys button[data-quick-key='Delete'] { font-size: var(--fs-footnote); }
+.vital-pad-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.vital-pad-actions .btn { min-width: 0; min-height: 44px; height: auto; white-space: normal; text-wrap: balance; padding-inline: 6px; }
+.vital-pad-error { color: var(--red-ink, var(--red)); margin: 0; font-size: var(--fs-footnote); }
+.vital-pad button:focus-visible, .vital-quick-log:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .vital-log-row, .vital-quick-log, .vital-pad-keys button { transition: none; }
+  .vital-quick-log:active, .vital-pad-keys button:active { transform: none; }
+}
+.vital-pad-head .iconbtn { width: 44px; height: 44px; flex: 0 0 44px; }
+.vital-pad-head .iconbtn::before { inset: 0; }
