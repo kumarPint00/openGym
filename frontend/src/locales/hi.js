@@ -1,5 +1,6 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Map workout CSV columns": "वर्कआउट CSV कॉलम मैप करें",
   "Effort gate": "प्रयास की शर्त",
   "Minimum effort reserve": "न्यूनतम प्रयास रिज़र्व",
   "Off — use rep targets": "बंद — रेप लक्ष्य इस्तेमाल करें",

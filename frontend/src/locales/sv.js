@@ -1,5 +1,6 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Map workout CSV columns": "Mappa tränings-CSV-kolumner",
   "Effort gate: rate every planned work set before increasing the target.": "Betygsätt alla arbetsset innan målet höjs.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Ha minst {0} repetitioner i reserv i varje arbetsset före en höjning.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

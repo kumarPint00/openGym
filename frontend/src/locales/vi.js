@@ -1,5 +1,6 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Map workout CSV columns": "Ánh xạ cột CSV bài tập",
   "Effort gate: rate every planned work set before increasing the target.": "Đánh giá mọi hiệp tập chính trước khi tăng mục tiêu.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Giữ ít nhất {0} lần lặp dự trữ trong mỗi hiệp tập chính trước khi tăng.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

@@ -1,4 +1,5 @@
 export default {
+  "Map workout CSV columns": "對應訓練 CSV 欄位",
   "Effort gate: rate every planned work set before increasing the target.": "提高目標前，請評估所有正式組。",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "提高目標前，每個正式組至少保留 {0} 次重複的餘力。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

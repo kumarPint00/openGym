@@ -1,5 +1,6 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Map workout CSV columns": "מיפוי עמודות CSV של אימונים",
   "Effort gate: rate every planned work set before increasing the target.": "דרג כל סט עבודה לפני העלאת היעד.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "השאר לפחות {0} חזרות ברזרבה בכל סט עבודה לפני העלאה.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

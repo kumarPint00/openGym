@@ -1,5 +1,6 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "Map workout CSV columns": "تطبیق ستون‌های CSV تمرین",
   "Effort gate: rate every planned work set before increasing the target.": "پیش از افزایش هدف، همه ست‌های کاری را ارزیابی کن.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "پیش از افزایش، در هر ست کاری حداقل {0} تکرار ذخیره داشته باش.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

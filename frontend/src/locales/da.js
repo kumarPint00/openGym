@@ -1,6 +1,7 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "Map workout CSV columns": "Tilknyt trænings-CSV-kolonner",
   "Effort gate: rate every planned work set before increasing the target.": "Vurdér alle arbejdssæt, før målet øges.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Hav mindst {0} gentagelser i reserve i hvert arbejdssæt før en øgning.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

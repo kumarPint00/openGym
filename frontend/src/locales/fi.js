@@ -1,5 +1,6 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Map workout CSV columns": "Kohdista harjoittelun CSV-sarakkeet",
   "Effort gate: rate every planned work set before increasing the target.": "Arvioi kaikki työsarjat ennen tavoitteen nostamista.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Jätä vähintään {0} toistoa varastoon jokaisessa työsarjassa ennen nostoa.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

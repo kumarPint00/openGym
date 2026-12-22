@@ -1,5 +1,6 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Map workout CSV columns": "Edzés CSV-oszlopainak hozzárendelése",
   "Effort gate: rate every planned work set before increasing the target.": "A cél emelése előtt értékeld az összes munkasorozatot.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Emelés előtt minden munkasorozatban maradjon legalább {0} ismétlés tartalékban.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

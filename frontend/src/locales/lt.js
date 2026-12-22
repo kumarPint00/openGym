@@ -1,5 +1,6 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Map workout CSV columns": "Susieti treniruotės CSV stulpelius",
   "Effort gate: rate every planned work set before increasing the target.": "Prieš didindami tikslą įvertinkite visas darbo serijas.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Prieš didindami kiekvienoje darbo serijoje palikite bent {0} pakartojimų atsargoje.",
   "Backup imported, but {0} media files could not be restored.": {"one": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failo.", "few": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failų.", "many": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failų.", "other": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failo."},

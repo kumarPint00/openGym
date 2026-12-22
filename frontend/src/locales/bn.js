@@ -1,5 +1,6 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Map workout CSV columns": "ওয়ার্কআউট CSV কলাম নির্ধারণ",
   "Effort gate: rate every planned work set before increasing the target.": "লক্ষ্য বাড়ানোর আগে সব ওয়ার্ক সেটের পরিশ্রমের রেটিং দিন।",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "বাড়ানোর আগে প্রতিটি ওয়ার্ক সেটে অন্তত {0} রিপ রিজার্ভ রাখুন।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
