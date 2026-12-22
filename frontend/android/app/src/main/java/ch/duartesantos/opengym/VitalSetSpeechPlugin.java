@@ -103,9 +103,9 @@ public class VitalSetSpeechPlugin extends Plugin {
                         }
                         @Override public void onSupportResult(RecognitionSupport result) {
                             main.removeCallbacks(expiry);
-                            if (result.getInstalledOnDeviceLanguages().contains(lang)) complete.accept("installed");
-                            else if (result.getSupportedOnDeviceLanguages().contains(lang) || result.getPendingOnDeviceLanguages().contains(lang)) complete.accept("not-installed");
-                            else if (result.getOnlineLanguages().contains(lang)) complete.accept("unsupported");
+                            if (VitalSpeechReadiness.contains(result.getInstalledOnDeviceLanguages(), lang)) complete.accept("installed");
+                            else if (VitalSpeechReadiness.contains(result.getSupportedOnDeviceLanguages(), lang) || VitalSpeechReadiness.contains(result.getPendingOnDeviceLanguages(), lang)) complete.accept("not-installed");
+                            else if (VitalSpeechReadiness.contains(result.getOnlineLanguages(), lang)) complete.accept("unsupported");
                             else complete.accept("unknown");
                         }
                     });
@@ -124,6 +124,16 @@ public class VitalSetSpeechPlugin extends Plugin {
             case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: return "busy";
             default: return "recognition-unavailable";
         }
+    }
+
+    /** Capability check does not request permission or start the microphone. */
+    @PluginMethod
+    public void microphoneStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        PermissionState state = getPermissionState("microphone");
+        result.put("status", !supported() ? "unknown" : state == PermissionState.GRANTED
+                ? "granted" : state == PermissionState.DENIED ? "denied" : "prompt");
+        call.resolve(result);
     }
 
     @PluginMethod
@@ -207,7 +217,7 @@ public class VitalSetSpeechPlugin extends Plugin {
                         java.util.Set<Voice> voices=reviewEngine.getVoices();
                         if (voices != null) for (Voice voice:voices) {
                             if (!voice.isNetworkConnectionRequired() && voice.getLocale().getLanguage().equals(desired.getLanguage()) &&
-                                    !voice.getFeatures().contains("notInstalled")) {
+                                    (voice.getFeatures() == null || !voice.getFeatures().contains("notInstalled"))) {
                                 if (selected == null || voice.getLocale().equals(desired)) selected=voice;
                                 if (voice.getLocale().equals(desired)) break;
                             }

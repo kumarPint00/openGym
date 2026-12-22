@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseVoiceSet, voiceAlternatives, spokenConfirmation, voiceSetTarget, sameVoiceTarget, applyVoiceSet, parseVoiceCommand, agreedVoiceCommand, parseVoiceControl, correctVoiceSet } from './vital-voice-set.js'
+import { parseVoiceSet, voiceAlternatives, spokenConfirmation, voiceSetTarget, sameVoiceTarget, applyVoiceSet, parseVoiceCommand, agreedVoiceCommand, parseVoiceControl, correctVoiceSet, voiceReview, spokenVoiceReview } from './vital-voice-set.js'
 
 describe('closed set command grammar', () => {
   it('matches numeric and spoken words, including decimals and abbreviated effort', () => {
@@ -96,5 +96,24 @@ describe('bilingual and explicit command extension',()=>{
     expect(correctVoiceSet('correct reps 0',target,original)).toBeNull()
     expect(correctVoiceSet('correct reps 12',{...target,shape:'dropset'},original)).toBeNull()
     expect(parseVoiceCommand('correct reps 12',target,{type:'set',value:original})).toEqual({type:'set',value:{...original,reps:12}})
+  })
+})
+
+describe('spoken review reads exact values and totals in capture language',()=>{
+  it('reads unilateral set, weight, reps and effort without relying on punctuation',()=>{
+    const target={unit:'kg',mode:'reps',i:1,sideLabel:'L'}
+    const proposal={type:'set',value:{weight:17.5,reps:10,kind:'rpe',effort:8}}
+    expect(spokenVoiceReview(target,proposal,'en-IN')).toBe('Set 2, Left side, 17.5 kilograms, 10 repetitions, R P E 8')
+    expect(spokenVoiceReview(target,proposal,'hi-IN')).toBe('सेट 2, बायाँ हिस्सा, 17.5 किलोग्राम, 10 रेप्स, आर पी ई 8')
+  })
+  it('distinguishes activation reps from total rest-pause reps',()=>{
+    const target={i:0,unit:'kg',mode:'reps'}
+    const value={weight:20,reps:13,clusters:[{r:3,restSec:15}],kind:'rir',effort:2}
+    expect(voiceReview(target,value)).toBe('20 kg × 10 reps · burst 3 reps / 15 s · 13 reps total')
+    expect(spokenVoiceReview(target,{type:'set',value})).toBe('Set 1, 20 kilograms, 10 repetitions, Burst 3 repetitions, rest 15 seconds, Total 13 repetitions, R I R 2')
+  })
+  it('reads reviewable rest controls in Hindi and cardio speed with its units',()=>{
+    expect(spokenVoiceReview(null,{type:'control',action:'add-rest',seconds:15},'hi-IN')).toBe('रेस्ट बढ़ाएँ, 15 सेकंड')
+    expect(spokenVoiceReview({i:1,mode:'cardio'},{type:'set',value:{min:20,displaySpeed:6,displayUnit:'kmh'}})).toBe('Set 2, 20 minutes, 6 kilometres per hour')
   })
 })

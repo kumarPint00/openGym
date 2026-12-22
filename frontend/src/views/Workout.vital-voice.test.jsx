@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout, { _resetHintQuiet } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { voiceCapability, voiceRecognize, cancelVoice, voiceLanguageStatus, speakVoiceReview } from '../lib/vital-voice-native.js'
+import { voiceCapability, voiceRecognize, cancelVoice, voiceLanguageStatus, voiceMicrophoneStatus, speakVoiceReview } from '../lib/vital-voice-native.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
-vi.mock('../lib/vital-voice-native.js', () => ({voiceCapability:vi.fn(),voiceRecognize:vi.fn(),cancelVoice:vi.fn(),voiceLanguageStatus:vi.fn(),speakVoiceReview:vi.fn()}))
+vi.mock('../lib/vital-voice-native.js', () => ({voiceCapability:vi.fn(),voiceRecognize:vi.fn(),cancelVoice:vi.fn(),voiceLanguageStatus:vi.fn(),voiceMicrophoneStatus:vi.fn(),speakVoiceReview:vi.fn()}))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let container, root, sheetContainer, sheetRoot
 const row = () => useStore.getState().S.active.entries[0].sets[0]
@@ -33,7 +33,7 @@ beforeEach(async () => {
   const S=JSON.parse(JSON.stringify(DEF)); S.unit='kg'; S.hints={swipeSets:true}; S.restSec=90
   S.active={id:'w-voice',d:'2026-12-22',start:Date.now(),name:'Voice test',cur:0,
     entries:[{id:'0025',target:{sets:2,reps:8,weight:60},sets:[{w:60,r:8,done:false},{w:60,r:8,done:false}]}]}
-  useStore.setState({S,user:null}); voiceCapability.mockResolvedValue(false); voiceLanguageStatus.mockResolvedValue('installed'); speakVoiceReview.mockResolvedValue(false)
+  useStore.setState({S,user:null}); voiceCapability.mockResolvedValue(false); voiceLanguageStatus.mockResolvedValue('installed'); voiceMicrophoneStatus.mockResolvedValue('prompt'); speakVoiceReview.mockResolvedValue(true)
   container=document.createElement('div'); document.body.appendChild(container); root=createRoot(container)
   sheetContainer=document.createElement('div'); document.body.appendChild(sheetContainer); sheetRoot=createRoot(sheetContainer)
   await act(async()=>root.render(<MemoryRouter><Workout /></MemoryRouter>))
@@ -95,6 +95,25 @@ describe('workout command entry from actual workout view',()=>{
     await act(async()=>vi.advanceTimersByTimeAsync(2000))
     expect(voiceRecognize).toHaveBeenCalledTimes(2)
     expect(row()).toMatchObject({w:55,r:10,rpe:8,done:true})
+  })
+  it('does not reopen the microphone for a blind confirmation when the offline TTS review fails',async()=>{
+    voiceCapability.mockResolvedValue(true); speakVoiceReview.mockResolvedValue(false)
+    voiceRecognize.mockResolvedValueOnce(['55 kg 10 reps'])
+    await open(); await click(sheetContainer,'Hands-free: speak set, then confirm aloud')
+    await act(async()=>vi.advanceTimersByTimeAsync(2000))
+    expect(voiceRecognize).toHaveBeenCalledTimes(1)
+    expect(sheetContainer.textContent).toContain('microphone will not reopen automatically')
+    expect(row().done).toBe(false)
+    await click(sheetContainer,'Confirm and log set')
+    expect(row()).toMatchObject({w:55,r:10,done:true})
+  })
+  it('shows read-only microphone readiness without listening and keeps typed commands functional',async()=>{
+    voiceCapability.mockResolvedValue(true);voiceMicrophoneStatus.mockResolvedValue('denied')
+    await open()
+    expect(sheetContainer.textContent).toContain('Microphone permission is blocked')
+    expect(voiceRecognize).not.toHaveBeenCalled()
+    await type('60 kg 8 reps'); await click(sheetContainer,'Confirm and log set')
+    expect(row().done).toBe(true)
   })
   it('cancellation between captures prevents the second microphone session',async()=>{
     voiceCapability.mockResolvedValue(true); voiceRecognize.mockResolvedValueOnce(['55 kg 10 reps'])

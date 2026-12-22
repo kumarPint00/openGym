@@ -34,6 +34,19 @@ const italianOnlyKeys = [
 // VITAL-only labels are translated for selected packs; other packs
 // intentionally use English. All existing app keys retain full parity.
 const vitalFallbacks = [
+  // 20074 native voice and lock-screen troubleshooting copy.
+  { languages:['hi'], keys:[
+    "Offline spoken review is unavailable. Read the values on screen and confirm manually. The microphone will not reopen automatically.",
+    "Microphone permission granted.",
+    "Microphone permission is blocked. Use Android app settings to allow it.",
+    "Microphone permission will be requested only when you start listening.",
+    "Review these values. After the offline voice review succeeds, the microphone will open once more; say confirm or cancel.",
+    "Android shows an ongoing workout notification. While a rest runs, it shows the rest’s own buttons.",
+    "Precise rest alerts",
+    "Exact alarms help rest alerts arrive on time when the screen is off. VITAL also uses its countdown service; Android and phone-maker restrictions can still affect delivery.",
+    "Android background restriction",
+    "If restricted, the countdown may be stopped in the background. Review the app battery settings if alerts are missed.",
+  ] },
   { languages:['hi'], keys:['Export training + wellness', 'Export training + wellness + media (ZIP)', 'Restore training + wellness', 'Private training sync', 'Private coaching'] },
   { languages:['ru','uk','pl'], keys:['Backup imported, but {0} media files could not be restored.', '{0} programmes found', '{0}-week streak'] },
   // New VITAL training-review UI has Hindi translations and explicit English fallback.

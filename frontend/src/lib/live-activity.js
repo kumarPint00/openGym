@@ -478,6 +478,17 @@ function entryIndexOf (A, ev) {
   return A.entries.findIndex(e => String(e.id) === String(ev.exId))
 }
 
+// Existing queued events from older apps lack an upcoming-set identity. New rest events
+// explicitly include it, so a delayed tap cannot modify the rest after a different set.
+function liveRestTargetApplies(S, ev, legacy = false) {
+  const identityIncluded = ['entryIdx','setIdx','exId'].some(k => Object.hasOwn(ev,k))
+  if (!identityIncluded && legacy) return true
+  const target = upcomingSets(S)[0]
+  const entry = S.active?.entries?.[target?.entryIdx]
+  return Boolean(target && ev.exId != null && target.entryIdx === ev.entryIdx &&
+    target.setIdx === ev.setIdx && String(entry?.id) === String(ev.exId))
+}
+
 /**
  * Applies the events not applied yet, in order, and returns the ids that are done with: applied
  * now, applied before, or about a workout that is not running any more. Without the workout
@@ -508,19 +519,16 @@ export function applyLiveEvents (events, getState) {
       if (!handlers) break
       // An absolute Android service snapshot, guarded by the precise next set. No stale
       // notification action may resurrect another workout's or a later set's rest.
-      const target = upcomingSets(getState().S)[0]
-      const entry = A.entries?.[target?.entryIdx]
-      const current = target && target.entryIdx === ev.entryIdx && target.setIdx === ev.setIdx && String(entry?.id) === String(ev.exId)
       const timer = handlers.timer?.()
-      if (current && (!timer || restSkipApplies(timer, num(ev.at)))) handlers.nativeRest?.(ev)
+      if (liveRestTargetApplies(getState().S, ev) && (!timer || restSkipApplies(timer, num(ev.at)))) handlers.nativeRest?.(ev)
     } else if (ev.type === 'restSkip' && ours) {
       if (!handlers) break
-      if (restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restSkip?.()
+      if (liveRestTargetApplies(getState().S, ev, true) && restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restSkip?.()
     } else if (ev.type === 'restAdd' && ours) {
       if (!handlers) break
       // Only to the rest it was tapped on, like Skip rest; a minute at the most per tap.
       const sec = Math.max(1, Math.min(60, Math.round(num(ev.sec) || REST_ADD_SEC)))
-      if (restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restAdd?.(sec)
+      if (liveRestTargetApplies(getState().S, ev, true) && restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restAdd?.(sec)
     } else if (ev.type === 'prev' && ours) {
       if (!handlers) break
       const to = prevExerciseTarget(A, ev.fromEntryIdx)
@@ -827,7 +835,7 @@ let tryTimer = null
 /**
  * What the phone can show: `{ native, supported, island, allowed, tooOld }`. `island`: an iPhone
  * with a Dynamic Island. `allowed`: Android's notification permission (always true elsewhere).
- * `channelAllowed`: optional Android workout-channel status.
+ * `channelAllowed`, `exactRestAlarmAllowed` and `batteryRestricted`: optional Android status.
  * `tooOld`: an iPhone below iOS 17, where `supported` is false for good and no setting helps.
  */
 export async function liveStatus () {
@@ -839,7 +847,9 @@ export async function liveStatus () {
   } catch { tooOld = false }
   try {
     const r = (await p.LiveActivity.status()) || {}
-    return { native: true, supported: !!r.supported, island: r.island === true, allowed: r.allowed !== false, ...(typeof r.channelAllowed === 'boolean' ? { channelAllowed: r.channelAllowed } : {}), tooOld }
+    return { native: true, supported: !!r.supported, island: r.island === true, allowed: r.allowed !== false, ...(typeof r.channelAllowed === 'boolean' ? { channelAllowed: r.channelAllowed } : {}),
+      ...(typeof r.exactRestAlarmAllowed === 'boolean' ? { exactRestAlarmAllowed: r.exactRestAlarmAllowed } : {}),
+      ...(typeof r.batteryRestricted === 'boolean' ? { batteryRestricted: r.batteryRestricted } : {}), tooOld }
   } catch { return { native: true, supported: false, island: false, allowed: true, tooOld } }
 }
 

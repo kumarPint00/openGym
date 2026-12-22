@@ -106,6 +106,14 @@ public class WorkoutCardTest {
         WorkoutCard.Move m = WorkoutCard.skipRest(logged.state, "w1", NOW + 5000);
         assertNotNull(m);
         assertEquals("restSkip", m.event.getString("type"));
+        assertEquals(WorkoutCard.cur(logged.state).getString("exId"), m.event.getString("exId"));
+        assertEquals(WorkoutCard.cur(logged.state).getInt("entryIdx"), m.event.getInt("entryIdx"));
+        assertEquals(WorkoutCard.cur(logged.state).getInt("setIdx"), m.event.getInt("setIdx"));
+        WorkoutCard.Move added = WorkoutCard.addRest(logged.state, "w1", 15, NOW + 5000);
+        assertNotNull(added);
+        assertEquals(m.event.getString("exId"), added.event.getString("exId"));
+        assertEquals(m.event.getInt("entryIdx"), added.event.getInt("entryIdx"));
+        assertEquals(m.event.getInt("setIdx"), added.event.getInt("setIdx"));
         assertFalse(WorkoutCard.resting(m.state, NOW + 5000));
         assertFalse(m.state.has("restEndsAt"));
     }

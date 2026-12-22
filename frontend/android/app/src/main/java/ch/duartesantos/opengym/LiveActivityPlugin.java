@@ -1,5 +1,6 @@
 package ch.duartesantos.opengym;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -46,6 +47,16 @@ public class LiveActivityPlugin extends Plugin {
         Context ctx = getContext();
         r.put("allowed", ctx != null && WorkoutNotification.allowed(ctx));
         r.put("channelAllowed", ctx != null && WorkoutNotification.channelAllowed(ctx));
+        if (ctx != null) {
+            // Read-only diagnostics. This does not alter OS privacy, alarms, or battery settings.
+            r.put("exactRestAlarmAllowed", RestAlert.exactAllowed(ctx));
+            if (Build.VERSION.SDK_INT >= 28) {
+                try {
+                    ActivityManager manager = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+                    if (manager != null) r.put("batteryRestricted", manager.isBackgroundRestricted());
+                } catch (RuntimeException ignored) { /* Leave unknown fields absent. */ }
+            }
+        }
         call.resolve(r);
     }
 

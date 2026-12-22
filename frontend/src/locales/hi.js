@@ -6253,4 +6253,15 @@ export default {
   "Hold each rep (s)": "हर रेप में होल्ड (सेकंड)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "हर रेप: पोज़िशन में जाएँ, {0} सेकंड होल्ड करें, फिर आराम पर लौटें। वर्कआउट में गाइड आपके लिए गिनती करता है।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
+
+  "Offline spoken review is unavailable. Read the values on screen and confirm manually. The microphone will not reopen automatically.": "ऑफ़लाइन बोलकर समीक्षा उपलब्ध नहीं है। स्क्रीन पर मान पढ़कर स्वयं पुष्टि करें। माइक्रोफ़ोन अपने आप दोबारा नहीं खुलेगा।",
+  "Microphone permission granted.": "माइक्रोफ़ोन की अनुमति मिली है।",
+  "Microphone permission is blocked. Use Android app settings to allow it.": "माइक्रोफ़ोन की अनुमति बंद है। Android की ऐप सेटिंग में इसे चालू करें।",
+  "Microphone permission will be requested only when you start listening.": "आपके सुनना शुरू करने पर ही माइक्रोफ़ोन की अनुमति माँगी जाएगी।",
+  "Review these values. After the offline voice review succeeds, the microphone will open once more; say confirm or cancel.": "इन मानों की समीक्षा करें। ऑफ़लाइन बोलकर समीक्षा सफल होने पर माइक्रोफ़ोन एक बार और खुलेगा; पुष्टि करें या रद्द करें कहें।",
+  "Android shows an ongoing workout notification. While a rest runs, it shows the rest’s own buttons.": "Android पर लगातार वर्कआउट सूचना दिखती है। आराम के दौरान उसके अपने बटन दिखते हैं।",
+  "Precise rest alerts": "आराम की सटीक सूचनाएँ",
+  "Exact alarms help rest alerts arrive on time when the screen is off. VITAL also uses its countdown service; Android and phone-maker restrictions can still affect delivery.": "स्क्रीन बंद होने पर सटीक अलार्म आराम की सूचनाएँ समय पर पहुँचाने में मदद करते हैं। VITAL अपनी उलटी गिनती सेवा भी उपयोग करता है; Android और फ़ोन निर्माता की पाबंदियाँ फिर भी असर डाल सकती हैं।",
+  "Android background restriction": "Android की पृष्ठभूमि पाबंदी",
+  "If restricted, the countdown may be stopped in the background. Review the app battery settings if alerts are missed.": "पाबंदी होने पर पृष्ठभूमि में उलटी गिनती रुक सकती है। अगर सूचनाएँ नहीं आती हैं तो ऐप की बैटरी सेटिंग देखें।",
 }

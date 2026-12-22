@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-const h = vi.hoisted(()=>({isAndroid:vi.fn(),register:vi.fn(),available:vi.fn(),askMicrophone:vi.fn(),listen:vi.fn(),cancel:vi.fn(),languageStatus:vi.fn(),speakReview:vi.fn()}))
+const h = vi.hoisted(()=>({isAndroid:vi.fn(),register:vi.fn(),available:vi.fn(),askMicrophone:vi.fn(),listen:vi.fn(),cancel:vi.fn(),languageStatus:vi.fn(),microphoneStatus:vi.fn(),speakReview:vi.fn()}))
 vi.mock('./mobile.js',()=>({isAndroid:h.isAndroid}))
 vi.mock('@capacitor/core',()=>({registerPlugin:h.register}))
-import { voiceCapability, voiceRecognize, cancelVoice, voiceLanguageStatus, speakVoiceReview } from './vital-voice-native.js'
+import { voiceCapability, voiceRecognize, cancelVoice, voiceLanguageStatus, voiceMicrophoneStatus, speakVoiceReview } from './vital-voice-native.js'
 beforeEach(()=>{
   vi.resetAllMocks(); h.isAndroid.mockResolvedValue(true); h.available.mockResolvedValue({available:true})
   h.askMicrophone.mockResolvedValue({granted:true}); h.listen.mockResolvedValue({alternatives:['20 kg 10 reps']})
-  h.languageStatus.mockResolvedValue({status:'installed'});h.speakReview.mockResolvedValue({spoken:true});h.register.mockReturnValue({available:h.available,askMicrophone:h.askMicrophone,listen:h.listen,cancel:h.cancel,languageStatus:h.languageStatus,speakReview:h.speakReview})
+  h.languageStatus.mockResolvedValue({status:'installed'});h.microphoneStatus.mockResolvedValue({status:'prompt'});h.speakReview.mockResolvedValue({spoken:true});h.register.mockReturnValue({available:h.available,askMicrophone:h.askMicrophone,listen:h.listen,cancel:h.cancel,languageStatus:h.languageStatus,microphoneStatus:h.microphoneStatus,speakReview:h.speakReview})
 })
 describe('native on-device contract',()=>{
   it('never accesses speech plugins in web/iOS',async()=>{
@@ -40,6 +40,15 @@ describe('native on-device contract',()=>{
     expect(await voiceLanguageStatus('not-approved')).toBe('unsupported')
     await voiceRecognize(()=>false,'hi-IN')
     expect(h.listen).toHaveBeenCalledWith({language:'hi-IN'})
+  })
+  it('reports permission readiness without requesting microphone or opening the recognizer',async()=>{
+    expect(await voiceMicrophoneStatus()).toBe('prompt')
+    h.microphoneStatus.mockResolvedValue({status:'denied'})
+    expect(await voiceMicrophoneStatus()).toBe('denied')
+    h.microphoneStatus.mockResolvedValue({status:'not-a-valid-status'})
+    expect(await voiceMicrophoneStatus()).toBe('unknown')
+    expect(h.askMicrophone).not.toHaveBeenCalled()
+    expect(h.listen).not.toHaveBeenCalled()
   })
   it('uses only the local spoken-review plugin or returns false',async()=>{
     expect(await speakVoiceReview('20 kg, 10 reps','en-IN')).toBe(true)

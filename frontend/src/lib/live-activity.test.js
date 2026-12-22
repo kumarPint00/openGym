@@ -212,6 +212,7 @@ describe('Next exercise and Skip rest', () => {
       setDone: (idx, i) => { calls.push(['setDone', idx, i]); state.active.entries[idx].sets[i].done = true },
       next: idx => { calls.push(['next', idx]); state.active.cur = idx },
       restSkip: () => { calls.push(['restSkip']); timer = null },
+      restAdd: sec => calls.push(['restAdd', sec]),
       nativeRest: ev => calls.push(['nativeRest', ev.id, ev.leftMs]),
       timer: () => timer,
     })
@@ -264,6 +265,17 @@ describe('Next exercise and Skip rest', () => {
     expect(calls).toEqual([])
     expect(L.restSkipApplies(null, 1)).toBe(false)
     expect(L.restSkipApplies({ left: 30, total: 90, paused: true }, 1)).toBe(true)
+  })
+  it('rejects stale relative iOS/Android rest taps against a different next set, including a paused timer',()=>{
+    bind()
+    timer={paused:true,left:45,total:90}
+    const target=L.upcomingSets(state)[0]
+    const identity={exId:state.active.entries[target.entryIdx].id,entryIdx:target.entryIdx,setIdx:target.setIdx}
+    const base={wid:'w1',at:1_000_000,...identity}
+    L.applyLiveEvents([{...base,id:'wrong-set',type:'restSkip',setIdx:target.setIdx+1},{...base,id:'wrong-exercise',type:'restAdd',exId:'other',sec:15}],getState)
+    expect(calls).toEqual([])
+    L.applyLiveEvents([{...base,id:'right-add',type:'restAdd',sec:15},{...base,id:'right-skip',type:'restSkip'}],getState)
+    expect(calls).toEqual([['restAdd',15],['restSkip']])
   })
   it('replays absolute native rest state once and only for the matching set', () => {
     bind()
@@ -730,6 +742,15 @@ describe('what the phone says about itself', () => {
     expect(await L.liveStatus()).toEqual({ native: true, supported: true, island: false, allowed: false, tooOld: false })
     L._setLivePluginForTest({ status: async () => ({ supported: true, allowed: true }) })
     expect((await L.liveStatus()).allowed).toBe(true)
+  })
+  it('preserves native read-only rest alarm and battery diagnostics, unknown is not false',async()=>{
+    h.platform = 'android'
+    L._setLivePluginForTest({ status: async () => ({ supported: true, allowed: true, channelAllowed:true, exactRestAlarmAllowed:false, batteryRestricted:true }) })
+    expect(await L.liveStatus()).toMatchObject({channelAllowed:true, exactRestAlarmAllowed:false, batteryRestricted:true})
+    L._setLivePluginForTest({ status: async () => ({ supported: true, exactRestAlarmAllowed:'unknown', batteryRestricted:null }) })
+    const status=await L.liveStatus()
+    expect(status).not.toHaveProperty('exactRestAlarmAllowed')
+    expect(status).not.toHaveProperty('batteryRestricted')
   })
   it('off the phone apps: nothing native, nothing in the way', async () => {
     L._setLivePluginForTest(null)

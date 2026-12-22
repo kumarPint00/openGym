@@ -208,7 +208,7 @@ const ownKinds = G => KINDS.filter(k => G.kinds[k])
 
 const NOTE = {
   ios: () => t('Needs iOS 17 or later. On a locked phone, iOS may ask for Face ID or your passcode first. Finish opens the app.'),
-  android: () => t('A Live Update by the clock on Android 16, a regular notification before that. While a rest runs, it shows the rest’s own buttons.'),
+  android: () => t('Android shows an ongoing workout notification. While a rest runs, it shows the rest’s own buttons.'),
   web: () => t('The Lock Screen and the notification come with the phone apps. This is how they look there.'),
 }
 
@@ -243,6 +243,12 @@ function LiveHelpSheet ({ close, os }) {
           subtitle={t('This Android notification category shows the workout card.')}
           value={typeof status?.channelAllowed === 'boolean' ? word(status.channelAllowed) : null}
           accessory="chevron" onClick={openAndroidNotificationSettings} />
+        {typeof status?.exactRestAlarmAllowed === 'boolean' && <Row icon="stopwatch" iconTint="var(--orange)" title={t('Precise rest alerts')}
+          subtitle={t('Exact alarms help rest alerts arrive on time when the screen is off. VITAL also uses its countdown service; Android and phone-maker restrictions can still affect delivery.')}
+          value={word(status.exactRestAlarmAllowed)} accessory="chevron" onClick={() => openAppSettings()} />}
+        {typeof status?.batteryRestricted === 'boolean' && <Row icon="warning" iconTint="var(--orange)" title={t('Android background restriction')}
+          subtitle={t('If restricted, the countdown may be stopped in the background. Review the app battery settings if alerts are missed.')}
+          value={word(status.batteryRestricted)} accessory="chevron" onClick={() => openAppSettings()} />}
         <Row icon="lock" title={t('Lock screen privacy')}
           subtitle={t('In Android notification settings, choose whether to show notifications and sensitive details on the lock screen. Expand the workout card to see its actions.')} />
       </Section>

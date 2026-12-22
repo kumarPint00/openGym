@@ -378,7 +378,7 @@ describe('what a phone leaves out', () => {
     expect(sub('Weight and reps')).toBe('Less weight and More weight in the notification. They take both free places, so the other buttons step aside.')
     expect(sub('Record hints')).toBe('“2 more reps for a record”, on the Home Screen widget.')
     expect(sub('Time since start')).toBe('A running clock in the corner while a set is up.')
-    expect(host.querySelector('.sect:last-child .sect-f').textContent).toMatch(/Live Update/)
+    expect(host.querySelector('.sect:last-child .sect-f').textContent).toMatch(/ongoing workout notification/)
     expect([...host.querySelectorAll('.sect-f')].map(x => x.textContent)).toContain('Adds a progress bar and up to four extras.')
   })
   it('iPhone: +15 s is there, and the note under the last card is the iOS one', async () => {
@@ -430,6 +430,16 @@ describe('Not showing up?', () => {
     expect(titles(box)).toEqual(['Allow Live Activities', 'Allow it on a locked phone', 'Gone after a swipe or a very long session'])
     expect(rowOf('Allow Live Activities', box).querySelector('.lrow-v').textContent).toBe('Off')
   })
+  it('Android: explains exact-alarm and background battery statuses without claiming delivery',async()=>{
+    android()
+    mocks.status={supported:true,allowed:true,channelAllowed:true,exactRestAlarmAllowed:false,batteryRestricted:true}
+    await render(<LiveWidgetSettings/>)
+    await settle()
+    await openHelp()
+    expect(rowOf('Precise rest alerts',box).querySelector('.lrow-v').textContent).toBe('Off')
+    expect(rowOf('Android background restriction',box).querySelector('.lrow-v').textContent).toBe('On')
+    expect(box.textContent).toContain('restrictions can still affect delivery')
+  })
   it('Android: the notification permission with its answer, and the Android note under it', async () => {
     android()
     mocks.status = { supported: true, allowed: false }
@@ -440,7 +450,7 @@ describe('Not showing up?', () => {
     const r = rowOf('Allow notifications', box)
     expect(r.querySelector('.lrow-v').textContent).toBe('Off')
     expect(r.querySelector('.lrow-s').textContent).toBe('Android Settings, Apps, openGym, Notifications.')
-    expect(box.querySelector('.sect-f').textContent).toMatch(/Live Update/)
+    expect(box.querySelector('.sect-f').textContent).toMatch(/ongoing workout notification/)
     await click(r)
     expect(mocks.calls).toContainEqual(['notification-settings'])
   })

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from './ui.jsx'
 import { t } from '../lib/i18n.js'
-import { parseVoiceCommand, agreedVoiceCommand, agreedVoiceCorrection, spokenConfirmation, voiceExample, voiceReview } from '../lib/vital-voice-set.js'
-import { voiceCapability, voiceRecognize, cancelVoice, voiceLanguageStatus, speakVoiceReview } from '../lib/vital-voice-native.js'
+import { parseVoiceCommand, agreedVoiceCommand, agreedVoiceCorrection, spokenConfirmation, voiceExample, voiceReview, spokenVoiceReview } from '../lib/vital-voice-set.js'
+import { voiceCapability, voiceRecognize, cancelVoice, voiceLanguageStatus, voiceMicrophoneStatus, speakVoiceReview } from '../lib/vital-voice-native.js'
 
 const LABELS = {'pause-rest':'Pause rest','resume-rest':'Resume rest','skip-rest':'Skip rest','start-rest':'Start rest','add-rest':'Extend rest','pause-workout':'Pause workout','resume-workout':'Resume workout','start-workout':'Start today’s workout','start-freestyle':'Start freestyle workout','finish-workout':'Finish workout (review before saving)','undo':'Undo last voice set'}
 const reviewText=(target,p)=>p.type==='control'?t(LABELS[p.action])+(p.seconds?' · '+p.seconds+' '+t('seconds'):''):voiceReview(target,p.value)+(p.value.kind?' · '+p.value.kind.toUpperCase()+' '+p.value.effort:'')
@@ -11,6 +11,7 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
   const [available,setAvailable] = useState(null)
   const [language,setLanguage] = useState('en-US')
   const [readiness,setReadiness] = useState('unknown')
+  const [microphone,setMicrophone] = useState('unknown')
   const [listening,setListening] = useState(false)
   const [waiting,setWaiting] = useState(false)
   const scheduled = useRef(null)
@@ -35,8 +36,16 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
   useEffect(()=>{
     let live=true
     setReadiness('unknown')
-    if(available) voiceLanguageStatus(language).then(v=>{if(live)setReadiness(v)},()=>{})
-    return ()=>{live=false}
+    const refresh=()=>{
+      if(available){
+        voiceLanguageStatus(language).then(v=>{if(live)setReadiness(v)},()=>{})
+        voiceMicrophoneStatus().then(v=>{if(live)setMicrophone(v)},()=>{})
+      }
+    }
+    const onVisible=()=>{if(!document.hidden)refresh()}
+    refresh()
+    document.addEventListener('visibilitychange',onVisible)
+    return ()=>{live=false;document.removeEventListener('visibilitychange',onVisible)}
   },[available,language])
   const canListen=available===true && readiness!=='not-installed' && readiness!=='unsupported'
   const cancel = () => { stop(); close() }
@@ -54,9 +63,16 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
   }
   async function scheduleConfirmation(sequence,recognized,corrections=0) {
     setWaiting(true); busy.current=true
-    await speakVoiceReview(reviewText(target,recognized),language)
+    const spoken = await speakVoiceReview(spokenVoiceReview(target,recognized,language),language)
     if (epoch.current !== sequence) return
     busy.current=false
+    // Without an audible review the person cannot safely confirm hands-free;
+    // keep the draft visible and require an explicit review action instead.
+    if (!spoken) {
+      setWaiting(false)
+      setStatus(t('Offline spoken review is unavailable. Read the values on screen and confirm manually. The microphone will not reopen automatically.'))
+      return
+    }
     scheduled.current=setTimeout(()=>{
       scheduled.current=null
       if(epoch.current!==sequence||document.hidden) return
@@ -70,6 +86,7 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
     busy.current = true; setListening(true); setStatus('')
     try {
       const alternatives = await voiceRecognize(() => epoch.current !== sequence,language)
+      voiceMicrophoneStatus().then(v=>{if(epoch.current===sequence)setMicrophone(v)},()=>{})
       if (epoch.current !== sequence) return
       busy.current = false; setListening(false)
       if (confirmation) {
@@ -89,7 +106,7 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
         if (recognized) {
           setCommand(alternatives[0]); review(recognized)
           // Explicit two-stage mode: speak the validated values through a local voice first.
-          // If no offline voice exists, show the values and retain the old bounded pause.
+          // Without an audible offline review, a second capture is not started.
           if (handsFree) await scheduleConfirmation(sequence,recognized)
         }
         else { setDirty(true); setStatus(t('Speech was unclear or ambiguous. Nothing was logged. Try again or type a command.')) }
@@ -97,6 +114,7 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
     } catch(err) {
       if (epoch.current !== sequence) return
       busy.current = false; setListening(false); setDirty(true)
+      voiceMicrophoneStatus().then(v=>{if(epoch.current===sequence)setMicrophone(v)},()=>{})
       const reason=err?.message
       setStatus(reason==='language-unavailable'?t('The selected offline language model is unavailable. Install it in Android speech settings or choose another language.')
         : reason==='no-speech'?t('No clear speech was detected. Try again in a quieter place or type the command.')
@@ -115,8 +133,9 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
     {available === true && <>
       <label className="small">{t('Recognition language')}<select value={language} disabled={listening||waiting} onChange={e=>setLanguage(e.target.value)} style={{display:'block',width:'100%',marginBlock:6}}>{Object.entries(LANG).map(([tag,label])=><option key={tag} value={tag}>{t(label)}</option>)}</select></label>
       <p className="muted small" role="status">{t(readiness==='installed'?'Offline language model installed.':readiness==='not-installed'?'Offline language model is not installed. Install it through Android speech settings.':readiness==='unsupported'?'This language is not supported on-device. Choose another language.':'Offline language readiness is unknown; a local capture can be attempted.')}</p>
+        {microphone!=='unknown'&&<p className="muted small" role="status">{t(microphone==='granted'?'Microphone permission granted.':microphone==='denied'?'Microphone permission is blocked. Use Android app settings to allow it.':'Microphone permission will be requested only when you start listening.')}</p>}
       <p className="muted small">{t('Microphone access starts only when you tap a speech button and stops after one short capture, cancellation or timeout. Audio is processed by Android’s on-device recognizer; no speech is uploaded by VITAL.')}</p>
-      {waiting ? <><p role="status">{t('Review these values. After the offline voice review (if available), the microphone will open once more; say confirm or cancel.')}</p><Button variant="ghost" onClick={stop}>{t('Cancel spoken confirmation')}</Button></>
+      {waiting ? <><p role="status">{t('Review these values. After the offline voice review succeeds, the microphone will open once more; say confirm or cancel.')}</p><Button variant="ghost" onClick={stop}>{t('Cancel spoken confirmation')}</Button></>
       : listening ? <><p role="status">{t('Listening…')}</p><Button variant="ghost" onClick={stop}>{t('Stop microphone')}</Button></>
         : <><Button disabled={!canListen} variant="tinted" onClick={() => listen()}>{t('Listen for set command')}</Button>
           <Button disabled={!canListen} variant="ghost" onClick={() => listen(false,true)}>{t('Hands-free: speak set, then confirm aloud')}</Button></>}

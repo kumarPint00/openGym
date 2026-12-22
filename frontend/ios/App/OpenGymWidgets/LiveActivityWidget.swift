@@ -67,15 +67,19 @@ struct WorkoutLiveActivity: Widget {
                     }
                 }
                 .padding(.leading, 4)
+                .privacySensitive()
             }
             DynamicIslandExpandedRegion(.trailing) {
-                if context.state.holding || context.state.restRange != nil || context.state.restLeft != nil {
-                    LiveRest(attributes: context.attributes, state: context.state, font: .title3)
-                        .frame(maxWidth: 80, alignment: .trailing)
-                        .padding(.trailing, 4)
-                } else if let c = context.state.cur {
-                    Text(c.target).font(.subheadline.weight(.semibold)).lineLimit(1).padding(.trailing, 4)
+                Group {
+                    if context.state.holding || context.state.restRange != nil || context.state.restLeft != nil {
+                        LiveRest(attributes: context.attributes, state: context.state, font: .title3)
+                            .frame(maxWidth: 80, alignment: .trailing)
+                            .padding(.trailing, 4)
+                    } else if let c = context.state.cur {
+                        Text(c.target).font(.subheadline.weight(.semibold)).lineLimit(1).padding(.trailing, 4)
+                    }
                 }
+                .privacySensitive()
             }
             DynamicIslandExpandedRegion(.bottom) {
                 HStack(spacing: 10) {
@@ -84,6 +88,7 @@ struct WorkoutLiveActivity: Widget {
                     LiveSecondaryButton(attributes: context.attributes, state: context.state)
                     if let c = context.state.cur { LiveDoneButton(attributes: context.attributes, cur: c) }
                 }
+                .privacySensitive()
             }
         } compactLeading: {
             OpenGymMark()

@@ -194,7 +194,7 @@ final class WorkoutCard {
         try {
             JSONObject next = copy(state);
             clearRest(next);
-            return new Move(next, event("restSkip", wid, now), 0);
+            return new Move(next, restTargetEvent(state, "restSkip", wid, now), 0);
         } catch (JSONException e) {
             return null;
         }
@@ -462,6 +462,17 @@ final class WorkoutCard {
         } catch (JSONException e) { return null; }
     }
 
+    private static JSONObject restTargetEvent(JSONObject state, String type, String wid, long now) throws JSONException {
+        JSONObject ev = event(type, wid, now);
+        JSONObject target = cur(state);
+        if (target != null) {
+            ev.put("exId", target.optString("exId"));
+            ev.put("entryIdx", target.optInt("entryIdx"));
+            ev.put("setIdx", target.optInt("setIdx"));
+        }
+        return ev;
+    }
+
     /** +15 s on the rest running: its end moves on, and so does its alert (restMs is the new length). */
     static Move addRest(JSONObject state, String wid, int sec, long now) {
         if (!resting(state, now)) return null;
@@ -470,7 +481,7 @@ final class WorkoutCard {
             double left = paused ? state.optDouble("restLeft", 0) : (state.optLong("restEndsAt", 0) - now) / 1000.0;
             sec = Math.max(0, Math.min(sec, (int) Math.floor(RestCountdownPlan.MAX_REST_MS / 1000.0 - left)));
             if (sec == 0) return null;
-            JSONObject ev = event("restAdd", wid, now);
+            JSONObject ev = restTargetEvent(state, "restAdd", wid, now);
             ev.put("sec", sec);
             JSONObject next = copy(state);
             long more = sec * 1000L;

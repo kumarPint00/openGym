@@ -9,6 +9,15 @@ async function plugin() {
 export async function voiceCapability() {
   try { return !!(await (await plugin())?.available())?.available } catch { return false }
 }
+// Read-only probe: do not ask for microphone while showing settings or readiness.
+export async function voiceMicrophoneStatus() {
+  try {
+    const p = await plugin()
+    if (!p || !(await p.available()).available) return 'unknown'
+    const status=(await p.microphoneStatus())?.status
+    return ['granted','denied','prompt'].includes(status)?status:'unknown'
+  } catch { return 'unknown' }
+}
 export const VOICE_LANGUAGES = ['en-US','en-IN','hi-IN']
 export async function voiceLanguageStatus(language) {
   if (!VOICE_LANGUAGES.includes(language)) return 'unsupported'

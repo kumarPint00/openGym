@@ -697,9 +697,12 @@ enum LiveActivityTick {
         defer { tap.end() }
         guard let activity = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.wid == wid }) else { tap.missing(); return }
         let state = activity.content.state
-        guard state.resting, state.cur?.entryIdx == entryIdx, state.cur?.setIdx == setIdx else { return }
+        guard let cur = state.cur, state.resting, cur.entryIdx == entryIdx, cur.setIdx == setIdx else { return }
+        let left = state.restLeft ?? max(0, ((state.restEndsAt ?? 0) - now.timeIntervalSince1970 * 1000) / 1000)
+        guard left.isFinite, left > 0 else { return }
         enqueue(activity, [
             "id": UUID().uuidString, "type": "restSkip", "wid": wid, "at": (now.timeIntervalSince1970 * 1000).rounded(),
+            "exId": cur.exId, "entryIdx": cur.entryIdx, "setIdx": cur.setIdx,
         ])
         var next = state
         next.restEndsAt = nil
@@ -797,13 +800,14 @@ enum LiveActivityTick {
         defer { tap.end() }
         guard let activity = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.wid == wid }) else { tap.missing(); return }
         let state = activity.content.state
-        guard state.resting, state.cur?.entryIdx == entryIdx, state.cur?.setIdx == setIdx else { return }
+        guard let cur = state.cur, state.resting, cur.entryIdx == entryIdx, cur.setIdx == setIdx else { return }
         let currentLeft = state.restLeft ?? max(0, ((state.restEndsAt ?? 0) - now.timeIntervalSince1970 * 1000) / 1000)
-        guard currentLeft.isFinite else { return }
+        guard currentLeft.isFinite, currentLeft > 0 else { return }
         let added = max(0, min(sec, Int(max(0, floor(900 - currentLeft)))))
         guard added > 0 else { return }
         enqueue(activity, [
             "id": UUID().uuidString, "type": "restAdd", "wid": wid, "sec": added, "at": (now.timeIntervalSince1970 * 1000).rounded(),
+            "exId": cur.exId, "entryIdx": cur.entryIdx, "setIdx": cur.setIdx,
         ])
         var next = state
         let more = Double(added)

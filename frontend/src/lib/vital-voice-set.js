@@ -258,5 +258,52 @@ export function voiceReview(target,v) {
   if (v.sec!==undefined) return v.weight+' '+target.unit+' × '+v.sec+' s'
   if (v.metres!==undefined) return v.weight+' '+target.unit+' × '+v.metres+' m'
   const extra=v.drops?.map(d=>'drop '+d.w+' '+target.unit+' × '+d.r).join(' · ') || v.clusters?.map(c=>'burst '+c.r+' reps / '+c.restSec+' s').join(' · ')
-  return v.weight+' '+target.unit+' × '+v.reps+' reps'+(extra?' · '+extra:'')
+  const initial=v.clusters?.length?v.reps-v.clusters.reduce((n,c)=>n+c.r,0):v.reps
+  return v.weight+' '+target.unit+' × '+initial+' reps'+(extra?' · '+extra:'')+(v.clusters?.length?' · '+v.reps+' reps total':'')
+}
+
+// Spoken output must verbalize units and the exact reviewed values; punctuation such as × and
+// abbreviations can be skipped by TTS. The spoken language is the capture language, not the UI.
+const SPOKEN_CONTROL={
+  'pause-rest':['Pause rest','रेस्ट रोकें'], 'resume-rest':['Resume rest','रेस्ट जारी करें'],
+  'skip-rest':['Skip rest','रेस्ट छोड़ें'], 'start-rest':['Start rest','रेस्ट शुरू करें'],
+  'add-rest':['Extend rest','रेस्ट बढ़ाएँ'], 'pause-workout':['Pause workout','वर्कआउट रोकें'],
+  'resume-workout':['Resume workout','वर्कआउट जारी करें'], 'start-workout':['Start today’s workout','आज का वर्कआउट शुरू करें'],
+  'start-freestyle':['Start freestyle workout','फ्रीस्टाइल वर्कआउट शुरू करें'],
+  'finish-workout':['Open finish workout review','वर्कआउट समाप्त करने की समीक्षा खोलें'],
+  'undo':['Undo last voice set','पिछला वॉइस सेट वापस लें'],
+}
+export function spokenVoiceReview(target,proposal,language='en-US') {
+  if (!proposal) return ''
+  const hi=language==='hi-IN', k=hi?1:0
+  const words=(a,b)=>hi?b:a
+  const reps=words('repetitions','रेप्स'), seconds=words('seconds','सेकंड')
+  if(proposal.type==='control'){
+    const command=SPOKEN_CONTROL[proposal.action]?.[k]
+    if(!command)return ''
+    return command+(proposal.seconds?', '+proposal.seconds+' '+seconds:'')
+  }
+  if(proposal.type!=='set'||!target||!proposal.value)return ''
+  const v=proposal.value
+  const unit=target.unit==='lb'?words('pounds','पाउंड'):words('kilograms','किलोग्राम')
+  const side=target.sideLabel==='L'?words('Left side','बायाँ हिस्सा'):target.sideLabel==='R'?words('Right side','दायाँ हिस्सा'):''
+  const out=[words('Set','सेट')+' '+(target.i+1),side].filter(Boolean)
+  if(target.warmup)out.push(words('Warm-up','वार्म अप'))
+  if(v.min!==undefined){
+    const units={km:['kilometres','किलोमीटर'],mi:['miles','मील'],kmh:['kilometres per hour','किलोमीटर प्रति घंटा'],mph:['miles per hour','मील प्रति घंटा']}
+    out.push(v.min+' '+words('minutes','मिनट'),(v.displayDistance??v.displaySpeed)+' '+(units[v.displayUnit]?.[k]??v.displayUnit))
+  }else{
+    out.push(v.weight+' '+unit)
+    if(v.sec!==undefined)out.push(v.sec+' '+seconds)
+    else if(v.metres!==undefined)out.push(v.metres+' '+words('metres','मीटर'))
+    else {
+      const initial=v.clusters?.length?v.reps-v.clusters.reduce((n,c)=>n+c.r,0):v.reps
+      out.push(initial+' '+reps)
+      for(const d of v.drops??[])out.push(words('Drop','ड्रॉप')+' '+d.w+' '+unit+', '+d.r+' '+reps)
+      for(const c of v.clusters??[])out.push(words('Burst','बर्स्ट')+' '+c.r+' '+reps+', '+words('rest','रेस्ट')+' '+c.restSec+' '+seconds)
+      if(v.clusters?.length)out.push(words('Total','कुल')+' '+v.reps+' '+reps)
+    }
+  }
+  if(v.kind)out.push(v.kind==='rpe'?words('R P E','आर पी ई')+' '+v.effort:words('R I R','आर आई आर')+' '+v.effort)
+  return out.join(', ')
 }
