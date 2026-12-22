@@ -1,10 +1,11 @@
+import { mergeVendorActivities } from './vendor-import.js';
 /* /api/integrations: the app's Settings → Integrations page talks to these. Handed the session
  * helpers by server.js, like coach/routes.js, so this module holds no closure over db or SECRET.
  * Every route needs a signed-in profile and only ever sees that profile's connections; ids are
  * looked up in the caller's own file, so another profile's id is simply "no such connection".
  * Documented in api/openapi.yaml (tag Integrations). */
 
-export function integrationRoutes({ json, readBody, readSession, hub, audit = () => {}, origin = 'http://localhost:8080' }) {
+export function integrationRoutes({ json, readBody, readSession, hub, state, audit = () => {}, origin = 'http://localhost:8080' }) {
   // OAuth (Strava): the browser goes to the provider and comes back here; both answers are
   // redirects, the second back to Settings → Integrations with how it went in the query.
   const base = String(origin).replace(/\/$/, '');
@@ -53,6 +54,15 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
       json(res, 200, await hub.test(user.id, idOf(body), typeof body.type === 'string' ? body.type : null));
     }),
 
+    'POST /api/integrations/pull': guard(async (req, res, user) => {
+      const body = await readBody(req);
+      if(body.consent !== true) return json(res,400,{error:'Confirm importing your vendor activity data.'});
+      if(!state?.read(user.id)) return json(res,409,{error:'Sync your VITAL profile first.'});
+      if(state.read(user.id)?.modules?.integrations===false) return json(res,409,{error:'Integrations are disabled.'});
+      const result=await hub.pull(user.id,idOf(body),body.days,(rows,provider)=>state.write(user.id,(doc,t)=>mergeVendorActivities(doc,rows,provider,Date.now(),t),{skipIf:r=>!r.added}));
+      json(res,200,result);
+    }),
+
     'POST /api/integrations/retry': guard(async (req, res, user) => {
       const body = await readBody(req);
       json(res, 200, await hub.retry(user.id, idOf(body)));
@@ -78,7 +88,7 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
       const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
       const user = readSession(req);
       try {
-        const out = await hub.oauthFinish(q, user?.id || null);
+        const out = await hub.oauthFinish(q, user?.id || null, callbackUrl);
         audit(req, 'integration.connect', { user: user || { id: out.uid }, msg: `${out.connection.provider}: ${out.connection.label}` });
         back(res, { intg: out.connection.provider, connected: '1' });
       } catch (e) {

@@ -80,7 +80,7 @@ test('the sign-in: Strava’s page with our state, then the tokens sealed and th
   const url = new URL(h.oauthStart('u1', 'strava', 'https://gym.example.com/api/integrations/oauth/callback'));
   assert.equal(url.origin + url.pathname, AUTHORIZE_URL);
   assert.equal(url.searchParams.get('client_id'), '4242');
-  assert.equal(url.searchParams.get('scope'), 'activity:write');
+  assert.equal(url.searchParams.get('scope'), 'activity:write,activity:read_all');
   assert.equal(url.searchParams.get('redirect_uri'), 'https://gym.example.com/api/integrations/oauth/callback');
   const out = await h.oauthFinish({ state: url.searchParams.get('state'), code: 'good', scope: 'read,activity:write' }, 'u1');
   assert.equal(out.uid, 'u1');

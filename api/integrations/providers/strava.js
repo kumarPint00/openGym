@@ -1,6 +1,6 @@
 /* Strava (#478, idea by @workhardbekind): finished workouts go up to Strava as activities, cardio
  * as what it was (a run, a ride, a row) and, when the person switches it on, strength sessions as
- * Weight Training. Upload only: nothing is read back from Strava.
+ * Weight Training. Owner-initiated activity reads use the optional activity:read_all scope.
  *
  * Strava gives one API application per Strava account and wants every self-hoster to register
  * their own (https://www.strava.com/settings/api), so this is off unless the admin sets
@@ -181,7 +181,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
 
     authorizeUrl({ state, redirectUri }) {
       const u = new URL(AUTHORIZE_URL);
-      u.search = new URLSearchParams({ client_id: clientId, response_type: 'code', redirect_uri: redirectUri, approval_prompt: 'auto', scope: SCOPE, state }).toString();
+      u.search = new URLSearchParams({ client_id: clientId, response_type: 'code', redirect_uri: redirectUri, approval_prompt: 'auto', scope: SCOPE + ",activity:read_all", state }).toString();
       return u.toString();
     },
 
@@ -202,7 +202,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
       return {
         label: who.slice(0, 60),
         events: ['workout.finished'],
-        info: { athlete: who.slice(0, 80), ...(a.id ? { athleteId: String(a.id).slice(0, 20) } : {}), strength: 'off' },
+        info: { athlete: who.slice(0, 80), ...(a.id ? { athleteId: String(a.id).slice(0, 20) } : {}), strength: 'off', ...(granted.includes('activity:read_all') || granted.includes('activity:read') ? { readScope: 'on' } : {}) },
         secrets: { access: tok.access, refresh: tok.refresh, expires: String(tok.expiresAt) },
       };
     },
@@ -215,6 +215,28 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
       if (typeof input.strength === 'boolean') patch.info = { ...(rec?.info || {}), strength: input.strength ? 'on' : 'off' };
       if (typeof input.paused === 'boolean') patch.paused = input.paused;
       return patch;
+    },
+
+    async pull(reveal, { reseal, info }, { days }) {
+      if (info.readScope !== 'on') throw Object.assign(new Error('Reconnect Strava and grant activity reading.'), { status: 403, code: 'scope' });
+      let token = reveal('access');
+      if (!token || Number(reveal('expires')) - now() < 120_000) {
+        const r = await refresh(reveal, reseal);
+        if (r.error) throw Object.assign(new Error(r.error.msg), { status: 502, code: r.error.code });
+        token = r.access;
+      }
+      const qs = new URLSearchParams({ after: String(Math.floor((now() - days * 86400_000)/1000)), per_page: '100', page: '1' });
+      const read = async access => fetchFn('https://www.strava.com/api/v3/athlete/activities?' + qs, { headers: {Authorization: 'Bearer ' + access, Accept: 'application/json'}, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'error' });
+      let r = await read(token);
+      if (r.status === 401) {
+        const renewed = await refresh(reveal, reseal);
+        if (renewed.error) throw Object.assign(new Error(renewed.error.msg), { status: 502, code: renewed.error.code });
+        r = await read(renewed.access);
+      }
+      if (r.status !== 200) throw Object.assign(new Error('Strava activity read failed (' + r.status + ').'), { status: r.status === 429 ? 429 : 502 });
+      const data = await r.json();
+      if (!Array.isArray(data)) throw Object.assign(new Error('Invalid Strava activity response.'), { status: 502 });
+      return { activities: data.slice(0,100).map(a => ({ id: a.id, name: a.name, sport: a.sport_type || a.type, start: Date.parse(a.start_date), date: String(a.start_date_local || '').slice(0,10), seconds: a.elapsed_time, km: Number(a.distance)/1000 })), truncated: data.length >= 100 };
     },
 
     /** One upload. `reveal(name)` opens a sealed secret, `reseal(map)` stores refreshed ones. */

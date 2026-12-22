@@ -144,8 +144,8 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   const loc = useLocation()
   useEffect(() => {
     const q = new URLSearchParams(loc.search)
-    if (q.get('intg') !== 'strava') return
-    toast(q.get('connected') ? t('Strava connected. Your next workout goes up by itself.') : t(STRAVA_ERRORS[q.get('error')] || 'Strava could not be connected. Try again.'))
+    if (!['strava','fitbit','garmin'].includes(q.get('intg'))) return
+    toast(q.get('connected') ? (q.get('intg')==='strava'?t('Strava connected. Your next workout goes up by itself.'):'Vendor connected.') : t(STRAVA_ERRORS[q.get('error')] || 'Vendor could not be connected. Try again.'))
     server.load()
     nav(loc.pathname, { replace: true })
   }, [loc.search])
@@ -163,6 +163,15 @@ export default function IntegrationsPage({ android = false, ios = false }) {
         if (action === 'open') return infoSheet(card, t('Webhooks are off on this server. Add INTEGRATIONS=webhook to its .env and restart it.'), INTEGRATIONS_DOCS)
         if (action === 'connect') return addWebhookSheet(webhookCtx)
         return webhookListSheet(webhookCtx)
+      case 'fitbit': case 'garmin': {
+        if (!['connect','manage'].includes(action)) return infoSheet(card, 'Ask your private server administrator to enable this personal integration.', INTEGRATIONS_DOCS)
+        const conn=(server.data?.connections||[]).find(c=>c.provider===card.id)
+        if(conn) return sheet(close=><VendorDetail close={close} conn={conn} server={server} toast={toast} />)
+        if(card.id==='garmin') return sheet(close=><GarminConnect close={close} server={server} toast={toast}/>)
+        if(MOBILE) return infoSheet(card,'Connect Fitbit from a browser signed in to your own server.')
+        window.location.assign(appBase().replace(/\/$/,'')+'/api/integrations/oauth/start?provider=fitbit')
+        return
+      }
       case 'strava':
         if (status === 'server') return infoSheet(card, t('Strava uploads come from your own openGym server, so they need one. Connect this device to it in Account.'))
         if (action === 'open') return infoSheet(card, t('Strava is off on this server. Register a Strava API app, then add strava to INTEGRATIONS and its STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to the .env, and restart.'), INTEGRATIONS_DOCS + '#strava')
@@ -553,10 +562,36 @@ function StravaDetail({ close, conn: initial, server, toast }) {
       <ActRow icon="bolt" label={t('Check the connection')} disabled={busy} onClick={() => call('/api/integrations/test', {}, r => toast?.(r?.ok ? t('Strava is listening') : t('Test failed: {0}', r?.msg || '')))} />
       {trouble && <ActRow icon="reset" label={t('Reconnect')} disabled={busy} onClick={() => startStrava({ icon: 'figureRun', name: 'Strava', state: {} })} />}
     </div>
+    {c.info?.readScope==='on'?<VendorPull c={c} busy={busy} call={call}/>:<ActRow icon="download" label="Reconnect to enable activity imports" disabled={busy} onClick={()=>startStrava({icon:'figureRun',name:'Strava',state:{}})}/>}
     <DangerRow label={t('Disconnect')} disabled={busy} onClick={disconnect} />
   </>
 }
 
+function VendorPull({c,busy,call}) {
+ const [days,setDays]=useState(7)
+ const [result,setResult]=useState(null)
+ return <Section footer="Imports only your own completed activity summaries into History; existing workouts and deleted activity IDs are preserved. Health summaries are displayed here only.">
+  <Row title="Import range"><select aria-label="Import range" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={1}>Today</option><option value={7}>7 days</option><option value={30}>30 days</option></select></Row>
+  <ActRow icon="download" label="Import my activities and read health summaries" disabled={busy||c.paused} onClick={()=>confirmSheet({title:'Import your own vendor data?',message:'Fetch this limited date range to your private VITAL profile. Nothing is posted to the vendor by this action.',confirmText:'Import',onConfirm:()=>call('/api/integrations/pull',{days,consent:true},setResult)})}/>
+  {result&&<div className="intg-line" role="status">{result.added} added · {result.skipped} skipped{result.truncated?' · Vendor limit reached; choose a shorter range.':''}<br/>{(result.health||[]).map((r,i)=><div key={i}>{r.date}: {r.type} {r.value} {r.unit}</div>)}</div>}
+ </Section>
+}
+function VendorDetail({close,conn,server,toast}){
+ const [c,setC]=useState(conn),[busy,setBusy]=useState(false)
+ const call=async(path,body,after)=>{setBusy(true);try{const r=await api(path,{method:'POST',body:JSON.stringify({id:c.id,...body})});if(r.connection)setC(r.connection);after?.(r);server.load()}catch(e){toast?.(errText(e,'Vendor request failed'))}finally{setBusy(false)}}
+ return <><SheetHead icon="heart" title={c.provider==='fitbit'?'Fitbit':'Garmin Connect'} status={statusOf(c)}/>
+  <Section><Row title="Enabled"><Switch aria-label="Enabled" checked={!c.paused} disabled={busy} onChange={v=>call('/api/integrations/update',{paused:!v})}/></Row>
+  {c.provider==='fitbit'&&<Row title="Upload completed workouts to Fitbit"><Switch aria-label="Upload completed workouts to Fitbit" checked={c.info?.upload==='on'} disabled={busy} onChange={v=>call('/api/integrations/update',{upload:v})}/></Row>}
+  <ActRow icon="bolt" label="Check connection" disabled={busy} onClick={()=>call('/api/integrations/test',{},r=>toast?.(r.ok?'Connected':r.msg))}/></Section>
+  <VendorPull c={c} busy={busy} call={call}/>
+  <DangerRow label="Disconnect" disabled={busy} onClick={()=>confirmSheet({title:'Disconnect vendor?',message:'Remove this server’s credential. Previously imported activities remain.',confirmText:'Disconnect',danger:true,onConfirm:()=>call('/api/integrations/disconnect',{},close)})}/>
+ </>}
+function GarminConnect({close,server,toast}){
+ const [key,setKey]=useState(''),[busy,setBusy]=useState(false)
+ return <><SheetHead icon="heart" title="Garmin Connect Personal API"/><p>Private, non-commercial use of your own Garmin data only. Create your personal API key in Garmin Connect; VITAL never asks for your Garmin password.</p>
+ <label>Personal API key <input type="password" autoComplete="off" value={key} onChange={e=>setKey(e.target.value)}/></label>
+ <Button disabled={busy||!key.trim()} onClick={async()=>{setBusy(true);try{await api('/api/integrations/connect',{method:'POST',body:JSON.stringify({provider:'garmin',key,consent:true})});setKey('');server.load();close()}catch(e){toast?.(errText(e,'Could not connect'))}finally{setBusy(false)}}}>Connect my Garmin account</Button></>
+}
 function eventName(ev) {
   const known = WEBHOOK_EVENTS.find(e => e.id === ev)
   if (known) return t(known.label)
