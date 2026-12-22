@@ -13,6 +13,7 @@ const activity = read('../../ios/App/App/WorkoutActivity.swift')
 const plugin = read('../../ios/App/App/LiveActivityPlugin.swift')
 const receiver = read('../../android/app/src/main/java/ch/duartesantos/opengym/WorkoutCardReceiver.java')
 const card = read('../../android/app/src/main/java/ch/duartesantos/opengym/WorkoutCard.java')
+const note = read('../../android/app/src/main/java/ch/duartesantos/opengym/WorkoutNotification.java')
 const glance = read('./live-glance.js')
 const between = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)))
 
@@ -65,7 +66,16 @@ describe('Try it: a preview logs nothing', () => {
   })
   it('Android: nothing queued and no rest alarm from a preview card', () => {
     expect(receiver).toMatch(/boolean preview = attrs\.optBoolean\("pv", false\);/)
-    expect(receiver).toMatch(/if \(!preview\) WorkoutNotification\.queue\(ctx, move\.event\);/)
+    expect(receiver).toMatch(/if \(!WorkoutNotification\.applyMove\(ctx, move, preview\)\) return;/)
+    // Preview still persists its own visible card, but never appends the event. Both real
+    // state and queued event share one synchronous commit, so the WebView cannot see half.
+    const move = between(note, 'static boolean applyMove', '/** The workout is over')
+    expect(move).toMatch(/synchronized \(LOCK\)/)
+    expect(move).toMatch(/SharedPreferences\.Editor edit = p\.edit\(\)\.putString\(K_STATE, move\.state\.toString\(\)\);/)
+    expect(move).toMatch(/if \(!preview\) \{[\s\S]*WatchEventQueue\.add[\s\S]*if \(q == null\) return false;[\s\S]*edit\.putString\(K_EVENTS, q\.toString\(\)\);\s*\}/)
+    expect(move.match(/putString\(K_EVENTS,/g)).toHaveLength(1)
+    expect(move).toContain('return edit.commit();')
+    expect(move).not.toMatch(/\.apply\(\)/)
     expect(receiver).toMatch(/if \(preview\) \{[\s\S]*?\} else if \(ADD_REST/)
     // The card itself is still redrawn at once.
     expect(receiver).toMatch(/if \(!handedOff\) WorkoutNotification\.refresh\(ctx\);/)
@@ -127,9 +137,22 @@ describe('a tap answers at once and is not drawn over', () => {
     expect(between(note, 'static void queue', 'static JSONArray events')).toMatch(/synchronized \(LOCK\)/)
     // The page's state reaches the card by this one door.
     expect(note).not.toMatch(/static void save\(/)
-    // The button queues the tap before it saves what it drew, so the guard sees it in time.
+    // Visible state and pending tap now commit atomically under that same lock. No window
+    // exists where the card has moved but its replay event is absent (or vice versa).
     const tap = between(receiver, 'public void onReceive', 'if (!handedOff)')
-    expect(tap.indexOf('WorkoutNotification.queue(ctx, move.event)')).toBeLessThan(tap.indexOf('WorkoutNotification.saveState(ctx, move.state)'))
+    expect(tap).toContain('synchronized (WorkoutNotification.LOCK)')
+    expect(tap).toContain('if (!WorkoutNotification.applyMove(ctx, move, preview)) return;')
+    expect(tap.indexOf('WorkoutNotification.applyMove(')).toBeLessThan(tap.indexOf('RestAlert.scheduleLikeLast('))
+    const move = between(note, 'static boolean applyMove', '/** The workout is over')
+    expect(move).toMatch(/synchronized \(LOCK\)/)
+    expect(move.indexOf('putString(K_STATE')).toBeGreaterThan(move.indexOf('synchronized (LOCK)'))
+    expect(move.indexOf('edit.putString(K_EVENTS')).toBeGreaterThan(move.indexOf('putString(K_STATE'))
+    expect(move.indexOf('return edit.commit()')).toBeGreaterThan(move.indexOf('edit.putString(K_EVENTS'))
+    expect(move.match(/p\.edit\(\)/g)).toHaveLength(1)
+    expect(tap).not.toMatch(/WorkoutNotification\.(?:queue|saveState)\(/)
+    const fromService = between(receiver, 'static boolean restFromService', '\n}')
+    expect(fromService).toContain('WorkoutNotification.applyMove(ctx, move, false)')
+    expect(fromService.indexOf('WorkoutNotification.applyMove')).toBeLessThan(fromService.indexOf('LiveActivityPlugin.eventQueued()'))
     expect(card).toMatch(/static boolean hasUnseen\(JSONArray events, String wid, java\.util\.Collection<String> seen\)/)
   })
   it('Android: stale shade actions retain their original workout and set identity', () => {
