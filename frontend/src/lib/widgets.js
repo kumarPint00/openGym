@@ -40,6 +40,7 @@ import { speedUnitOf } from './speed.js'
 import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
+import { buildVitalWidgetProgress } from './vital-widget-progress.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
@@ -244,6 +245,8 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     logger: (() => { try { return buildLogger(st) } catch { return null } })(),
     // v 2: the configurable widget's blocks.
     streakInfo: streakX,
+    // Additional Android progress widgets; older native versions ignore this field.
+    vitalProgress: (() => { try { return buildVitalWidgetProgress(st, today) } catch { return null } })(),
     // Settings → Modules: Body off leaves the weight block empty (the widget skips a null);
     // challengesOfWidget already answers null with Motivation off (challengesOn).
     weight: isOn(st, 'body') ? weightOf(st) : null,

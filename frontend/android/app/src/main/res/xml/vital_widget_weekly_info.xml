@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="220dp" android:minHeight="130dp"
+    android:minResizeWidth="220dp" android:minResizeHeight="130dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:maxResizeWidth="420dp" android:maxResizeHeight="260dp"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_vital_weekly" android:previewLayout="@layout/vital_preview_weekly"
+    android:previewImage="@drawable/vital_widget_preview_weekly" android:description="@string/vital_widget_weekly_desc"
+    android:widgetCategory="home_screen" />

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp" android:minHeight="110dp"
+    android:minResizeWidth="110dp" android:minResizeHeight="110dp"
+    android:targetCellWidth="2" android:targetCellHeight="2"
+    android:maxResizeWidth="420dp" android:maxResizeHeight="260dp"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_vital_calendar" android:previewLayout="@layout/vital_preview_calendar"
+    android:previewImage="@drawable/vital_widget_preview_calendar" android:description="@string/vital_widget_calendar_desc"
+    android:widgetCategory="home_screen" />

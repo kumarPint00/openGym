@@ -32,6 +32,10 @@ describe('parseWidgetLink', () => {
     expect(parseWidgetLink('opengym://weigh-in?w=')).toEqual({ action: 'weigh-in' })
   })
 
+  it('parses the explicit start-workout picker link', () => {
+    expect(parseWidgetLink('opengym://start?pick=1')).toEqual({action:'start',ids:[],pick:true})
+    expect(parseWidgetLink('opengym://start?pick=1&r=r1')).toEqual({action:'start',ids:['r1']})
+  })
   it('takes at most 8 routines', () => {
     const ids = Array.from({ length: 20 }, (_, i) => 'r' + i).join(',')
     expect(parseWidgetLink('opengym://start?r=' + ids).ids).toHaveLength(8)
@@ -72,6 +76,17 @@ describe('runWidgetLink', () => {
     expect(d.start).not.toHaveBeenCalled()
   })
 
+  it('opens the normal workout picker on a rest day, or resumes an active session', () => {
+    const pick={...deps(),startPicker:vi.fn()}
+    runWidgetLink(parseWidgetLink('opengym://start?pick=1'),pick)
+    expect(pick.nav).toHaveBeenCalledWith('/')
+    expect(pick.startPicker).toHaveBeenCalledOnce()
+    expect(pick.start).not.toHaveBeenCalled()
+    const active={...deps({active:{id:'running'}}),startPicker:vi.fn()}
+    runWidgetLink(parseWidgetLink('opengym://start?pick=1'),active)
+    expect(active.navToWorkout).toHaveBeenCalledOnce()
+    expect(active.startPicker).not.toHaveBeenCalled()
+  })
   it('fills the weigh-in sheet in with an assistant’s number, in the profile’s unit', () => {
     const d = deps({ unit: 'kg' })
     runWidgetLink({ action: 'weigh-in', w: 78.2, unit: null }, d)

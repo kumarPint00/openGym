@@ -324,6 +324,31 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/opengym_widget_info" />
         </receiver>
+        <receiver android:name=".VitalProgressWidgetProvider$Streak" android:exported="true"
+            android:label="@string/vital_widget_streak_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vital_widget_streak_info" />
+        </receiver>
+        <receiver android:name=".VitalProgressWidgetProvider$MonthCalendar" android:exported="true"
+            android:label="@string/vital_widget_calendar_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vital_widget_calendar_info" />
+        </receiver>
+        <receiver android:name=".VitalProgressWidgetProvider$StreakCalendar" android:exported="true"
+            android:label="@string/vital_widget_streak_calendar_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vital_widget_streak_calendar_info" />
+        </receiver>
+        <receiver android:name=".VitalProgressWidgetProvider$Weekly" android:exported="true"
+            android:label="@string/vital_widget_weekly_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vital_widget_weekly_info" />
+        </receiver>
+        <receiver android:name=".VitalProgressWidgetProvider$Monthly" android:exported="true"
+            android:label="@string/vital_widget_monthly_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vital_widget_monthly_info" />
+        </receiver>
         <activity
             android:name=".OpenGymWidgetConfigure"
             android:exported="true"

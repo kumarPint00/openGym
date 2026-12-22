@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp" android:minHeight="48dp"
+    android:minResizeWidth="110dp" android:minResizeHeight="48dp"
+    android:targetCellWidth="2" android:targetCellHeight="1"
+    android:maxResizeWidth="420dp" android:maxResizeHeight="260dp"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_vital_streak" android:previewLayout="@layout/vital_preview_streak"
+    android:previewImage="@drawable/vital_widget_preview_streak" android:description="@string/vital_widget_streak_desc"
+    android:widgetCategory="home_screen" />

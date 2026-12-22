@@ -47,6 +47,7 @@ public class WidgetBridgePlugin extends Plugin {
         try {
             OpenGymWidgetProvider.prefs(getContext()).edit().putString(OpenGymWidgetProvider.SNAPSHOT, json).apply();
             OpenGymWidgetProvider.updateAll(getContext());
+            VitalProgressWidgetProvider.updateAll(getContext());
             call.resolve();
         } catch (Exception e) {
             call.reject("could not write the widget data");

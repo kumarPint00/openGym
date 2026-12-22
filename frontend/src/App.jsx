@@ -545,7 +545,7 @@ function Page({ loc, render, under = false, scrollY = 0, motion = 'fade' }) {
 }
 
 /** What a widget, shortcut, Siri or NFC link may do. Starts go through the preview-aware start. */
-export const widgetLinkDeps = () => ({ getS: () => useStore.getState().S, nav, navToWorkout, start: startOrPreview, bwSheet, todayIds: todayRoutineIds, finishSheet: requestLiveFinish })
+export const widgetLinkDeps = () => ({ getS: () => useStore.getState().S, nav, navToWorkout, start: startOrPreview, bwSheet, todayIds: todayRoutineIds, finishSheet: requestLiveFinish, startPicker: startPickerSheet })
 
 export default function App() {
   const boot = useStore(s => s.boot)

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vital_widget_streak_name">VITAL Streak</string>
+    <string name="vital_widget_calendar_name">VITAL Month Calendar</string>
+    <string name="vital_widget_streak_calendar_name">VITAL Streak Calendar</string>
+    <string name="vital_widget_weekly_name">VITAL Weekly Progress</string>
+    <string name="vital_widget_monthly_name">VITAL Monthly Progress</string>
+    <string name="vital_widget_streak_desc">Current training week streak.</string>
+    <string name="vital_widget_calendar_desc">Workout dates in the current month.</string>
+    <string name="vital_widget_streak_calendar_desc">See your completed training days and week streak.</string>
+    <string name="vital_widget_weekly_desc">Workout count, duration and volume compared with last week; start a workout.</string>
+    <string name="vital_widget_monthly_desc">Monthly calendar and workout totals compared with last month.</string>
+    <string name="vital_widget_calendar">Month calendar</string>
+    <string name="vital_widget_weekly">Weekly progress</string>
+    <string name="vital_widget_monthly">Monthly progress</string>
+    <string name="vital_widget_refresh">Open VITAL to refresh</string>
+    <string name="vital_widget_empty">No workouts yet</string>
+    <string name="vital_widget_days">Workout days</string>
+    <string name="vital_widget_compare">vs prior period</string>
+    <string name="vital_widget_start">Start Workout</string>
+    <string name="vital_widget_partial">Some logged values are missing</string>
+</resources>

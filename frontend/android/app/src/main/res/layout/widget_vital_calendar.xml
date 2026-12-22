@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/vital_widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:padding="10dp">
+    <LinearLayout android:id="@+id/vital_widget_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/vital_widget_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="15sp" android:textColor="@color/widget_text" android:textStyle="bold" android:gravity="start" android:maxLines="1" android:ellipsize="end" android:text="@string/vital_widget_calendar" />
+            <TextView android:id="@+id/vital_widget_streak" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/widget_flame" android:textStyle="bold" android:gravity="start" android:maxLines="1" android:ellipsize="end" android:text="0" />
+        </LinearLayout>
+        <ImageView android:id="@+id/vital_widget_calendar" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:importantForAccessibility="yes" />
+    </LinearLayout>
+    <TextView android:id="@+id/vital_widget_message" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="@string/vital_widget_refresh" android:textColor="@color/widget_text" android:textSize="13sp" android:visibility="gone" />
+</FrameLayout>

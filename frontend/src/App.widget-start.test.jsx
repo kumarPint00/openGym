@@ -50,3 +50,9 @@ it('with the setting off, a widget start still begins the workout at once', () =
   link('opengym://start?r=push')
   expect(useStore.getState().S.active).toBeTruthy()
 })
+
+it('weekly progress widget opens the real workout picker without starting a workout', () => {
+  link('opengym://start?pick=1')
+  expect(useUI.getState().sheets.length).toBe(1)
+  expect(useStore.getState().S.active).toBeFalsy()
+})

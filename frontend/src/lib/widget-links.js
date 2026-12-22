@@ -6,6 +6,7 @@
 //   opengym://start?r=a,b   starts the next planned workout (those routines), or goes back to
 //                           the one already running
 //   opengym://weigh-in?w=78.2[&u=kg]   the weigh-in sheet with that weight in (Assistant, lib/voice.js)
+//   opengym://start?pick=1  open the normal start-workout picker (or resume)
 //   opengym://start?today=1 today's plan as the app has it (Siri, Assistant, the long-press shortcut)
 //   opengym://start?do=finish  the running workout with its Finish sheet open (the live widget's
 //                           Finish button: saving asks what to keep, so it needs the app)
@@ -42,6 +43,7 @@ export function parseWidgetLink (url) {
     case 'start': {
       const ids = (q.get('r') || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 8)
       if (q.get('do') === 'finish' && !ids.length) return { action: 'start', ids, finish: true }
+      if (q.get('pick') === '1' && !ids.length) return { action: 'start', ids, pick: true }
       return q.get('today') === '1' && !ids.length ? { action: 'start', ids, today: true } : { action: 'start', ids }
     }
     default: return null
@@ -54,7 +56,7 @@ export function parseWidgetLink (url) {
  * `start` is the app's start of a planned session (StartSheets startOrPreview: the leftovers
  * question, the preview, then the weigh-in).
  */
-export function runWidgetLink (target, { getS, nav, navToWorkout, start, bwSheet, todayIds, finishSheet }) {
+export function runWidgetLink (target, { getS, nav, navToWorkout, start, bwSheet, todayIds, finishSheet, startPicker }) {
   if (!target) return false
   const S = getS() || {}
   if (target.to) { nav(target.to); return true }
@@ -72,6 +74,7 @@ export function runWidgetLink (target, { getS, nav, navToWorkout, start, bwSheet
     if (S.active) { navToWorkout(); if (target.finish) finishSheet?.(); return true }
     // Finish for a workout that is over already: nothing to start.
     if (target.finish) { nav('/'); return true }
+    if (target.pick) { nav('/'); startPicker?.(); return true }
     const have = new Set((S.routines || []).map(r => r?.id))
     const asked = target.today && todayIds ? todayIds(S) : target.ids
     const ids = asked.filter(id => have.has(id))
