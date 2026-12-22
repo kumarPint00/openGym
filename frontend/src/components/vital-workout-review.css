@@ -3,7 +3,7 @@
 .vwr-header h3 {margin:0;line-height:1.2;color:var(--label);font-size:var(--fs-title3,1.17rem);font-weight:750;}
 .vwr-header p {margin:4px 0 0;color:var(--label-2);font-size:var(--fs-caption,.75rem);overflow-wrap:anywhere;}
 .vwr-header button {width:44px;height:44px;}
-.vwr-symbol {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--acc) 17%,var(--surface-3));color:var(--acc-ink);font-size:23px;}
+.vwr-symbol {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--surface-3);background:color-mix(in srgb,var(--acc) 17%,var(--surface-3));color:var(--acc-ink);font-size:23px;}
 .vwr-local {display:flex;align-items:flex-start;gap:7px;color:var(--label-2);font-size:var(--fs-caption,.75rem);line-height:1.4;margin:0;}
 .vwr-local .icn {flex:none;color:var(--acc-ink);}
 .vwr-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
