@@ -48,6 +48,7 @@ const routes=[['home','home'],['desk','workout'],['programmes','explore?tab=prog
   try{
     for(const [label,route] of routes){
       await page.goto(base+'#/'+route);await page.waitForTimeout(200);await page.locator('#tabbar').waitFor({timeout:18000}); await page.evaluate(()=>scrollTo(0,0))
+      if(label==='programmes')await page.getByRole('list',{name:'Lift technique',exact:true}).waitFor({state:'visible',timeout:25000})
       await validate(label);await shot(label)
       if(label==='desk'){
         const recovery=page.locator('.vth-insights.card')
