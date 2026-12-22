@@ -4,6 +4,7 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "Mapear colunas CSV de treinos",
   "Effort gate: rate every planned work set before increasing the target.": "Avalie todas as séries de trabalho antes de aumentar a meta.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Mantenha pelo menos {0} repetições na reserva em cada série antes de aumentar.",
