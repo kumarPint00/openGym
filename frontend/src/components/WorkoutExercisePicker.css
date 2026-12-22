@@ -61,3 +61,8 @@
 .vital-picker button:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
 @media(max-width:360px){.vital-pick-muscle{min-width:82px}.vital-pick-grid{gap:8px}.vital-pick-card-text{padding-inline:7px}.vital-pick-single{max-width:96px}.vital-pick-filter-btn{width:36px}}
 @media(prefers-reduced-motion:reduce){.vital-picker *{scroll-behavior:auto!important;transition:none!important}}
+
+/* The scrollable sheet reserves space below its sticky footer. Keep stray
+   catalogue rows from appearing between the action and system gesture bar. */
+.vital-pick-footer::after{content:"";position:absolute;inset-inline:0;top:100%;height:calc(20px + var(--sab));background:inherit;pointer-events:none}
+:root[data-native-kb] .vital-pick-footer::after{height:20px}

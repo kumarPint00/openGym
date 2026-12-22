@@ -32,3 +32,14 @@
 
 .vfinish button { min-height:44px; }
 .vfinish :is(input,textarea,select,button):focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+
+/* Full native date and workout-type labels need more than half a phone width.
+   Mask the sheet's reserved bottom inset underneath the sticky action controls. */
+@media(max-width:480px){
+  .vfinish-fields>.vfinish-field:first-child,.vfinish-fields>.vfinish-field:last-child{grid-column:1/-1}
+}
+.text-big .vfinish-fields{grid-template-columns:1fr}
+.vfinish-footer{background:var(--bg-el)}
+:root[data-theme="light"] .vfinish-footer{background:var(--bg)}
+.vfinish-footer::after{content:"";position:absolute;inset-inline:0;top:100%;height:calc(20px + var(--sab));background:inherit;pointer-events:none}
+:root[data-native-kb] .vfinish-footer::after{height:20px}
