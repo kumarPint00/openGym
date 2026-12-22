@@ -8,14 +8,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   DEMO: false, MOBILE: false, coachLocal: null, S: { coach: {} },
   disclosure: { provider: 'openai', providerLabel: 'OpenAI API', host: 'api.openai.com', categories: [], version: 1 },
-  answer: true,
+  answer: true, pushState: vi.fn(async()=>{}),
 }))
 vi.mock('./demo.js', () => ({ get DEMO() { return mocks.DEMO }, DEMO_SEEDED: 'gym_demo_seeded_v1', REPO: '' }))
 vi.mock('./mobile.js', () => ({ get MOBILE() { return mocks.MOBILE }, readJsonFile: async () => null, writeJsonFile: async () => {} }))
 vi.mock('./api.js', () => ({
   api: vi.fn(async path => (path === '/api/coach/disclosure' ? mocks.disclosure : { job: { id: 'j1' } })),
 }))
-vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => ({ S: mocks.S, coachLocal: mocks.coachLocal, update: fn => fn(mocks.S) }) } }))
+vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => ({ S: mocks.S, coachLocal: mocks.coachLocal, pushState: mocks.pushState, update: fn => fn(mocks.S) }) } }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 vi.mock('../components/CoachConsentSheet.jsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer) }))
 vi.mock('./coach-local.js', () => ({
@@ -48,6 +48,13 @@ beforeEach(() => {
 })
 
 describe('the server Coach', () => {
+  it('flushes first-time consent/profile before the server plan request',async()=>{
+    await requestPlan({goal:'muscle'})
+    const calls=vi.mocked(api).mock.calls
+    const plan=calls.findIndex(c=>c[0]==='/api/coach/plan')
+    expect(mocks.pushState).toHaveBeenCalledTimes(1)
+    expect(mocks.pushState.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(api).mock.invocationCallOrder[plan])
+  })
   it('asks once, right before the first request, and remembers the yes', async () => {
     await requestReview('')
     expect(askAiConsent).toHaveBeenCalledTimes(1)

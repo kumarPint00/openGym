@@ -137,7 +137,16 @@ async function vitalsForCoach(st) {
 }
 const _requestReview = async note => DEMO ? (await demo()).demoReview(S()) : LOCAL() ? (await local()).localReview(S(), note, await vitalsForCoach(S())) : api('/api/coach/review', { method: 'POST', body: JSON.stringify({ note: note || '', lang: getLang(), vitals: await vitalsForCoach(S()) }) })
 export const requestReview = (...a) => asked(_requestReview)(...a).then(track)
-const _requestPlan = async intake => DEMO ? (await demo()).demoPlan(S(), intake) : LOCAL() ? (await local()).localPlan(S(), intake) : api('/api/coach/plan', { method: 'POST', body: JSON.stringify({ intake, lang: getLang() }) })
+const _requestPlan = async intake => {
+  if (DEMO) return (await demo()).demoPlan(S(), intake)
+  if (LOCAL()) return (await local()).localPlan(S(), intake)
+  // Intake writes consent/profile into the normal synced state. A fast first-time
+  // flow can otherwise submit before the debounced PUT has reached the server,
+  // which correctly refuses jobs without persisted consent. Flush that same
+  // authorized profile's state now, without taking a shortcut around consent.
+  await useStore.getState().pushState?.()
+  return api('/api/coach/plan', { method: 'POST', body: JSON.stringify({ intake, lang: getLang() }) })
+}
 export const requestPlan = (...a) => asked(_requestPlan)(...a).then(track)
 const _refinePlan = async text => DEMO ? (await demo()).demoRefine(S()) : LOCAL() ? (await local()).localRefine(S(), text) : api('/api/coach/plan', { method: 'POST', body: JSON.stringify({ refine: text, lang: getLang() }) })
 export const refinePlan = (...a) => asked(_refinePlan)(...a).then(track)
