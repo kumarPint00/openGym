@@ -23,11 +23,12 @@ export function garminProvider({env,fetchFn,now=Date.now}){
  return {id:'garmin',kind:'apikey',category:'health',events:[],env:['GARMIN_PERSONAL_OWNER_ID'],configured:()=>!!owner,owner,max:1,rate:{capacity:3,refillMs:10000},connRate:{capacity:1,refillMs:60000},
   connect(input){const key=String(input.key||'').trim();if(input.consent!==true||!key||key.length>1024||/\s/.test(key))throw problem(400,'Provide your own Personal API key and confirm personal use.');return{label:'Garmin Connect Personal',events:[],info:{mode:'personal read-only'},secrets:{key}};},
   update(input){return typeof input.paused==='boolean'?{paused:input.paused}:{};},
-  async pull(reveal,{reseal},{days}){
+  async pull(reveal,{reseal},{days,activityOnly=false}){
    const from=date(now()-(days-1)*86400000),to=date(now());
    const list=await get('/activitylist-service/activities/search/activities?'+new URLSearchParams({start:'0',limit:'100',startDate:from,endDate:to}),reveal,reseal);
    if(!Array.isArray(list))throw problem(502,'Garmin returned an invalid activity list.');
    const activities=list.slice(0,100).map(a=>({id:a.activityId,name:a.activityName,sport:a.activityType?.typeKey,start:Date.parse(String(a.startTimeGMT||'').replace(' ','T').replace(/Z?$/,'Z')),date:String(a.startTimeLocal||'').slice(0,10),seconds:a.duration,km:Number(a.distance)/1000}));
+   if(activityOnly)return {activities,health:[],truncated:list.length>=100};
    const sleep=await get('/sleep-service/sleep/dailySleepSummariesByDate?'+new URLSearchParams({startDate:from,endDate:to}),reveal,reseal);
    const steps=await get('/usersummary-service/stats/steps/daily/'+from+'/'+to,reveal,reseal);
    const health=[...(Array.isArray(sleep)?sleep.slice(0,31).map(a=>metric(a.calendarDate,'sleep',a.sleepTimeSeconds==null?null:a.sleepTimeSeconds/60,'min')):[]),...(Array.isArray(steps)?steps.slice(0,31).map(a=>metric(a.calendarDate,'steps',a.totalSteps,'steps')):[])].filter(Boolean);

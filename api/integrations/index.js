@@ -178,6 +178,11 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       const rec = own(uid, id);
       userLimit(uid, 'act');
       const patch = providers[rec.provider].update ? providers[rec.provider].update(input || {}, rec) : {};
+      if (typeof input.autoPull === 'boolean') {
+        if (!providers[rec.provider].pull || (rec.provider === 'strava' && rec.info.readScope !== 'on')) fail(400, 'Activity read access is not enabled', 'scope');
+        if (input.autoPull && input.consent !== true) fail(400, 'Confirm automatic activity imports', 'consent');
+        patch.info = { ...rec.info, ...patch.info, autoConsent: input.autoPull ? newId('auto') : '', autoAttempt: rec.info.autoAttempt || '', autoResult: input.autoPull ? 'Enabled' : 'Disabled' };
+      }
       const next = store.update(uid, id, r => {
         Object.assign(r, patch);
         // Switching a paused one back on is also the user saying "I fixed it".
@@ -255,6 +260,38 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       if(current.paused) fail(409,'Connection was paused','paused');
       const result=apply(data.activities||[],p.id);
       return {...result,health:data.health||[],truncated:!!data.truncated};
+    },
+
+    // Foreground callers only. Persist the attempt BEFORE contacting a vendor, so crashes,
+    // failed requests, concurrent devices and restarts cannot trigger repeated reads.
+    async refreshDue(uid, apply, isActive = () => true) {
+      if (!active) return { attempted: 0, added: 0 };
+      const interval = 6 * 3600_000;
+      let attempted = 0, added = 0;
+      for (const rec of store.list(uid)) {
+        if(!isActive()) break;
+        const p = providers[rec.provider];
+        const consent = rec.info.autoConsent;
+        const last = Number(rec.info.autoAttempt)||0;
+        if (!p?.pull || (p.owner && p.owner!==uid) || rec.paused || !consent ||
+            (rec.provider==='strava'&&rec.info.readScope!=='on') || (last && now()-last<interval)) continue;
+        // Shared with manual pulls and reserved immediately; no extra vendor requests on rate limit.
+        if (pullLimits.take(uid+':'+rec.id,{capacity:1,refillMs:60000})) continue;
+        store.update(uid,rec.id,r=>{r.info={...r.info,autoAttempt:String(now()),autoResult:'Attempted'};});
+        attempted++;
+        try {
+          const data=await p.pull(name=>store.reveal(uid,own(uid,rec.id),name),extras(uid,rec),{days:7,activityOnly:true});
+          const current=store.get(uid,rec.id);
+          if(!isActive() || !current || current.paused || current.info.autoConsent!==consent) continue;
+          const result=apply(data.activities||[],p.id);
+          added+=Number(result.added)||0;
+          store.update(uid,rec.id,r=>{r.info.autoResult=data.truncated?'Limited: use manual range':String(result.added||0)+' imported';});
+        }catch(e) {
+          const current=store.get(uid,rec.id);
+          if(current?.info.autoConsent===consent) store.update(uid,rec.id,r=>{r.info.autoResult='Failed; next attempt in 6 hours';});
+        }
+      }
+      return {attempted,added};
     },
 
     /** The Retry button: failed deliveries go back into the queue and are sent now. */

@@ -276,6 +276,30 @@ function Shell() {
   // worked out here, on this device, and never written into the synced state (lib/default-lang.js).
   const config = useStore(s => s.config)
   useVitalWellnessSync()
+  // Private inbound vendor refresh only while this authenticated profile is in foreground.
+  // The server keeps each connection's consent and six-hour durable attempt timestamp.
+  const hasVendorSync = config?.integrations?.providers?.some(id => ['strava','fitbit','garmin'].includes(id))
+  useEffect(() => {
+    if (!ready || !user?.id || DEMO || offlineBuild() || !hasVendorSync || S.modules?.integrations === false) return
+    const owner = user.id
+    let stopped=false, running=null, last=0
+    const check=async()=>{
+      if(stopped || running || document.hidden || useStore.getState().user?.id!==owner || (last&&Date.now()-last<15*60_000)) return
+      last=Date.now()
+      const ctrl=new AbortController(); running=ctrl
+      try {
+        const {api}=await import('./lib/api.js')
+        if(stopped||ctrl.signal.aborted||document.hidden||useStore.getState().user?.id!==owner)return
+        await api('/api/integrations/refresh-due',{method:'POST',body:'{}',signal:ctrl.signal,timeout:60000})
+      } catch { /* no retry storm on failure; manual sync remains available */ }
+      finally {running=null}
+    }
+    const visibility=()=>{if(document.hidden)running?.abort();else check()}
+    check()
+    document.addEventListener('visibilitychange',visibility)
+    const timer=window.setInterval(check,15*60_000)
+    return ()=>{stopped=true;running?.abort();document.removeEventListener('visibilitychange',visibility);window.clearInterval(timer)}
+  },[ready,user?.id,hasVendorSync,S.modules?.integrations])
   const lang = effectiveLang(S, config)
   useEffect(() => { setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true) }, [lang, S.enParens, S.enOnly])
   // Same shape as the language: a module-level display setting, pushed when it changes (#139).

@@ -40,13 +40,14 @@ export function fitbitProvider({env,fetchFn,now=Date.now}){
    return {label:'Fitbit personal',info:{scopes:scopes.join(' '),upload:'off'},events:[],secrets};
   },
   update(input,rec){const patch={};if(typeof input.paused==='boolean')patch.paused=input.paused;if(typeof input.upload==='boolean'){patch.info={...rec.info,upload:input.upload?'on':'off'};patch.events=input.upload?['workout.finished']:[];}return patch;},
-  async pull(reveal,{reseal,info},{days}){
+  async pull(reveal,{reseal,info},{days,activityOnly=false}){
    const from=date(now()-(days-1)*86400_000),to=date(now());
    const scopes=String(info.scopes||'').split(' ');
    const list=await call('/1/user/-/activities/list.json?'+new URLSearchParams({afterDate:from,sort:'asc',offset:'0',limit:'100'}),reveal,reseal);
    if(!Array.isArray(list.activities))throw problem(502,'Fitbit returned no activity list.');
    const activities=list.activities.slice(0,100).map(a=>({id:a.logId,name:a.activityName,sport:a.activityName,date:String(a.startTime||'').slice(0,10),start:/[+-]\d\d:?\d\d$|Z$/.test(a.startTime||'')?Date.parse(a.startTime):NaN,seconds:Number(a.duration)/1000,km:a.distanceUnit==='Kilometer'?Number(a.distance):a.distanceUnit==='Mile'?Number(a.distance)*1.609344:undefined}));
    const health=[];
+   if(activityOnly) return {activities,health,truncated:list.activities.length>=100};
    if(scopes.includes('sleep')){
     const data=await call('/1.2/user/-/sleep/date/'+from+'/'+to+'.json',reveal,reseal);
     for(const a of (data.sleep||[]).slice(0,60)) {const r=metric(a.dateOfSleep,'sleep',a.minutesAsleep,'min');if(r)health.push(r);}

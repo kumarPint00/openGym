@@ -3603,6 +3603,49 @@ paths:
         '404': { $ref: '#/components/responses/IntegrationsOff' }
         '429': { $ref: '#/components/responses/IntegrationsSlowDown' }
 
+  /api/integrations/pull:
+    post:
+      tags: [integrations]
+      operationId: pullIntegration
+      summary: Import the signed-in owner's recent vendor activities after explicit consent.
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, days, consent]
+              properties:
+                id: { type: string }
+                days: { type: integer, enum: [1, 7, 30] }
+                consent: { type: boolean, enum: [true] }
+      responses:
+        '200':
+          description: Count of added/skipped activity summaries and optional private health summaries.
+        '400': { description: Consent or range invalid }
+        '401': { description: Not signed in }
+        '404': { description: No such owner connection }
+        '409': { description: Integration paused or profile not synced }
+        '429': { description: Pull rate limited }
+        '502': { description: Vendor failure }
+  /api/integrations/refresh-due:
+    post:
+      tags: [integrations]
+      operationId: refreshDueIntegrations
+      summary: Refresh due opted-in activity connections for the signed-in foreground owner.
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Attempted and added counts; no vendor call when consent is off, paused or not due.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attempted: { type: integer }
+                  added: { type: integer }
+        '401': { description: Not signed in }
   /api/integrations/retry:
     post:
       tags: [integrations]

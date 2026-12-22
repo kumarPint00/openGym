@@ -571,6 +571,10 @@ function VendorPull({c,busy,call}) {
  const [days,setDays]=useState(7)
  const [result,setResult]=useState(null)
  return <Section footer="Imports only your own completed activity summaries into History; existing workouts and deleted activity IDs are preserved. Health summaries are displayed here only.">
+  <Row title="Automatic inbound sync" subtitle="While signed in and app visible; at most one 7-day activity refresh every six hours. No uploads.">
+    <Switch aria-label="Automatic inbound sync" checked={!!c.info?.autoConsent} disabled={busy} onChange={v=>v?confirmSheet({title:'Enable automatic activity imports?',message:'Your private VITAL server will fetch 7 days of activity summaries at most every six hours while you are signed in and the app is open. You can turn this off any time.',confirmText:'Enable',onConfirm:()=>call('/api/integrations/update',{autoPull:true,consent:true})}):call('/api/integrations/update',{autoPull:false})}/>
+  </Row>
+  {c.info?.autoConsent&&<Row title="Last automatic refresh" value={c.info.autoAttempt ? fmtAgo(Number(c.info.autoAttempt)) : 'Not yet'} subtitle={c.info.autoResult}/>}
   <Row title="Import range"><select aria-label="Import range" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={1}>Today</option><option value={7}>7 days</option><option value={30}>30 days</option></select></Row>
   <ActRow icon="download" label="Import my activities and read health summaries" disabled={busy||c.paused} onClick={()=>confirmSheet({title:'Import your own vendor data?',message:'Fetch this limited date range to your private VITAL profile. Nothing is posted to the vendor by this action.',confirmText:'Import',onConfirm:()=>call('/api/integrations/pull',{days,consent:true},setResult)})}/>
   {result&&<div className="intg-line" role="status">{result.added} added · {result.skipped} skipped{result.truncated?' · Vendor limit reached; choose a shorter range.':''}<br/>{(result.health||[]).map((r,i)=><div key={i}>{r.date}: {r.type} {r.value} {r.unit}</div>)}</div>}

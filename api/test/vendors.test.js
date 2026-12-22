@@ -75,3 +75,44 @@ test('Fitbit upload is opt-in, uses vendor supplied ID and does not fabricate ca
  assert.equal(form.get('durationMillis'),'1800000');
  assert.equal(form.has('manualCalories'),false);
 });
+
+test('automatic pull is opt-in, durable across restart, throttled on failure, revocable and owner-bound',async t=>{
+ const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'vital-vendor-auto-'));t.after(()=>fs.rmSync(dataDir,{recursive:true,force:true}));
+ let now=NOW, calls=0, broken=false, inFlight=null;
+ const fetchFn=async(url)=>{
+  if(url.includes('/oauth/token'))return res({access_token:'access',refresh_token:'refresh',expires_at:now/1000+86400,athlete:{id:2}});
+  if(url.includes('/athlete/activities')){calls++;if(inFlight)await inFlight;if(broken)throw Error('offline');return res([{id:22,name:'Run',sport_type:'Run',start_date:'2026-12-22T06:00:00Z',start_date_local:'2026-12-22T06:00:00Z',elapsed_time:900,distance:2000}]);}
+  throw Error(url);
+ };
+ const make=()=>createIntegrations({dataDir,secret:'test-secret-that-is-long-enough',env:{...env,INTEGRATIONS:'strava'},now:()=>now,fetchFn});
+ let h=make();
+ const url=h.oauthStart('alice','strava','https://private.example/cb');
+ const {connection:c}=await h.oauthFinish({state:new URL(url).searchParams.get('state'),scope:'activity:write,activity:read_all',code:'fake'},'alice');
+ const doc={workouts:[]};const apply=(rows,p)=>mergeVendorActivities(doc,rows,p,now);
+ assert.deepEqual(await h.refreshDue('alice',apply),{attempted:0,added:0});assert.equal(calls,0);
+ assert.throws(()=>h.update('alice',c.id,{autoPull:true}),{status:400});
+ h.update('alice',c.id,{autoPull:true,consent:true});
+ assert.deepEqual(await h.refreshDue('bob',apply),{attempted:0,added:0});
+ assert.deepEqual(await h.refreshDue('alice',apply),{attempted:1,added:1});assert.equal(calls,1);
+ h.stop();h=make();
+ assert.deepEqual(await h.refreshDue('alice',apply),{attempted:0,added:0});assert.equal(calls,1);
+ now+=6*3600000;broken=true;
+ assert.deepEqual(await h.refreshDue('alice',apply),{attempted:1,added:0});assert.equal(calls,2);
+ h.stop();h=make();assert.deepEqual(await h.refreshDue('alice',apply),{attempted:0,added:0});assert.equal(calls,2);
+ now+=6*3600000;broken=false;
+ assert.deepEqual(await h.refreshDue('alice',apply),{attempted:1,added:0});assert.equal(calls,3);
+ now+=6*3600000;
+ let unblock;inFlight=new Promise(r=>{unblock=r;});const pending=h.refreshDue('alice',apply);
+ h.update('alice',c.id,{autoPull:false});unblock();assert.equal((await pending).added,0);inFlight=null;
+ now+=6*3600000;assert.deepEqual(await h.refreshDue('alice',apply),{attempted:0,added:0});assert.equal(calls,4);
+ h.update('alice',c.id,{autoPull:true,consent:true});
+ assert.deepEqual(await h.refreshDue('alice',apply,()=>false),{attempted:0,added:0});assert.equal(calls,4);
+ h.stop();
+});
+test('vendor import rejects impossible dates and separately persisted deletion stamps',()=>{
+ const a={id:'99',name:'Run',sport:'Run',date:'2026-02-30',start:NOW-3600000,seconds:900};
+ const s={};assert.equal(mergeVendorActivities(s,[a],'strava',NOW).added,0);
+ a.date='2026-12-22';assert.equal(mergeVendorActivities(s,[a],'strava',NOW).added,1);
+ const id=Object.keys(s.activities)[0];s.deleted={activities:{[id]:NOW}};delete s.activities[id];
+ assert.equal(mergeVendorActivities(s,[a],'strava',NOW).added,0);
+});

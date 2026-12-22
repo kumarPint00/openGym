@@ -63,6 +63,14 @@ export function integrationRoutes({ json, readBody, readSession, hub, state, aud
       json(res,200,result);
     }),
 
+    'POST /api/integrations/refresh-due': guard(async (req, res, user) => {
+      const doc=state?.read(user.id);
+      if (!doc || doc.modules?.integrations===false) return json(res,200,{attempted:0,added:0});
+      const isActive=()=>!res.destroyed && !req.aborted && readSession(req)?.id===user.id && state.read(user.id)?.modules?.integrations!==false;
+      const result=await hub.refreshDue(user.id,(rows,provider)=>state.write(user.id,(doc,t)=>mergeVendorActivities(doc,rows,provider,Date.now(),t),{skipIf:r=>!r.added}),isActive);
+      if (!res.destroyed) json(res,200,result);
+    }),
+
     'POST /api/integrations/retry': guard(async (req, res, user) => {
       const body = await readBody(req);
       json(res, 200, await hub.retry(user.id, idOf(body)));
