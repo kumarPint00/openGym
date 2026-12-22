@@ -1,0 +1,13 @@
+.vital-bar-path{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.vital-bar-path .vbp-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.vital-bar-path .vbp-row>button{min-width:0;white-space:normal}
+.vital-bar-path .vbp-decoder{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0}
+.vital-bar-path .vbp-frame{display:block;width:auto;max-width:100%;height:auto;max-height:44vh;margin-inline:auto;object-fit:contain;background:#090909;border-radius:8px;cursor:crosshair}
+.vital-bar-path .vbp-frame:focus-visible{outline:2px solid var(--acc)}
+.vital-bar-path .vbp-field{border:1px solid var(--line,#667);border-radius:9px;margin:12px 0;padding:10px;min-width:0}
+.vital-bar-path .vbp-field label{display:block;padding:6px 0;line-height:1.4}
+.vital-bar-path .vbp-label{display:block;margin:10px 0}
+.vital-bar-path .vbp-label input{display:block;max-width:100%;width:100%;margin-top:5px}
+.vital-bar-path .vbp-results{padding:12px;border-radius:10px;border:1px solid var(--line,#667)}
+.vital-bar-path .vbp-table{width:100%;font-size:.88em;table-layout:fixed;border-collapse:collapse}
+.vital-bar-path .vbp-table td,.vital-bar-path .vbp-table th{text-align:start;padding:7px 2px;border-bottom:1px solid var(--line,#667);overflow-wrap:anywhere}

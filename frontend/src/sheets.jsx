@@ -36,6 +36,7 @@ import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
 import { FormVideosSection } from './components/SetVideo.jsx'
+import { vitalBarPathSheet } from './components/VitalBarPath.jsx'
 import { workoutSetVideos } from './lib/set-videos.js'
 import { mediaOf, normalizeMediaRef, cleanUrl, workoutMediaOf } from './lib/media-refs.js'
 import { syncMedia } from './lib/media-sync.js'
@@ -1664,6 +1665,7 @@ function ExerciseDetail({ ex, close }) {
       }}>{t('Exercise progress')}</Button>
     </div>}
     <FormVideosSection exId={ex.id} />
+    {!ex.missing && <Button icon="chartLine" variant="tinted" style={{ marginTop: 8 }} onClick={vitalBarPathSheet}>{t('Analyze bar path & tempo')}</Button>}
     {/* A sticker on the machine that jumps to this exercise in a workout (components/Nfc.jsx). */}
     {nfcOK && !ex.missing && <Button icon="nfc" style={{ marginTop: 4 }} onClick={() => nfcExerciseSheet(ex)}>{t('Write NFC sticker for this exercise')}</Button>}
     {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
