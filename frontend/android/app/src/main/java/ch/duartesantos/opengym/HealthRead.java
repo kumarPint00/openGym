@@ -85,6 +85,18 @@ final class HealthRead {
         return java.util.Collections.singleton(new androidx.health.connect.client.records.metadata.DataOrigin(SAMSUNG_ORIGIN));
     }
 
+    /**
+     * Android implementations may emit empty period buckets containing numeric zero placeholders.
+     * Only show a value if the aggregation result identifies a contributing writer and metric.
+     * An explicitly recorded zero with source evidence is still a legitimate reading.
+     */
+    static boolean observedMetric(androidx.health.connect.client.aggregate.AggregationResult result,
+                                  androidx.health.connect.client.aggregate.AggregateMetric<?> metric,
+                                  boolean samsungOnly) {
+        if (result == null || result.getDataOrigins().isEmpty() || !result.contains(metric)) return false;
+        return !samsungOnly || samsungOnly().equals(result.getDataOrigins());
+    }
+
     /** Every JS name readPermission knows, in a fixed order. */
     static final String[] READ_NAMES = {
         "heartRate", "weight", "bodyFat", "leanMass", "boneMass", "bodyWater", "bmr",

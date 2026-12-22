@@ -47,7 +47,7 @@ vi.mock('@capacitor/core', () => ({
     readSamsungHealth: async arg => {
       h.calls.push(['readSamsungHealth',arg])
       if(h.fail)throw Object.assign(new Error('no'),{code:h.fail})
-      return {origin:'com.sec.android.app.shealth',states:h.samsung?.states||{},rows:h.samsung?.rows||[]}
+      return {schema:2,origin:'com.sec.android.app.shealth',states:h.samsung?.states||{},rows:h.samsung?.rows||[]}
     },
     readNutrition: async arg => {
       h.calls.push(['readNutrition',arg])
@@ -418,7 +418,7 @@ describe('Samsung Health explicit consent only',()=>{
   it('requests declared selected reads without write permission, keeps raw results out of the training log, replaces cache and disconnects',async()=>{
     h.available=['steps','sleep','nutrition','heartRate']
     h.granted={steps:true,sleep:false,nutrition:true,heartRate:false}
-    h.samsung={states:{steps:'ok',nutrition:'ok',sleep:'denied'},rows:[{d:'2026-10-15',steps:9000,kcal:1234,protein:99}]}
+    h.samsung={states:{steps:'ok',nutrition:'ok',sleep:'denied'},rows:[{d:'2026-10-15',observed:['steps','kcal','protein'],steps:9000,kcal:1234,protein:99}]}
     await hs.loadHealth()
     const result=await hs.setSamsungReads(['steps','nutrition','exercise','sleep'],getState)
     expect(result.ok).toBe(true)
@@ -427,7 +427,7 @@ describe('Samsung Health explicit consent only',()=>{
     expect(file().samsung.days['2026-10-15']).toEqual({steps:9000,kcal:1234,protein:99})
     expect(applied).toBe(0)
     expect(S).not.toHaveProperty('samsung')
-    h.samsung={states:{steps:'ok',nutrition:'denied',sleep:'denied'},rows:[{d:'2026-10-15',steps:9500,kcal:1400}]}
+    h.samsung={states:{steps:'ok',nutrition:'denied',sleep:'denied'},rows:[{d:'2026-10-15',observed:['steps','kcal'],steps:9500,kcal:1400}]}
     await hs.refreshSamsung(getState)
     expect(file().samsung.days['2026-10-15']).toEqual({steps:9500})
     h.fail='permission'

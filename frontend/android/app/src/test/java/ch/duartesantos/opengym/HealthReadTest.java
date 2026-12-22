@@ -103,6 +103,28 @@ public class HealthReadTest {
     }
 
     @Test
+    public void emptyThirtyDayAggregateBucketsNeverBecomeRecords() {
+        androidx.health.connect.client.aggregate.AggregateMetric<?> steps = androidx.health.connect.client.records.StepsRecord.COUNT_TOTAL;
+        androidx.health.connect.client.aggregate.AggregateMetric<?> exercise = androidx.health.connect.client.records.ExerciseSessionRecord.EXERCISE_DURATION_TOTAL;
+        String key = steps.getMetricKey();
+        for (int day = 0; day < 30; day++) {
+            androidx.health.connect.client.aggregate.AggregationResult empty =
+                new androidx.health.connect.client.aggregate.AggregationResult(Collections.singletonMap(key, 0L), Collections.emptyMap(), Collections.emptySet());
+            assertEquals(false, HealthRead.observedMetric(empty, steps, true));
+            assertEquals(false, HealthRead.observedMetric(empty, steps, false));
+            assertEquals(false, HealthRead.observedMetric(empty, exercise, true));
+        }
+        androidx.health.connect.client.aggregate.AggregationResult samsungZero =
+            new androidx.health.connect.client.aggregate.AggregationResult(Collections.singletonMap(key, 0L), Collections.emptyMap(), HealthRead.samsungOnly());
+        assertEquals(true, HealthRead.observedMetric(samsungZero, steps, true));
+        assertEquals(false, HealthRead.observedMetric(samsungZero, exercise, true));
+        androidx.health.connect.client.aggregate.AggregationResult other =
+            new androidx.health.connect.client.aggregate.AggregationResult(Collections.singletonMap(key, 0L), Collections.emptyMap(), Collections.singleton(new DataOrigin("example.other")));
+        assertEquals(false, HealthRead.observedMetric(other, steps, true));
+        assertEquals(true, HealthRead.observedMetric(other, steps, false));
+    }
+
+    @Test
     public void samsungReadSourceAndAdditionalScopesAreExplicit() {
         assertEquals(Collections.singleton(new DataOrigin("com.sec.android.app.shealth")), HealthRead.samsungOnly());
         assertEquals("android.permission.health.READ_TOTAL_CALORIES_BURNED", HealthRead.readPermission("exerciseCalories"));

@@ -21,7 +21,7 @@
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
 import { readLocalHealthFile, writeLocalHealthFile } from './health-local-file.js'
 import { nutritionSnapshot } from './health-nutrition.js'
-import { samsungReads, samsungRange, samsungSnapshot, SAMSUNG_ORIGIN } from './samsung-health.js'
+import { samsungReads, samsungRange, samsungSnapshot, SAMSUNG_ORIGIN, SAMSUNG_SCHEMA } from './samsung-health.js'
 import { mergeVitals } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.ts'
@@ -541,15 +541,15 @@ async function readOnce(getState, force, now, applyFn) {
 
   // Snapshot of only Samsung Health records, never merged into the workout or journal log.
   // Permission revocation/failed categories clear their data, not zero totals or stale values.
-  if (p.platform==='android' && samsungReads(h.samsungReads).length && now-lastSamsungRead>=every &&
+  if (p.platform==='android' && samsungReads(h.samsungReads).length && (h.samsung?.schema!==SAMSUNG_SCHEMA||now-lastSamsungRead>=every) &&
       (typeof document==='undefined'||document.visibilityState!=='hidden')) {
     const {from}=samsungRange(now)
     const reads=readsFor(samsungReads(h.samsungReads),await healthCaps())
     try {
-      const raw=reads.length ? await p.HC.readSamsungHealth({from,reads}) : {origin:SAMSUNG_ORIGIN,states:{},rows:[]}
+      const raw=reads.length ? await p.HC.readSamsungHealth({from,reads}) : {schema:SAMSUNG_SCHEMA,origin:SAMSUNG_ORIGIN,states:{},rows:[]}
       h.samsung=samsungSnapshot(raw,reads,now)
     } catch(e) {
-      h.samsung=samsungSnapshot({origin:SAMSUNG_ORIGIN,states:Object.fromEntries(reads.map(k=>[k,e?.code==='permission'?'denied':'failed']))},reads,now)
+      h.samsung=samsungSnapshot({schema:SAMSUNG_SCHEMA,origin:SAMSUNG_ORIGIN,states:Object.fromEntries(reads.map(k=>[k,e?.code==='permission'?'denied':'failed']))},reads,now)
     }
     lastSamsungRead=now
   }

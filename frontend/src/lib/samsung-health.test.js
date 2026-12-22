@@ -4,9 +4,9 @@ import {wellnessTrainingDays} from './vital-analytics.js'
 const now=new Date(2026,11,22,20).getTime()
 const time=(d,h,m=0)=>new Date(2026,11,d,h,m).getTime()
 const day='2026-12-22'
-const raw={origin:SAMSUNG_ORIGIN,states:{steps:'ok',heartRate:'ok',nutrition:'ok',sleep:'ok',exercise:'ok',distance:'ok',exerciseCalories:'ok'},rows:[
-  {d:day,steps:8532,hrAvg:72,hrMin:55,hrMax:142,kcal:1700,protein:90,carbs:160,fat:55,exerciseMin:45,distanceM:2000,exerciseKcal:280},
-  {d:day,steps:9000},{d:'2026-12-21',steps:0},{d:'2026-12-99',steps:1},{d:'2026-11-20',steps:100},{d:day,hrMin:-1,protein:Infinity}
+const raw={schema:2,origin:SAMSUNG_ORIGIN,states:{steps:'ok',heartRate:'ok',nutrition:'ok',sleep:'ok',exercise:'ok',distance:'ok',exerciseCalories:'ok'},rows:[
+  {d:day,observed:['steps','hrAvg','hrMin','hrMax','kcal','protein','carbs','fat','exerciseMin','distanceM','exerciseKcal'],steps:8532,hrAvg:72,hrMin:55,hrMax:142,kcal:1700,protein:90,carbs:160,fat:55,exerciseMin:45,distanceM:2000,exerciseKcal:280},
+  {d:day,observed:['steps'],steps:9000},{d:'2026-12-21',observed:['steps'],steps:0},{d:'2026-12-99',observed:['steps'],steps:1},{d:'2026-11-20',observed:['steps'],steps:100},{d:day,observed:['hrMin','protein'],hrMin:-1,protein:Infinity}
 ],sleep:[
   {s:time(21,23),e:time(22,7),a:0},
   {s:time(21,23),e:time(22,7),a:0},// duplicate
@@ -50,6 +50,18 @@ describe('Samsung Health snapshot',()=>{
     const s=samsungSnapshot(raw,selected,now)
     expect(samsungTrend(s,'steps',day,7)).toEqual([{d:'2026-12-21',v:0},{d:day,v:9000}])
     expect(samsungTrend(s,'steps',day,1)).toEqual([{d:day,v:9000}])
+  })
+  it('rejects missing or unproven zero placeholders across all 30 days and ignores old cached schema',()=>{
+    const empty=Array.from({length:30},(_,i)=>{
+      const date=new Date(Date.UTC(2026,11,22-i)).toISOString().slice(0,10)
+      return {d:date,steps:0,exerciseMin:0,distanceM:0,exerciseKcal:0,kcal:0,protein:null,carbs:0,fat:0,hrAvg:null,observed:[]}
+    })
+    const s=samsungSnapshot({...raw,rows:empty,sleep:[]},selected,now)
+    expect(s.days).toEqual({})
+    expect(samsungTrend(s,'steps',day,30)).toEqual([])
+    expect(visibleSamsung({samsung:{...s,schema:1,days:{[day]:{steps:0}}},samsungReads:selected},{steps:true})).toBeNull()
+    const proven=samsungSnapshot({...raw,rows:[{d:day,steps:0,exerciseMin:0,kcal:0,observed:['steps']}],sleep:[]},selected,now)
+    expect(proven.days).toEqual({[day]:{steps:0}})
   })
   it('feeds the sleep and nutrition overlay without overwriting manual diary or mixing sources',()=>{
     const s=samsungSnapshot(raw,selected,now)

@@ -41,7 +41,7 @@ describe('Samsung Health Android entry points',()=>{
     expect(host.textContent).toContain('local Samsung Health cache cleared')
   })
   it('shows actual source, allowed recorded metrics, period trends, and removes revoked cached values',async()=>{
-    h.file={samsungReads:['steps','sleep','nutrition'],samsung:{origin:'com.sec.android.app.shealth',at:Date.now(),states:{steps:'ok',sleep:'ok',nutrition:'ok'},days:{[today]:{steps:9000,sleepMin:420,kcal:1700}}}}
+    h.file={samsungReads:['steps','sleep','nutrition'],samsung:{schema:2,origin:'com.sec.android.app.shealth',at:Date.now(),states:{steps:'ok',sleep:'ok',nutrition:'ok'},days:{[today]:{steps:9000,sleepMin:420,kcal:1700}}}}
     h.status.read={steps:true,sleep:true,nutrition:false}
     await render(<SamsungHealthDashboard S={{}} today={today}/>)
     expect(host.textContent).toContain('Samsung Health via Health Connect')

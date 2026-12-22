@@ -3,6 +3,7 @@
 import { isoOf } from './format.ts'
 import { unionOf, minus } from './vitals.js'
 export const SAMSUNG_ORIGIN='com.sec.android.app.shealth'
+export const SAMSUNG_SCHEMA=2
 export const SAMSUNG_READS=['steps','heartRate','sleep','exercise','exerciseCalories','distance','nutrition']
 export const SAMSUNG_FIELDS={
   steps:['steps'],heartRate:['hrAvg','hrMin','hrMax'],sleep:['sleepMin','lightMin','deepMin','remMin','awakeMin'],
@@ -39,7 +40,7 @@ function stageRows(input){
 }
 export function samsungSnapshot(raw, requested, now=Date.now()){
   const selected=samsungReads(requested),{from,today}=samsungRange(now)
-  if(raw?.origin!==SAMSUNG_ORIGIN)throw new Error('Unexpected health data origin')
+  if(raw?.origin!==SAMSUNG_ORIGIN||raw?.schema!==SAMSUNG_SCHEMA)throw new Error('Unexpected or unverifiable Samsung Health snapshot')
   const states={},days={}
   for(const cat of SAMSUNG_READS)states[cat]=!selected.includes(cat)?'off':['ok','denied','failed'].includes(raw?.states?.[cat])?raw.states[cat]:'failed'
   for(const row of Array.isArray(raw.rows)?raw.rows:[]){
@@ -47,16 +48,16 @@ export function samsungSnapshot(raw, requested, now=Date.now()){
     const next={}
     for(const cat of SAMSUNG_READS)if(states[cat]==='ok')for(const key of SAMSUNG_FIELDS[cat]){
       const v=row[key], range=ranges[key]
-      if(range&&typeof v==='number'&&Number.isFinite(v)&&v>=range[0]&&v<=range[1])next[key]=Math.round(v*10)/10
+      if(Array.isArray(row.observed)&&row.observed.includes(key)&&range&&typeof v==='number'&&Number.isFinite(v)&&v>=range[0]&&v<=range[1])next[key]=Math.round(v*10)/10
     }
     if(Object.keys(next).length)days[row.d]={...days[row.d],...next}
   }
   if(states.sleep==='ok')for(const [d,row] of Object.entries(stageRows(raw.sleep)))if(validDay(d,from,today))days[d]={...days[d],...row}
-  return {origin:SAMSUNG_ORIGIN,from,today,at:now,states,days}
+  return {schema:SAMSUNG_SCHEMA,origin:SAMSUNG_ORIGIN,from,today,at:now,states,days}
 }
 // Guard the display even if Android permissions changed while another app was open.
 export function visibleSamsung(file, granted, selected=file?.samsungReads){
-  if(file?.samsung?.origin!==SAMSUNG_ORIGIN)return null
+  if(file?.samsung?.origin!==SAMSUNG_ORIGIN||file?.samsung?.schema!==SAMSUNG_SCHEMA)return null
   const snapshot=file.samsung, states={},days={}
   for(const cat of SAMSUNG_READS)states[cat]=!samsungReads(selected).includes(cat)?'off':granted?.[cat]!==true?'denied':snapshot.states?.[cat]||'failed'
   for(const [d,row] of Object.entries(snapshot.days||{})){

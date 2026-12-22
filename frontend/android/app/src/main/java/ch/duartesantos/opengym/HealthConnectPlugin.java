@@ -627,6 +627,7 @@ public class HealthConnectPlugin extends Plugin {
                 nutrition.put("fat", NutritionRecord.TOTAL_FAT_TOTAL); categories.put("nutrition", nutrition);
                 JSObject states = new JSObject();
                 Map<String, JSObject> rows = new LinkedHashMap<>();
+                Map<String, JSArray> observed = new LinkedHashMap<>();
                 for (Map.Entry<String, Map<String, AggregateMetric<?>>> ent : categories.entrySet()) {
                     String key = ent.getKey();
                     if (!wanted.contains(key)) { states.put(key, "off"); continue; }
@@ -634,10 +635,15 @@ public class HealthConnectPlugin extends Plugin {
                     try {
                         for (AggregationResultGroupedByPeriod g : samsungGroups(day, new HashSet<>(ent.getValue().values()))) {
                             String date = g.getStartTime().toLocalDate().toString();
-                            JSObject row = rows.computeIfAbsent(date, d -> { JSObject o = new JSObject(); o.put("d", d); return o; });
                             for (Map.Entry<String, AggregateMetric<?>> field : ent.getValue().entrySet()) {
+                                // Empty daily buckets can carry numeric zeroes even when no record
+                                // contributed. Require the reported source AND the metric itself.
+                                if (!HealthRead.observedMetric(g.getResult(), field.getValue(), true)) continue;
                                 Object v = metricValue(g.getResult().get(field.getValue()));
-                                if (v != null) row.put(field.getKey(), v);
+                                if (!(v instanceof Number) || !Double.isFinite(((Number)v).doubleValue())) continue;
+                                JSObject row = rows.computeIfAbsent(date, d -> { JSObject o = new JSObject(); o.put("d", d); return o; });
+                                row.put(field.getKey(), v);
+                                observed.computeIfAbsent(date, d -> new JSArray()).put(field.getKey());
                             }
                         }
                         states.put(key, "ok");
@@ -666,8 +672,11 @@ public class HealthConnectPlugin extends Plugin {
                     catch (Throwable e) { states.put("sleep", "failed"); }
                 }
                 JSArray data = new JSArray();
-                for (JSObject row : rows.values()) data.put(row);
-                JSObject out = new JSObject(); out.put("origin", SAMSUNG_HEALTH); out.put("states", states);
+                for (Map.Entry<String, JSObject> row : rows.entrySet()) {
+                    row.getValue().put("observed", observed.get(row.getKey()));
+                    data.put(row.getValue());
+                }
+                JSObject out = new JSObject(); out.put("schema", 2); out.put("origin", SAMSUNG_HEALTH); out.put("states", states);
                 out.put("rows", data); out.put("sleep", sleep); call.resolve(out);
             } catch (SecurityException e) { call.reject("Permission withdrawn", "permission"); }
             catch (Throwable e) { call.reject("Samsung Health read failed", "failed"); }
@@ -699,10 +708,10 @@ public class HealthConnectPlugin extends Plugin {
                     EmptyCoroutineContext.INSTANCE, (scope, cont) -> client().aggregateGroupByPeriod(req, cont));
                 JSArray rows = new JSArray();
                 for (AggregationResultGroupedByPeriod g : groups) {
-                    Energy kcal = g.getResult().get(NutritionRecord.ENERGY_TOTAL);
-                    Mass protein = g.getResult().get(NutritionRecord.PROTEIN_TOTAL);
-                    Mass carbs = g.getResult().get(NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL);
-                    Mass fat = g.getResult().get(NutritionRecord.TOTAL_FAT_TOTAL);
+                    Energy kcal = HealthRead.observedMetric(g.getResult(), NutritionRecord.ENERGY_TOTAL, false) ? g.getResult().get(NutritionRecord.ENERGY_TOTAL) : null;
+                    Mass protein = HealthRead.observedMetric(g.getResult(), NutritionRecord.PROTEIN_TOTAL, false) ? g.getResult().get(NutritionRecord.PROTEIN_TOTAL) : null;
+                    Mass carbs = HealthRead.observedMetric(g.getResult(), NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL, false) ? g.getResult().get(NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL) : null;
+                    Mass fat = HealthRead.observedMetric(g.getResult(), NutritionRecord.TOTAL_FAT_TOTAL, false) ? g.getResult().get(NutritionRecord.TOTAL_FAT_TOTAL) : null;
                     if (kcal == null && protein == null && carbs == null && fat == null) continue;
                     JSObject row = new JSObject();
                     row.put("d", g.getStartTime().toLocalDate().toString());
