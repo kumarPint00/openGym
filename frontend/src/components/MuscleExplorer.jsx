@@ -1,3 +1,4 @@
+import { useClassificationUpdates } from './VitalClassificationEditor.jsx'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
@@ -30,6 +31,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const [terms, setTerms] = useState(() => (initial ? [initial] : []))
   const [match, setMatch] = useState('all')
   const [advanced,setAdvanced] = useState({})
+  const classificationVersion=useClassificationUpdates()
   const [openGroup, setOpenGroup] = useState(null)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
@@ -75,7 +77,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
     // One muscle keeps the catalogue's order; a group or several rank by the most-worked of them.
     if (terms.length === 1 && !groupOfTerm(terms[0])) return hits
     return hits.map((e, i) => [e, termsWeight(musclesOf(e), terms), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])
-  }, [catalog, terms, match, advanced])
+  }, [catalog, terms, match, advanced, classificationVersion])
   // The picker's Favourites chip (#669), here for the chosen muscle: '☆' in place of a body part.
   const favOn = bp === FAV
   const favHere = targeted.filter(e => isFav(S, e.id)).length

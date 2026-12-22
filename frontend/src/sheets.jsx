@@ -1,3 +1,4 @@
+import VitalClassificationEditor from './components/VitalClassificationEditor.jsx'
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
@@ -1668,6 +1669,7 @@ function ExerciseDetail({ ex, close }) {
     <VitalExerciseGuide ex={ex} instructions={instrFor(ex)} stepsInEnglish={getLang() !== 'en' && !instrTranslated(ex)}
       onVariant={variant => { close(); exerciseDetailSheet(variant) }} />
     <ExerciseAliasesEditor key={ex.id} ex={ex} />
+    <VitalClassificationEditor key={ex.id} ex={ex} />
     {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
         or beside it, private to your account (components/OwnExerciseMedia.jsx). */}
     <OwnExerciseMedia ex={ex} />

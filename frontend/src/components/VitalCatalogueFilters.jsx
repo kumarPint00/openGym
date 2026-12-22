@@ -8,7 +8,7 @@ export default function VitalCatalogueFilters({ value, onChange, muscleTerms=fal
   const active=hasCatalogueFilters(value) || (muscleTerms && value.role)
   return <details className="card" style={{ marginBottom:12 }}>
     <summary>{t('Advanced exercise filters')}{active ? ' · '+t('Active') : ''}</summary>
-    <p className="small dim">{t('Movement and mechanics use reviewed catalogue IDs only. Unclassified exercises remain searchable.')}</p>
+    <p className="small dim">{t('Movement and mechanics use reviewed IDs or original catalogue name/category rules. Unknowns remain searchable and can be corrected from exercise details.')}</p>
     <div className="vital-explore-filters" style={{display:'grid',gap:10}}>
       <label>{t('Movement family')}<select className="input" aria-label={t('Movement family')} value={value.pattern||''} onChange={e=>set('pattern',e.target.value)}>
         <option value="">{t('Any movement')}</option>
@@ -16,7 +16,7 @@ export default function VitalCatalogueFilters({ value, onChange, muscleTerms=fal
         <option value={UNKNOWN}>{t('Not classified')}</option>
       </select></label>
       <label>{t('Mechanics')}<select className="input" aria-label={t('Mechanics')} value={value.mechanics||''} onChange={e=>set('mechanics',e.target.value)}>
-        <option value="">{t('Any mechanics')}</option><option value="compound">{t('Compound')}</option><option value="isolation">{t('Isolation')}</option><option value={UNKNOWN}>{t('Not classified')}</option>
+        <option value="">{t('Any mechanics')}</option><option value="compound">{t('Compound')}</option><option value="isolation">{t('Isolation')}</option><option value="not-applicable">{t('Not applicable')}</option><option value={UNKNOWN}>{t('Not classified')}</option>
       </select></label>
       {!muscleTerms && <label>{t('Muscle')}<select className="input" aria-label={t('Muscle')} value={value.muscle||''} onChange={e=>set('muscle',e.target.value)}>
         <option value="">{t('Any muscle')}</option>{MUSCLES.map(m=><option key={m} value={m}>{t(MUSCLE_NAME[m])}</option>)}

@@ -29,6 +29,17 @@ import {
 
 // Names and blurbs as t() literals, for check-source-strings.mjs (see lib/starter.js).
 const STARTER_COPY = {
+  'vital-5x5-practice-6': () => ({name:t('5×5 upper/lower practice, 6 weeks'),about:t('Three distinct gym days; five by five main lifts with assistance work and lighter weeks. Rest between sets and use safe technique.')}),
+  'vital-5x5-foundation-8': () => ({name:t('5×5 introduction, 8 weeks'),about:t('Three barbell days; five sets of five on primary lifts except deadlifts, with lighter weeks. Begin with technique loads and rack safeties.')}),
+  'vital-cross-training-gym-6': () => ({name:t('CrossFit-style mixed gym conditioning, 6 weeks'),about:t('Original mixed strength and conditioning, not affiliated with CrossFit. Controlled sets with rest, not a timed race or high-intensity prescription.')}),
+  'vital-cross-training-home-6': () => ({name:t('CrossFit-style home conditioning, 6 weeks'),about:t('Original functional fitness training, not affiliated with CrossFit. No racing or forced intensity; rest as needed. Stop painful movements.')}),
+  'vital-weightlifting-practice-8': () => ({name:t('Olympic lifting practice, 8 weeks'),about:t('Three technical sessions weekly for experienced weightlifters with qualified coaching, suitable platform and light loads. No maximum attempts.')}),
+  'vital-weightlifting-foundation-6': () => ({name:t('Olympic lift technique, 6 weeks'),about:t('Already trained weightlifters only, with qualified coach, light weights and suitable platform. Practice the hang clean and snatch; no unsupervised learning.')}),
+  'vital-powerlifting-strength-8': () => ({name:t('Powerlifting strength practice, 8 weeks'),about:t('Four days for advanced lifters; low-rep technical practice, never a maximum attempt. Use appropriate safeties and coach supervision.')}),
+  'vital-powerlifting-volume-8': () => ({name:t('Powerlifting base volume, 8 weeks'),about:t('Submaximal squat, bench and deadlift practice for experienced lifters. Use rack safeties and a spotter where needed; no max testing.')}),
+  'vital-hypertrophy-home-6': () => ({name:t('Dumbbell full-body muscle, 6 weeks'),about:t('Three sessions using dumbbells and floor space. Start light and increase only when reps are controlled.')}),
+  'vital-hypertrophy-ppl-6': () => ({name:t('Push/pull/legs hypertrophy, 6 weeks'),about:t('Three gym sessions emphasizing different muscle groups. Keep repetitions controlled, with lighter weeks.')}),
+  'vital-hypertrophy-8': () => ({name:t('Upper/lower hypertrophy, 8 weeks'),about:t('Four gym days, two upper and two lower. Build effort gradually with two lighter weeks. Choose manageable loads.')}),
   'strength-4': () => ({ name: t('Strength block, 4 weeks'), about: t('Three days on the 5×5 routines, a little heavier every week, then a light week to bounce back.') }),
   'hypertrophy-6': () => ({ name: t('Upper / lower by effort, 6 weeks'), about: t('Four days. Your progression picks the weights, the effort climbs to RPE 9, then a deload.') }),
   'linear-12': () => ({ name: t('Linear 5×5 style, 12 weeks'), about: t('Three days of plain linear progression, with a deload every fourth week.') }),

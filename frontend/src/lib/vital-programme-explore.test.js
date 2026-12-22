@@ -30,6 +30,12 @@ it('adds preview-gated specialist programmes with exact exercise IDs and no pres
    expect(Object.keys(plan.programme.days)).toHaveLength(days)
    expect(plan.routines.flatMap(r=>r.ex).every(ex=>EXIDX[ex.id] && ex.weight===0 && (ex.reps||ex.sec)>0)).toBe(true)
  }
- expect(exploreProgrammeOptions({goal:'weightlifting',level:'advanced'}).map(o=>o.id)).toEqual(['vital-weightlifting-technique-4'])
- expect(exploreProgrammeOptions({goal:'conditioning',equipment:'bodyweight'}).map(o=>o.id)).toEqual(['vital-functional-4'])
+ expect(exploreProgrammeOptions({goal:'weightlifting',level:'advanced'}).map(o=>o.id)).toContain('vital-weightlifting-technique-4')
+ expect(exploreProgrammeOptions({goal:'conditioning',equipment:'bodyweight'}).map(o=>o.id)).toContain('vital-functional-4')
+})
+
+it('expands all specialist tracks with canonical zero-load movements and scheduled lighter weeks',()=>{
+ const opts=exploreProgrammeOptions();expect(opts.length).toBeGreaterThanOrEqual(24)
+ for(const goal of ['muscle','powerlifting','weightlifting','conditioning','strength'])expect(opts.filter(x=>x.goal===goal).length).toBeGreaterThanOrEqual(3)
+ for(const option of opts){const result=buildExploreProgramme(option.id,'Synthetic check');expect(result.programme.weeks.length).toBe(option.weeks);expect(result.routines.every(r=>r.ex.every(x=>EXIDX[x.id]&&x.weight===0))).toBe(true)}
 })

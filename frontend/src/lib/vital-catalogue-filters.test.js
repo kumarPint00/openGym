@@ -1,6 +1,6 @@
 import { describe,it,expect } from 'vitest'
 import { CATALOGUE, EXIDX } from './exercises.ts'
-import { catalogueMatch, catalogueRoleMatch, patternOf, mechanicsOf, UNKNOWN } from './vital-catalogue-filters.js'
+import { catalogueMatch, catalogueRoleMatch, patternOf, mechanicsOf, UNKNOWN, sourceClassification,saveClassification } from './vital-catalogue-filters.js'
 
 describe('reviewed catalogue tags, no guessed classification',()=>{
   it('keeps the entire catalogue with no filter and passes only reviewed exact ID matches',()=>{
@@ -20,7 +20,7 @@ describe('reviewed catalogue tags, no guessed classification',()=>{
     expect(catalogueMatch(fake,{pattern:UNKNOWN,mechanics:UNKNOWN})).toBe(true)
     expect(catalogueMatch(fake,{muscle:'chest',role:'primary'})).toBe(false)
     expect(patternOf({...EXIDX['0025'],custom:true})).toEqual([])
-    expect(CATALOGUE.filter(e=>catalogueMatch(e,{pattern:UNKNOWN})).length).toBeGreaterThan(5000)
+    expect(CATALOGUE.filter(e=>catalogueMatch(e,{pattern:UNKNOWN})).length).toBeGreaterThan(0)
   })
   it('matches selected muscle roles with AND and OR group semantics',()=>{
     const ex=EXIDX['0025']
@@ -28,4 +28,13 @@ describe('reviewed catalogue tags, no guessed classification',()=>{
     expect(catalogueRoleMatch(ex,['chest','triceps'],'any','primary')).toBe(true)
     expect(catalogueRoleMatch(ex,['group:arms'],'all','secondary')).toBe(true)
   })
+})
+
+it('classifies all original records transparently, supports overrides and restores the source',()=>{
+ const all=CATALOGUE.map(sourceClassification);expect(all.length).toBe(5632);expect(all.every(x=>x.evidence&&x.kind&&Array.isArray(x.patterns))).toBe(true)
+ expect(all.filter(x=>x.patterns.length).length).toBeGreaterThan(2000)
+ const ex=EXIDX['0025'];const original=sourceClassification(ex);expect(saveClassification(ex.id,{patterns:['Yoga'],mechanics:'not-applicable'})).toBe(true)
+ expect(catalogueMatch(ex,{pattern:'Yoga',mechanics:'not-applicable'})).toBe(true)
+ expect(saveClassification(ex.id,{patterns:['unrecognized'],mechanics:'compound'})).toBe(false)
+ saveClassification(ex.id,null);expect(patternOf(ex)).toEqual(original.patterns)
 })

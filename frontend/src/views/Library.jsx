@@ -1,3 +1,4 @@
+import { useClassificationUpdates } from '../components/VitalClassificationEditor.jsx'
 import { laddersSheet } from '../components/Ladders.jsx'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
@@ -40,6 +41,7 @@ export default function Library() {
   const [eq, setEq] = useState([])
   const [cat, setCat] = useState([])
   const [advanced, setAdvanced] = useState({})
+  useClassificationUpdates()
   const [scope, setScope] = useState('common')
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   const [shown, setShown] = useState(40)

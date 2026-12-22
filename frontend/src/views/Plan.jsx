@@ -1,3 +1,4 @@
+import EquipmentPlanReview from '../components/EquipmentPlanReview.jsx'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -206,6 +207,7 @@ export default function Plan() {
       <Icon name="calendar" /><span className="grow">{t('Explore programmes')}{progChip ? ' · ' + (S.programmes?.[S.programme?.id]?.name || t('Programme')) : ''}</span>
       {progChip ? <span className="tag acc">{progChip}</span> : <Icon name="chevronRight" />}
     </button>
+    <EquipmentPlanReview S={S} />
     {view === 'routines'
       ? <Routines S={S} update={update} nav={nav} />
       : <Schedule S={S} update={update} nav={nav} mode={mode} />}

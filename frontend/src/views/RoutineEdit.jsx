@@ -594,14 +594,14 @@ export default function RoutineEdit() {
         <Icon name="warning" style={{ color: 'var(--orange)' }} />
         <div className="small">{t('{0} of {1} exercises need equipment outside "{2}"', missingCount, r.ex.length, profile.name)}</div>
       </div>
-      <p className="small dim">{t('Review alternatives using your available equipment. Nothing changes until you confirm.')}</p>
+      <p className="small dim">{t('Review same-family or matching-name alternatives using your available equipment. Nothing changes until you confirm.')}</p>
       {r.ex.map((slot,i)=>{
         if(exAvailable(S,exOr(slot.id))) return null
         const candidates=equipmentAlternatives(S,slot)
         return <div key={i} className="card" style={{marginTop:8}}>
           <strong>{exerciseNameText(exOr(slot.id))}</strong>
           {candidates.map(ex=><Button key={ex.id} variant="tinted" size="sm" style={{marginTop:6}} onClick={()=>reviewMissing(i,ex)}>{t('Review {0}',exerciseNameText(ex))}</Button>)}
-          {!candidates.length && <p className="small dim">{t('No reviewed equivalent using this equipment.')}</p>}
+          {!candidates.length && <p className="small dim">{t('No safe equivalent established using this equipment.')}</p>}
           <Button size="sm" variant="ghost" onClick={()=>replace(i)}>{t('Browse alternatives')}</Button>
         </div>
       })}

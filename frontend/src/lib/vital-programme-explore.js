@@ -2,6 +2,17 @@ import { uid } from './format.ts'
 import { starterProgrammeOptions, buildStarterProgramme, buildStarterPlan, starterPlanOptions, starterEntry } from './starter.js'
 
 const tags = {
+  'vital-5x5-practice-6': {"goal":"strength","level":"intermediate","equipment":"gym",requiresPreview:true},
+  'vital-5x5-foundation-8': {"goal":"strength","level":"beginner","equipment":"gym",requiresPreview:true},
+  'vital-cross-training-gym-6': {"goal":"conditioning","level":"intermediate","equipment":"gym",requiresPreview:true},
+  'vital-cross-training-home-6': {"goal":"conditioning","level":"beginner","equipment":"bodyweight",requiresPreview:true},
+  'vital-weightlifting-practice-8': {"goal":"weightlifting","level":"advanced","equipment":"gym",requiresPreview:true},
+  'vital-weightlifting-foundation-6': {"goal":"weightlifting","level":"advanced","equipment":"gym",requiresPreview:true},
+  'vital-powerlifting-strength-8': {"goal":"powerlifting","level":"advanced","equipment":"gym",requiresPreview:true},
+  'vital-powerlifting-volume-8': {"goal":"powerlifting","level":"intermediate","equipment":"gym",requiresPreview:true},
+  'vital-hypertrophy-home-6': {"goal":"muscle","level":"beginner","equipment":"dumbbells",requiresPreview:true},
+  'vital-hypertrophy-ppl-6': {"goal":"muscle","level":"intermediate","equipment":"gym",requiresPreview:true},
+  'vital-hypertrophy-8': {"goal":"muscle","level":"intermediate","equipment":"gym",requiresPreview:true},
   'strength-4': { goal: 'strength', level: 'intermediate', equipment: 'gym' },
   'hypertrophy-6': { goal: 'muscle', level: 'intermediate', equipment: 'gym' },
   'linear-12': { goal: 'strength', level: 'beginner', equipment: 'gym' },
@@ -25,6 +36,17 @@ const newProgrammes = {
 
 // Original templates; only reviewed movements already in the bundled catalogue.
 const customProgrammes = {
+  'vital-5x5-practice-6': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6,"deload":true}],"sessions":[{"name":"5\u00d75 upper","days":[1],"moves":[["0025",5,5],["0027",5,5],["0334",2,10]]},{"name":"5\u00d75 lower","days":[3],"moves":[["0043",5,5],["0032",1,5],["0276",2,8]]},{"name":"5\u00d75 mixed","days":[5],"moves":[["0042",5,5],["0405",5,5],["2330",5,5]]}]},
+  'vital-5x5-foundation-8': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true}],"sessions":[{"name":"5\u00d75 A","days":[1,5],"moves":[["0043",5,5],["0025",5,5],["0027",5,5]]},{"name":"5\u00d75 B","days":[3],"moves":[["0043",5,5],["0405",5,5],["0032",1,5]]}]},
+  'vital-cross-training-gym-6': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":6.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6,"deload":true}],"sessions":[{"name":"Strength and engine A","days":[1],"moves":[["1760",3,8],["3668",3,8],["0630",2,10]]},{"name":"Strength and engine B","days":[3],"moves":[["1459",3,8],["0293",3,8],["0463",2,30,"time"]]},{"name":"Mixed practice","days":[5],"moves":[["1760",3,8],["3211",3,8],["1241",2,8]]}]},
+  'vital-cross-training-home-6': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":6.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6,"deload":true}],"sessions":[{"name":"Cross-training A","days":[1,5],"moves":[["1197",3,8],["3211",3,6],["0630",2,10],["0463",2,20,"time"]]},{"name":"Cross-training B","days":[3],"moves":[["0781",2,8],["3211",3,6],["0276",2,8],["1241",2,8]]}]},
+  'vital-weightlifting-practice-8': {"weeks":[{"rpe":6},{"rpe":6},{"rpe":6},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6},{"rpe":6},{"rpe":6,"deload":true}],"sessions":[{"name":"Hang clean and squat","days":[1],"moves":[["1520",4,2],["0029",3,3]]},{"name":"Power snatch and support","days":[3],"moves":[["1530",4,2],["0069",3,3],["0276",2,8]]},{"name":"Pull and catch practice","days":[5],"moves":[["1517",3,3],["1531",3,2],["0029",2,3]]}]},
+  'vital-weightlifting-foundation-6': {"weeks":[{"rpe":6},{"rpe":6},{"rpe":6},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6,"deload":true}],"sessions":[{"name":"Clean technique","days":[1],"moves":[["1517",3,3],["1520",4,2],["0029",3,3]]},{"name":"Snatch technique","days":[4],"moves":[["1522",4,2],["0069",3,3],["1241",2,8]]}]},
+  'vital-powerlifting-strength-8': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true}],"sessions":[{"name":"Squat practice","days":[1],"moves":[["0043",4,3],["0025",3,5],["0586",2,8]]},{"name":"Bench practice","days":[2],"moves":[["0025",4,3],["0027",3,8]]},{"name":"Deadlift practice","days":[4],"moves":[["0032",3,3],["0042",3,5],["0276",2,8]]},{"name":"Bench technique","days":[6],"moves":[["0025",3,5],["2330",3,8]]}]},
+  'vital-powerlifting-volume-8': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true}],"sessions":[{"name":"Squat volume","days":[1],"moves":[["0043",4,5],["0025",3,6],["0276",2,8]]},{"name":"Bench volume","days":[3],"moves":[["0025",4,5],["0027",3,8],["0586",2,10]]},{"name":"Deadlift volume","days":[5],"moves":[["0032",3,5],["0042",3,6],["0198",3,8]]}]},
+  'vital-hypertrophy-home-6': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6,"deload":true}],"sessions":[{"name":"Full body A","days":[1,5],"moves":[["1760",3,10],["3668",3,10],["0293",3,10],["3335",2,12]]},{"name":"Full body B","days":[3],"moves":[["1459",3,10],["3668",3,10],["0293",3,10],["0334",2,12]]}]},
+  'vital-hypertrophy-ppl-6': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6,"deload":true}],"sessions":[{"name":"Push","days":[1],"moves":[["0025",3,8],["0405",3,10],["0201",2,12]]},{"name":"Pull","days":[3],"moves":[["0027",3,8],["2330",3,10],["0294",2,12]]},{"name":"Legs","days":[5],"moves":[["0043",3,8],["1459",3,10],["3018",2,12]]}]},
+  'vital-hypertrophy-8': {"weeks":[{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true},{"rpe":6},{"rpe":6.5},{"rpe":7.5},{"rpe":6,"deload":true}],"sessions":[{"name":"Upper A","days":[1],"moves":[["0025",3,8],["0027",3,10],["0334",2,12],["0294",2,12]]},{"name":"Lower A","days":[2],"moves":[["0043",3,8],["1459",3,10],["3018",2,12]]},{"name":"Upper B","days":[4],"moves":[["0047",3,10],["2330",3,10],["0334",2,12],["0201",2,12]]},{"name":"Lower B","days":[5],"moves":[["1760",3,10],["0586",3,10],["0585",2,12]]}]},
   // Technique and submaximal work, not a peaking/competition prescription; weights are all unset.
   'vital-powerlifting-6': { weeks:[{rpe:6},{rpe:6},{rpe:7},{rpe:7},{rpe:7.5},{rpe:6,deload:true}], sessions:[
     {name:'Squat and bench technique',days:[1],moves:[['0043',3,5],['0025',3,5],['0027',2,8]]},
