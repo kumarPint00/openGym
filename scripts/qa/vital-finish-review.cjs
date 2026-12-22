@@ -11,7 +11,7 @@ const route = (p,path)=>p.goto(base+'/#/'+path)
  try {
   for(const width of [320,390,1440]){
     const ctx=await browser.newContext({viewport:{width,height:width<500?844:900},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'})
-    await ctx.addInitScript(()=>localStorage.setItem('gym_tour_v1', JSON.stringify({offered:Date.now(),done:Date.now()})))
+    await ctx.addInitScript(()=>{localStorage.setItem('gym_guest','1');localStorage.setItem('gym_seen_version','1.4.7');localStorage.setItem('gym_tour_v1', JSON.stringify({offered:Date.now(),done:Date.now()}))})
     const page=await ctx.newPage();page.setDefaultTimeout(20000)
     const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(base)&&r.method()!=='GET')external.push(r.url())})
     try {
