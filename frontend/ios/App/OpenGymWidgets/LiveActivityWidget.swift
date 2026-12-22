@@ -22,6 +22,7 @@ struct WorkoutLiveActivity: Widget {
                     LiveLockView(attributes: context.attributes, state: context.state)
                 }
             }
+            .privacySensitive()
             .activitySystemActionForegroundColor(Color(hex: context.attributes.accent) ?? .openGymGreen)
         } dynamicIsland: { context in
             let accent = Color(hex: context.attributes.accent) ?? .openGymGreen
@@ -37,20 +38,20 @@ struct WorkoutLiveActivity: Widget {
         let st = context.state
         return DynamicIsland {
             DynamicIslandExpandedRegion(.leading) {
-                GlanceIslandLeading(attributes: a, state: st)
+                GlanceIslandLeading(attributes: a, state: st).privacySensitive()
             }
             DynamicIslandExpandedRegion(.trailing) {
-                GlanceIslandTrailing(attributes: a, state: st)
+                GlanceIslandTrailing(attributes: a, state: st).privacySensitive()
             }
             DynamicIslandExpandedRegion(.bottom) {
-                GlanceIslandBottom(attributes: a, state: st)
+                GlanceIslandBottom(attributes: a, state: st).privacySensitive()
             }
         } compactLeading: {
-            GlanceCompactLeading(attributes: a, state: st)
+            GlanceCompactLeading(attributes: a, state: st).privacySensitive()
         } compactTrailing: {
-            GlanceCompactTrailing(attributes: a, state: st)
+            GlanceCompactTrailing(attributes: a, state: st).privacySensitive()
         } minimal: {
-            LiveMinimal(attributes: a, state: st)
+            LiveMinimal(attributes: a, state: st).privacySensitive()
         }
         .keylineTint(accent)
     }
@@ -87,9 +88,9 @@ struct WorkoutLiveActivity: Widget {
         } compactLeading: {
             OpenGymMark()
         } compactTrailing: {
-            LiveCompactTrailing(attributes: context.attributes, state: context.state)
+            LiveCompactTrailing(attributes: context.attributes, state: context.state).privacySensitive()
         } minimal: {
-            LiveMinimal(attributes: context.attributes, state: context.state)
+            LiveMinimal(attributes: context.attributes, state: context.state).privacySensitive()
         }
         .keylineTint(accent)
     }

@@ -863,8 +863,8 @@ struct LiveSecondaryButton: View {
             .buttonStyle(.bordered)
             .tint(accent)
             .accessibilityLabel(Text(attributes.labels.stopAuto ?? "Stop auto"))
-        } else if state.resting {
-            Button(intent: SkipRestIntent(wid: attributes.wid)) {
+        } else if state.resting, let c = state.cur {
+            Button(intent: SkipRestIntent(wid: attributes.wid, entryIdx: c.entryIdx, setIdx: c.setIdx)) {
                 Image(systemName: "forward.fill").font(.subheadline.weight(.semibold))
             }
             .buttonStyle(.bordered)
@@ -1056,13 +1056,13 @@ struct LiveButtonsView: View {
         case "log":
             if let c = state.cur { LiveDoneButton(attributes: attributes, cur: c, words: logWords) }
         case "restSkip":
-            if state.resting {
-                Button(intent: SkipRestIntent(wid: wid)) { Image(systemName: "forward.fill") }
+            if state.resting, let c = state.cur {
+                Button(intent: SkipRestIntent(wid: wid, entryIdx: c.entryIdx, setIdx: c.setIdx)) { Image(systemName: "forward.fill") }
                     .buttonStyle(.bordered).tint(accent).accessibilityLabel(label)
             }
         case "restAdd":
-            if state.resting {
-                Button(intent: AddRestIntent(wid: wid)) { Text("+15") }
+            if state.resting, let c = state.cur {
+                Button(intent: AddRestIntent(wid: wid, entryIdx: c.entryIdx, setIdx: c.setIdx)) { Text("+15") }
                     .buttonStyle(.bordered).tint(accent).accessibilityLabel(label)
             }
         case "next":

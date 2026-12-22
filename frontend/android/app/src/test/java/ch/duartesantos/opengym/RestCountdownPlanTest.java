@@ -7,6 +7,14 @@ import org.junit.Test;
 /** The rest countdown's battery plan (RestCountdownPlan): wake lock, loop and Chronometer. */
 public class RestCountdownPlanTest {
     @Test
+    public void alreadyDispatchedAlarmForPausedDeadlineCannotRing() {
+        assertTrue(RestCountdownPlan.pausedAlarm(true, 90_000, 90_000));
+        assertFalse(RestCountdownPlan.pausedAlarm(false, 90_000, 90_000));
+        assertFalse(RestCountdownPlan.pausedAlarm(true, 90_000, 105_000));
+        assertFalse(RestCountdownPlan.pausedAlarm(true, 0, 0));
+    }
+
+    @Test
     public void exactAlarmMeansNoWakeLockDuringTheRest() {
         assertEquals(0, RestCountdownPlan.cpuHoldMs(true, 90_000));
         assertEquals(0, RestCountdownPlan.cpuHoldMs(true, 0));

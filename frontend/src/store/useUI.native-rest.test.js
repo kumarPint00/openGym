@@ -258,3 +258,31 @@ describe('a hold started by hand on a locked phone', () => {
     expect(armRestAlert).toHaveBeenCalledTimes(1)
   })
 })
+
+
+describe('durable lock-screen rest snapshots', () => {
+  it('restores an absolute paused clock even when the old page clock is gone, then resumes once', () => {
+    const at = Date.now()
+    useUI.getState().recoverNativeRest({ reason: 'pause', paused: true, endsAt: at - 1000, totalMs: 90_000, leftMs: 40_001, entryIdx: 2 })
+    expect(useUI.getState().timer).toMatchObject({ paused: true, left: 41, total: 90, forIdx: 2 })
+    vi.advanceTimersByTime(300_000)
+    expect(useUI.getState().timer.left).toBe(41)
+    const ev = { reason: 'pause', paused: false, endsAt: Date.now() + 41_000, totalMs: 90_000, leftMs: 41_000, entryIdx: 2 }
+    useUI.getState().recoverNativeRest(ev)
+    useUI.getState().recoverNativeRest(ev)
+    expect(useUI.getState().timer).toMatchObject({ left: 41, total: 90, forIdx: 2 })
+    expect(useUI.getState().timer.paused).toBeUndefined()
+    expect(armRestAlert).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(useUI.getState().timer.left).toBe(40)
+  })
+
+  it('quietly clears a stale clock after a native skip or an elapsed native rest', () => {
+    useUI.getState().startRest(60)
+    useUI.getState().recoverNativeRest({ reason: 'skip', paused: false, endsAt: Date.now(), totalMs: 0, leftMs: 0, entryIdx: 0 })
+    expect(useUI.getState().timer).toBeNull()
+    useUI.getState().recoverNativeRest({ reason: 'adjust', paused: false, endsAt: Date.now() - 1000, totalMs: 90_000, leftMs: 80_000, entryIdx: 0 })
+    expect(useUI.getState().timer).toBeNull()
+    expect(toneNative).not.toHaveBeenCalled()
+  })
+})

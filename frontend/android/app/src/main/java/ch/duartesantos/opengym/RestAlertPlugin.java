@@ -68,6 +68,7 @@ public class RestAlertPlugin extends Plugin {
             call.reject("no context");
             return;
         }
+        if (WorkoutNotification.pendingRestState(ctx) && !Boolean.FALSE.equals(call.getBoolean("countdown", Boolean.TRUE))) { call.resolve(); return; }
         long at = number(call, "at", -1);
         if (at <= System.currentTimeMillis()) {
             call.reject("at must be in the future");
@@ -220,7 +221,7 @@ public class RestAlertPlugin extends Plugin {
             call.reject("no context");
             return;
         }
-        RestAlert.cancel(ctx.getApplicationContext(), (int) number(call, "id", RestAlert.NOTIFICATION_ID));
+        if (!WorkoutNotification.pendingRestState(ctx)) RestAlert.cancel(ctx.getApplicationContext(), (int) number(call, "id", RestAlert.NOTIFICATION_ID));
         call.resolve();
     }
 
@@ -237,6 +238,7 @@ public class RestAlertPlugin extends Plugin {
             return;
         }
         Context app = ctx.getApplicationContext();
+        if (WorkoutNotification.pendingRestState(app)) { call.resolve(); return; }
         RestAlert.cancelAlarmOnly(app, (int) number(call, "id", RestAlert.NOTIFICATION_ID));
         Intent i = new Intent(app, RestTimerService.class);
         i.setAction(RestAlert.ACTION_HOLD);

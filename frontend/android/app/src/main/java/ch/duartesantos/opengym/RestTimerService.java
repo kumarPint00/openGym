@@ -12,6 +12,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.content.SharedPreferences;
+import java.util.UUID;
+import org.json.JSONObject;
 
 /**
  * Foreground while a rest is running. Shows one clock and one bar, and applies the same controls
@@ -24,6 +27,12 @@ public class RestTimerService extends Service {
     // service's notification id and must not post over it while a rest is on.
     private static volatile boolean alive;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private static final String PREFS = "opengym_rest_service";
+    private static final String SNAPSHOT = "snapshot";
+    static final String EXTRA_GENERATION = "restGeneration";
+    private static volatile String controlGeneration = "";
+    private String generation = "";
+    private String ownerWid = "";
     private long endsAt;
     private long totalMs;
     private long pausedLeft;
@@ -62,6 +71,67 @@ public class RestTimerService extends Service {
         return alive;
     }
 
+    static String controlGeneration() { return controlGeneration; }
+
+    private static SharedPreferences prefs(Context ctx) {
+        return ctx.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** An old alarm's audio may finish after the user has already started a different rest. */
+    static boolean pausedAlarm(Context ctx, long at) {
+        JSONObject s = WorkoutCard.parse(prefs(ctx).getString(SNAPSHOT, ""));
+        return s != null && RestCountdownPlan.pausedAlarm(s.optBoolean("paused", false), s.optLong("endsAt", 0), at);
+    }
+
+    static boolean mayStopForDeadline(Context ctx, long at) {
+        JSONObject s = WorkoutCard.parse(prefs(ctx).getString(SNAPSHOT, ""));
+        return s == null || (!s.optBoolean("paused", false) && s.optLong("endsAt", 0) == at);
+    }
+
+    static void clearSaved(Context ctx) {
+        prefs(ctx).edit().remove(SNAPSHOT).commit();
+    }
+
+    /** One saved deadline per countdown, never periodic disk writes. */
+    private void save() {
+        try {
+            JSONObject s = new JSONObject();
+            s.put("generation", generation); s.put("ownerWid", ownerWid); s.put("endsAt", endsAt);
+            s.put("totalMs", totalMs); s.put("pausedLeft", pausedLeft); s.put("paused", paused);
+            s.put("pause", pauseLabel); s.put("resume", resumeLabel); s.put("minus", minusLabel);
+            s.put("plus", plusLabel); s.put("skip", skipLabel); s.put("accent", accent); s.put("ink", ink);
+            prefs(this).edit().putString(SNAPSHOT, s.toString()).commit();
+        } catch (Exception ignored) { /* The page also persists its timer. */ }
+    }
+
+    private boolean restore() {
+        JSONObject s = WorkoutCard.parse(prefs(this).getString(SNAPSHOT, ""));
+        if (s == null) return false;
+        endsAt = s.optLong("endsAt", 0); totalMs = s.optLong("totalMs", 0);
+        paused = s.optBoolean("paused", false); pausedLeft = s.optLong("pausedLeft", 0);
+        generation = s.optString("generation", "");
+        ownerWid = s.optString("ownerWid", "");
+        if (generation.isEmpty() || totalMs <= 0 || (paused ? pausedLeft <= 0 : endsAt <= System.currentTimeMillis())) {
+            clearSaved(this);
+            return false;
+        }
+        pauseLabel = s.optString("pause", pauseLabel); resumeLabel = s.optString("resume", resumeLabel);
+        minusLabel = s.optString("minus", minusLabel); plusLabel = s.optString("plus", plusLabel);
+        skipLabel = s.optString("skip", skipLabel); accent = s.optInt("accent", accent); ink = s.optInt("ink", ink);
+        controlGeneration = generation;
+        running = true;
+        if (!paused) holdCpuUntilEnd();
+        show();
+        if (!paused) tick.run();
+        return true;
+    }
+
+    static boolean matchesGeneration(String current, String incoming) {
+        return current != null && !current.isEmpty() && current.equals(incoming);
+    }
+
+    private int restartPolicy() { return running ? START_STICKY : START_NOT_STICKY; }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -99,7 +169,23 @@ public class RestTimerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = intent == null ? null : intent.getAction();
+        if (intent == null) {
+            if (restore()) return START_STICKY;
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+        String action = intent.getAction();
+        boolean control = RestAlert.ACTION_SKIP.equals(action) || RestAlert.ACTION_PAUSE.equals(action)
+                || RestAlert.ACTION_MINUS.equals(action) || RestAlert.ACTION_PLUS.equals(action);
+        if (control) {
+            if (!running) restore();
+            String currentWid = WorkoutNotification.wid(WorkoutNotification.attributes(this));
+            if (!running || !matchesGeneration(generation, intent.getStringExtra(EXTRA_GENERATION))
+                    || (!ownerWid.isEmpty() && !currentWid.isEmpty() && !ownerWid.equals(currentWid))) {
+                if (!running) stopSelf(startId);
+                return restartPolicy();
+            }
+        }
         if (RestAlert.ACTION_ACCENT.equals(action)) {
             if (!running) {
                 // Only this start: a countdown asked for right behind it must still come up.
@@ -109,18 +195,29 @@ public class RestTimerService extends Service {
             accent = intent.getIntExtra("accent", accent);
             ink = intent.getIntExtra("ink", ink);
             RestAlert.setAccentColor(accent, ink);
+            save();
             show();
-            return START_NOT_STICKY;
+            return restartPolicy();
         }
         if (RestAlert.ACTION_REFRESH.equals(action)) {
             if (running) show();
             else stopSelf(startId);
-            return START_NOT_STICKY;
+            return restartPolicy();
         }
         if (RestAlert.ACTION_HOLD.equals(action)) {
-            if (running) hold(intent.getLongExtra("leftMs", 0), intent.getLongExtra("totalMs", 0));
+            long left = intent.getLongExtra("leftMs", 0);
+            if (!running && left > 0) {
+                // Cold launch with a paused rest: there is no ticking service to receive hold().
+                generation = UUID.randomUUID().toString();
+                ownerWid = WorkoutNotification.wid(WorkoutNotification.attributes(this));
+                controlGeneration = generation;
+                endsAt = System.currentTimeMillis() + left;
+                totalMs = Math.max(left, intent.getLongExtra("totalMs", left));
+                running = true;
+            }
+            if (running) hold(left, intent.getLongExtra("totalMs", 0));
             else stopSelf(startId);
-            return START_NOT_STICKY;
+            return restartPolicy();
         }
         if (RestAlert.ACTION_SKIP.equals(action)) {
             finishSkip();
@@ -128,15 +225,15 @@ public class RestTimerService extends Service {
         }
         if (RestAlert.ACTION_PAUSE.equals(action)) {
             if (running) togglePause();
-            return START_NOT_STICKY;
+            return restartPolicy();
         }
         if (RestAlert.ACTION_MINUS.equals(action)) {
             if (running) nudge(-15_000);
-            return START_NOT_STICKY;
+            return restartPolicy();
         }
         if (RestAlert.ACTION_PLUS.equals(action)) {
             if (running) nudge(15_000);
-            return START_NOT_STICKY;
+            return restartPolicy();
         }
         long nextEnd = intent == null ? 0 : intent.getLongExtra("endsAt", 0);
         if (nextEnd <= System.currentTimeMillis()) {
@@ -146,6 +243,9 @@ public class RestTimerService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        generation = UUID.randomUUID().toString();
+        ownerWid = WorkoutNotification.wid(WorkoutNotification.attributes(this));
+        controlGeneration = generation;
         endsAt = nextEnd;
         long passed = intent.getLongExtra("totalMs", 0);
         totalMs = passed > 0 ? passed : Math.max(1000, endsAt - System.currentTimeMillis());
@@ -162,9 +262,10 @@ public class RestTimerService extends Service {
         handler.removeCallbacks(tick);
         // A foreground service must post its card now, whether or not the screen is on, and before
         // the first tick: one that finds the end already past stops without showing it.
+        save();
         show();
         tick.run();
-        return START_NOT_STICKY;
+        return restartPolicy();
     }
 
     @Override
@@ -179,6 +280,7 @@ public class RestTimerService extends Service {
         endsAt = 0;
         stopForegroundCompat();
         alive = false;
+        controlGeneration = "";
         // The rest is over (or skipped): the workout card takes the notification back.
         WorkoutNotification.post(getApplicationContext());
         super.onDestroy();
@@ -190,15 +292,18 @@ public class RestTimerService extends Service {
             paused = true;
             handler.removeCallbacks(tick);
             releaseCpu();
+            save(); // an alarm already dispatched into a receiver must see the paused state.
             RestAlert.cancelAlarmOnly(this, RestAlert.NOTIFICATION_ID);
         } else {
             endsAt = System.currentTimeMillis() + pausedLeft;
             paused = false;
+            save();
             holdCpuUntilEnd();
             RestAlert.updateAlarm(this, endsAt);
             handler.removeCallbacks(tick);
             tick.run();
         }
+        save();
         show();
         emit("pause");
     }
@@ -215,6 +320,7 @@ public class RestTimerService extends Service {
         if (total > 0) totalMs = total;
         handler.removeCallbacks(tick);
         releaseCpu();
+        save();
         show();
     }
 
@@ -223,7 +329,7 @@ public class RestTimerService extends Service {
         // endsAt may already be in the past when +15 lands on the last second.
         // Adding the delta to that old deadline would leave the clock stuck.
         long left = paused ? pausedLeft : Math.max(0, endsAt - now);
-        left += deltaMs;
+        left = Math.min(RestCountdownPlan.MAX_REST_MS, left + deltaMs);
         if (left > totalMs) totalMs = left;
         if (left <= 0) {
             finishSkip();
@@ -237,6 +343,7 @@ public class RestTimerService extends Service {
             handler.removeCallbacks(tick);
             handler.post(tick);
         }
+        save();
         show();
         emit("adjust");
     }
@@ -249,6 +356,7 @@ public class RestTimerService extends Service {
      */
     private void reachEnd() {
         running = false;
+        clearSaved(this);
         holdCpuBriefly();
         RestAlert.fireFromCountdown(getApplicationContext(), endsAt);
     }
@@ -303,9 +411,11 @@ public class RestTimerService extends Service {
         boolean chained = RestAlert.hasCues();
         long now = System.currentTimeMillis();
         RestAlert.cancelAlarmOnly(this, RestAlert.NOTIFICATION_ID);
-        RestAlertPlugin.emit("skip", now, 0, 0, false);
-        // With the page away, the card's queue tells it later; on screen the event above did.
-        if (!RestAlertPlugin.appInFront()) WorkoutCardReceiver.skipFromRest(getApplicationContext(), now);
+        clearSaved(this);
+        // Exactly one delivery path. The persistent workout event is applied on the page
+        // (whether awake or recreated); standalone timers retain the legacy live callback.
+        if (!WorkoutCardReceiver.restFromService(getApplicationContext(), now, 0, 0, false, "skip", now))
+            RestAlertPlugin.emit("skip", now, 0, 0, false);
         if (chained) RestAlert.fireFromCountdown(getApplicationContext(), now);
         stopForegroundCompat();
         stopSelf();
@@ -313,7 +423,8 @@ public class RestTimerService extends Service {
 
     private void emit(String type) {
         long left = paused ? pausedLeft : Math.max(0, endsAt - System.currentTimeMillis());
-        RestAlertPlugin.emit(type, endsAt, totalMs, left, paused);
+        if (!WorkoutCardReceiver.restFromService(getApplicationContext(), endsAt, totalMs, left,
+                paused, type, System.currentTimeMillis())) RestAlertPlugin.emit(type, endsAt, totalMs, left, paused);
     }
 
     private void show() {

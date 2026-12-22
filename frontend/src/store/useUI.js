@@ -467,7 +467,7 @@ export const useUI = create((set, get) => ({
   followNativeRest({ endsAt, left, total, paused }) {
     const tm = get().timer
     const forIdx = tm?.forIdx
-    const kind = { ...(tm?.kind === 'switch' ? { kind: 'switch' } : {}), ...(tm?.forSet != null ? { forSet: tm.forSet } : {}), ...(tm?.autoNext ? { autoNext: tm.autoNext } : {}) }
+    const kind = { ...(tm?.kind === 'switch' ? { kind: 'switch' } : {}), ...(tm?.forSet != null ? { forSet: tm.forSet } : {}), ...(tm?.autoNext ? { autoNext: tm.autoNext } : {}), ...(tm?.rk ? { rk: tm.rk } : {}) }
     if (paused) {
       stopRestTicking()
       set({ timer: { left, total, endsAt, forIdx, ...kind, paused: true } })
@@ -479,6 +479,32 @@ export const useUI = create((set, get) => ({
     // As in resumeRest: a hide from while it was held or over is no catch-up of this countdown.
     pageHiddenAt = document.hidden ? Date.now() : null
     runRest(set, get)
+  },
+  // A native notification tap may have occurred with no WebView to receive a callback.
+  // Replay its absolute state once (not +15 a second time), even if the old deadline
+  // has already elapsed at a cold launch. No alarm is rebooked: the service owns it.
+  recoverNativeRest(ev) {
+    const tm = get().timer
+    const endsAt = Number(ev.endsAt)
+    const now = Date.now()
+    const paused = ev.paused === true
+    const left = Math.ceil((paused ? Number(ev.leftMs) : endsAt - now) / 1000)
+    const total = Math.ceil(Number(ev.totalMs) / 1000)
+    if (ev.reason === 'skip' || left <= 0) {
+      // The service already skipped/rang. Clear our old local clock quietly.
+      stopRestTicking()
+      set({ timer: null })
+      if (tm && !tm.ready) get().autoAfterRest(Number.isFinite(endsAt) ? Math.min(endsAt, now) : now)
+      return
+    }
+    if (!Number.isFinite(endsAt) || !Number.isFinite(left) || !Number.isFinite(total) || total <= 0 || left > REST_MAX) return
+    const owner = { ...(tm?.forIdx != null ? { forIdx: tm.forIdx } : { forIdx: ev.entryIdx }),
+      ...(tm?.forSet != null ? { forSet: tm.forSet } : {}), ...(tm?.rk ? { rk: tm.rk } : {}),
+      ...(tm?.autoNext ? { autoNext: tm.autoNext } : {}) }
+    stopRestTicking()
+    pageHiddenAt = document.hidden ? now : null
+    set({ timer: { ...owner, endsAt, left, total: Math.max(left, total), ...(paused ? { paused: true } : {}) } })
+    if (!paused) runRest(set, get)
   },
   // The rest a hold's tick just started began when the hold ended, which a phone that was locked
   // hears of late: its end moves back by that much, and one that is over already ends now.

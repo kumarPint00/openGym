@@ -2744,6 +2744,7 @@ function ActiveWorkout() {
     // Next exercise and Skip rest: what this screen's own Next and the rest bar's Skip do.
     next: idx => update(s => { if (s.active && !s.active.editingWorkoutId && s.active.entries?.[idx]) s.active.cur = idx }),
     restSkip: () => (useUI.getState().skipRest || useUI.getState().stopRest)(),
+    nativeRest: ev => useUI.getState().recoverNativeRest(ev),
     // Stop auto on the Lock Screen: the chain ends, as with the bar's own button.
     autoStop: () => useUI.getState().stopAuto?.(),
     timer: () => useUI.getState().timer,

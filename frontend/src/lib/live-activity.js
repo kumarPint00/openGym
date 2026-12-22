@@ -340,6 +340,7 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
         // "Log set", not "Done": it ticks the set, and "Done" read like finishing the workout.
         done: t('Log set'),
         rest: t('Rest'),
+        paused: t('Paused'),
         next: t('Up next'),
         allDone: t('All sets done'),
         restOver: t('Rest’s over. Next set!'),
@@ -503,6 +504,15 @@ export function applyLiveEvents (events, getState) {
     } else if (ev.type === 'autoStop' && ours) {
       if (!handlers) break
       handlers.autoStop?.()
+    } else if (ev.type === 'restState' && ours) {
+      if (!handlers) break
+      // An absolute Android service snapshot, guarded by the precise next set. No stale
+      // notification action may resurrect another workout's or a later set's rest.
+      const target = upcomingSets(getState().S)[0]
+      const entry = A.entries?.[target?.entryIdx]
+      const current = target && target.entryIdx === ev.entryIdx && target.setIdx === ev.setIdx && String(entry?.id) === String(ev.exId)
+      const timer = handlers.timer?.()
+      if (current && (!timer || restSkipApplies(timer, num(ev.at)))) handlers.nativeRest?.(ev)
     } else if (ev.type === 'restSkip' && ours) {
       if (!handlers) break
       if (restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restSkip?.()

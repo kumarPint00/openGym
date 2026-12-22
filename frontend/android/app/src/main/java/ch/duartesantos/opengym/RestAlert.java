@@ -171,6 +171,7 @@ public final class RestAlert {
             o.put("importance", importance == null ? "high" : importance);
             o.put("localOnly", localOnly);
             o.put("countdownTitle", countdownTitle == null ? "" : countdownTitle);
+            o.put("cues", lastCues == null ? "" : lastCues);
             o.put("pause", labPause);
             o.put("resume", labResume);
             o.put("minus", labMinus);
@@ -196,6 +197,7 @@ public final class RestAlert {
             lastVibrate = o.optBoolean("vibrate", lastVibrate);
             lastAlarmBuzz = o.optBoolean("alarmBuzz", lastAlarmBuzz);
             lastChannel = o.optString("channelId", lastChannel);
+            lastCues = o.optString("cues", "");
             haveLast = true;
         } catch (Exception ignored) { /* the defaults stay */ }
     }
@@ -361,6 +363,7 @@ public final class RestAlert {
     /** Runs off the main thread. Holds the CPU until the tone has finished. */
     public static void fire(Context ctx, Intent intent) {
         long at = intent.getLongExtra("at", 0);
+        if (RestTimerService.pausedAlarm(ctx, at)) return;
         int verdict = RestCountdownPlan.alarmVerdict(at, System.currentTimeMillis(), bookedAt,
                 intent.getBooleanExtra("fromCountdown", false));
         if (verdict == RestCountdownPlan.STALE) {
@@ -390,6 +393,7 @@ public final class RestAlert {
                 // Called off or replaced while it waited (skip, a new rest).
                 if (booked > 0 && bookedAt != booked) return;
             }
+            if (RestTimerService.pausedAlarm(ctx, at)) return;
             // The app is on screen: the page chimes, buzzes and flashes the end itself, and its
             // bar says Ready. A tone and a banner on top would say it twice. Asking the page to
             // hush this alarm instead raced it: the page's last tick and this alarm land in the
@@ -399,7 +403,7 @@ public final class RestAlert {
             if (!claim(at, inFront)) {
                 // In front, or the page rang this end on screen: the card is all that is left.
                 // Otherwise the countdown and the alarm both reached it and the other one rings.
-                if (inFront || pageRang(at)) stopCountdown(ctx);
+                if ((inFront || pageRang(at)) && RestTimerService.mayStopForDeadline(ctx, at)) stopCountdown(ctx);
                 return;
             }
             if (lightScreen(ctx)) pokeScreen(ctx);
@@ -422,7 +426,7 @@ public final class RestAlert {
             // frozen. Not before the tone: the service is what keeps this process in the
             // foreground, and a process that has just dropped out of it can be frozen or cut
             // off mid-tone with the screen off.
-            stopCountdown(ctx);
+            if (RestTimerService.mayStopForDeadline(ctx, at)) stopCountdown(ctx);
         } finally {
             if (cpu != null && cpu.isHeld()) cpu.release();
         }
@@ -508,6 +512,10 @@ public final class RestAlert {
         if (vibrate) b.setVibrate(VIBRATE);
         if (Build.VERSION.SDK_INT >= 26) b.setOnlyAlertOnce(false);
         else b.setPriority(Notification.PRIORITY_HIGH);
+        if (WorkoutNotification.active(ctx)) {
+            b.setVisibility(Notification.VISIBILITY_PRIVATE)
+                    .setPublicVersion(WorkoutNotification.redactedWorkout(ctx, channelId));
+        }
         if (localOnly) b.setLocalOnly(true);
         try {
             nm.notify(id, b.build());
@@ -663,6 +671,7 @@ public final class RestAlert {
     }
 
     static void stopCountdown(Context ctx) {
+        RestTimerService.clearSaved(ctx);
         try {
             ctx.stopService(new Intent(ctx, RestTimerService.class));
         } catch (Exception ignored) { /* already gone */ }
@@ -723,7 +732,7 @@ public final class RestAlert {
                 .setLocalOnly(true);
         // Older Android renders the current workout on this separate rest channel.
         // Redact its next-exercise details when the user hides sensitive content.
-        if (next != null && !next.isEmpty()) {
+        if (WorkoutNotification.active(ctx) || (next != null && !next.isEmpty())) {
             b.setVisibility(Notification.VISIBILITY_PRIVATE)
                     .setPublicVersion(WorkoutNotification.redactedWorkout(ctx, COUNTDOWN_CHANNEL_ID));
         }
@@ -776,6 +785,9 @@ public final class RestAlert {
     static PendingIntent control(Context ctx, String action, int code) {
         Intent i = new Intent(ctx, RestTimerService.class);
         i.setAction(action);
+        String generation = RestTimerService.controlGeneration();
+        i.setData(android.net.Uri.parse("opengym://rest-control/" + generation));
+        i.putExtra(RestTimerService.EXTRA_GENERATION, generation);
         return PendingIntent.getService(ctx, code, i, FLAGS);
     }
 

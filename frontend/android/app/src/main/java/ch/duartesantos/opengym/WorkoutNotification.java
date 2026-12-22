@@ -89,6 +89,22 @@ final class WorkoutNotification {
         }
     }
 
+    /** Persist a native action and its new card as one transaction, before notifying the WebView. */
+    static boolean applyMove(Context ctx, WorkoutCard.Move move, boolean preview) {
+        synchronized (LOCK) {
+            SharedPreferences p = prefs(ctx);
+            SharedPreferences.Editor edit = p.edit().putString(K_STATE, move.state.toString());
+            if (!preview) {
+                JSONArray q = WatchEventQueue.add(WatchEventQueue.parse(p.getString(K_EVENTS, null)),
+                        move.event.toString(), System.currentTimeMillis());
+                if (q == null) return false;
+                edit.putString(K_EVENTS, q.toString());
+            }
+            // A process may be killed as soon as the notification interaction completes.
+            return edit.commit();
+        }
+    }
+
     /** The workout is over (finished, discarded): the card goes, the queued taps stay for the page. */
     static void clear(Context ctx) {
         synchronized (LOCK) {
@@ -109,6 +125,24 @@ final class WorkoutNotification {
 
     static JSONArray events(Context ctx) {
         return WatchEventQueue.events(WatchEventQueue.parse(prefs(ctx).getString(K_EVENTS, null)));
+    }
+
+    /**
+     * A native rest change has not reached the page's durable copy yet. A cold WebView may
+     * initially request its older timer; defer its alarm/hold/cancel until the snapshot is
+     * drained and acknowledged, otherwise the older deadline would overwrite the new one.
+     */
+    static boolean pendingRestState(Context ctx) {
+        synchronized (LOCK) {
+            String current = wid(attributes(ctx));
+            if (current.isEmpty()) return false;
+            JSONArray q = events(ctx);
+            for (int i = 0; i < q.length(); i++) {
+                JSONObject e = q.optJSONObject(i);
+                if (e != null && current.equals(e.optString("wid")) && "restState".equals(e.optString("type"))) return true;
+            }
+            return false;
+        }
     }
 
     static void ack(Context ctx, Collection<String> ids) {
@@ -173,6 +207,7 @@ final class WorkoutNotification {
         ch.setSound(null, null);
         ch.enableVibration(false);
         ch.setShowBadge(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         nm.createNotificationChannel(ch);
     }
 
@@ -391,7 +426,7 @@ final class WorkoutNotification {
     }
 
     /**
-     * Android 16 and later, a rest while the card is up: a standard ongoing notification with
+     * A rest while the card is up: a standard ongoing notification with
      * the next set underneath, avoiding the OEM-specific promoted progress layout.
      */
     static Notification rest(Context ctx, long leftMs, long totalMs, boolean paused, String pause, String resume, String plus, String skip) {
@@ -401,7 +436,7 @@ final class WorkoutNotification {
         Notification.Builder b = builder(ctx, accent);
         JSONObject cur = WorkoutCard.cur(state);
         long left = Math.max(0, leftMs);
-        String restWord = WorkoutCard.label(attrs, "rest", "Rest");
+        String restWord = paused ? WorkoutCard.label(attrs, "paused", "Paused") : WorkoutCard.label(attrs, "rest", "Rest");
         // Some Android 16 OEM shades join the system chronometer directly to the title and
         // render ProgressStyle as two different-width rails. Use one explicit title and the
         // ordinary continuous progress template for rests. The foreground service refreshes

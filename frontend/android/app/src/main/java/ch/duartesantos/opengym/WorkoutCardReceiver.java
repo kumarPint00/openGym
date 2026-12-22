@@ -55,12 +55,12 @@ public class WorkoutCardReceiver extends BroadcastReceiver {
             // Settings' "Try it" (attributes "pv"): the card moves along right here, but nothing is
             // queued for the page (no history) and no rest alarm or rest service starts.
             boolean preview = attrs.optBoolean("pv", false);
-            if (!preview) WorkoutNotification.queue(ctx, move.event);
-            WorkoutNotification.saveState(ctx, move.state);
+            if (!WorkoutNotification.applyMove(ctx, move, preview)) return;
             if (preview) {
                 // nothing else: the card is redrawn below
             } else if (ADD_REST.equals(intent.getAction()) && move.restMs > 0) {
-                RestAlert.scheduleLikeLast(ctx, now + move.restMs, move.restMs,
+                RestAlert.scheduleLikeLast(ctx, now + move.restMs,
+                        Math.max(move.restMs, Math.round(move.state.optDouble("restTotal", 0) * 1000)),
                         WorkoutCard.label(attrs, "restOver", "Rest\u2019s over. Next set!"));
             } else if (LOG.equals(intent.getAction()) && move.restMs > 0) {
                 RestAlert.scheduleLikeLast(ctx, now + move.restMs, move.restMs,
@@ -76,20 +76,20 @@ public class WorkoutCardReceiver extends BroadcastReceiver {
         LiveActivityPlugin.eventQueued();
     }
 
-    /**
-     * The rest card's own Skip with the page away: the card leaves its rest too, and the page hears
-     * of it from the queue. Nothing when no card is up or it shows no rest.
-     */
-    static void skipFromRest(Context ctx, long now) {
+    /** Rest service control applies to the current workout and survives WebView suspension. */
+    static boolean restFromService(Context ctx, long endsAt, long totalMs, long leftMs,
+                                   boolean paused, String reason, long now) {
         synchronized (WorkoutNotification.LOCK) {
             JSONObject attrs = WorkoutNotification.attributes(ctx);
             JSONObject state = WorkoutNotification.state(ctx);
-            if (attrs == null || state == null) return;
-            WorkoutCard.Move move = WorkoutCard.skipRest(state, WorkoutNotification.wid(attrs), now);
-            if (move == null) return;
-            WorkoutNotification.queue(ctx, move.event);
-            WorkoutNotification.saveState(ctx, move.state);
+            if (attrs == null || state == null || attrs.optBoolean("pv", false)) return false;
+            // Side-switch pauses and non-workout timers are intentionally not part of this card.
+            if (state.optLong("restEndsAt", 0) <= 0 && (state.isNull("restLeft") || !state.has("restLeft"))) return false;
+            WorkoutCard.Move move = WorkoutCard.restState(state, WorkoutNotification.wid(attrs),
+                    endsAt, totalMs, leftMs, paused, reason, now);
+            if (move == null || !WorkoutNotification.applyMove(ctx, move, false)) return false;
         }
         LiveActivityPlugin.eventQueued();
+        return true;
     }
 }

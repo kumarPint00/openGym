@@ -17,11 +17,17 @@ package ch.duartesantos.opengym;
 final class RestCountdownPlan {
     /** Held past the end so the alert can take over before this lock runs out. */
     static final long END_GRACE_MS = 10_000;
+    static final long MAX_REST_MS = 15 * 60_000L;
 
     /** Bar step while the app is in front (see nextTickMs). */
     static final long IN_FRONT_TICK_MS = 5_000;
 
     private RestCountdownPlan() {}
+
+    /** The system may dispatch a cancelled alarm just before Pause. Never ring it. */
+    static boolean pausedAlarm(boolean paused, long oldEnd, long at) {
+        return paused && oldEnd > 0 && oldEnd == at;
+    }
 
     /** How long the countdown holds the CPU for a rest with `leftMs` to go; 0 = no lock at all. */
     static long cpuHoldMs(boolean exactAlarm, long leftMs) {

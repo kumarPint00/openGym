@@ -111,6 +111,56 @@ public class WorkoutCardTest {
     }
 
     @Test
+    public void nativeRestPauseAndResumeCarryAbsoluteStateAndCurrentSet() throws Exception {
+        WorkoutCard.Move logged = WorkoutCard.logSet(state(), "w1", "0:1", NOW);
+        WorkoutCard.Move pause = WorkoutCard.restState(logged.state, "w1", NOW + 90_000,
+                90_000, 45_001, true, "pause", NOW + 44_999);
+        assertNotNull(pause);
+        assertEquals(46, pause.state.getInt("restLeft"));
+        assertFalse(pause.state.has("restEndsAt"));
+        assertEquals("restState", pause.event.getString("type"));
+        assertEquals("w1", pause.event.getString("wid"));
+        assertEquals(2, pause.event.getInt("setIdx"));
+        assertEquals(45_001, pause.event.getLong("leftMs"));
+        assertTrue(pause.event.getBoolean("paused"));
+        WorkoutCard.Move resume = WorkoutCard.restState(pause.state, "w1", NOW + 500_000,
+                90_000, 45_001, false, "pause", NOW + 454_999);
+        assertEquals(NOW + 500_000, resume.state.getLong("restEndsAt"));
+        assertFalse(resume.state.has("restLeft"));
+        assertEquals(2, resume.state.getInt("done"));
+        WorkoutCard.Move skip = WorkoutCard.restState(resume.state, "w1", NOW + 470_000,
+                0, 0, false, "skip", NOW + 470_000);
+        assertFalse(WorkoutCard.resting(skip.state, NOW + 470_000));
+        assertEquals("0:2", WorkoutCard.key(WorkoutCard.cur(skip.state)));
+        assertEquals("skip", skip.event.getString("reason"));
+    }
+
+    @Test
+    public void nativeRestAddRespectsFifteenMinuteLimitAndAccurateProgressTotal() throws Exception {
+        JSONObject s = state();
+        s.put("restEndsAt", NOW + 894_000);
+        s.put("restTotal", 894);
+        WorkoutCard.Move m = WorkoutCard.addRest(s, "w1", 15, NOW);
+        assertNotNull(m);
+        assertEquals(6, m.event.getInt("sec"));
+        assertEquals(NOW + 900_000, m.state.getLong("restEndsAt"));
+        assertNull(WorkoutCard.addRest(m.state, "w1", 15, NOW));
+        s.put("restEndsAt", NOW + 60_000);
+        s.put("restTotal", 90);
+        m = WorkoutCard.addRest(s, "w1", 15, NOW);
+        assertEquals(90, m.state.getInt("restTotal"));
+        assertEquals(NOW + 75_000, m.state.getLong("restEndsAt"));
+    }
+
+    @Test
+    public void oldRestControlGenerationCannotControlNewRest() {
+        assertFalse(RestTimerService.matchesGeneration("rest-2", "rest-1"));
+        assertFalse(RestTimerService.matchesGeneration("rest-2", null));
+        assertFalse(RestTimerService.matchesGeneration("", ""));
+        assertTrue(RestTimerService.matchesGeneration("rest-2", "rest-2"));
+    }
+
+    @Test
     public void readsTheLinesAndLabels() throws Exception {
         assertEquals("Set 2 of 3 · 80 kg × 8", WorkoutCard.setText(WorkoutCard.cur(state())));
         JSONObject attrs = new JSONObject("{\"labels\":{\"done\":\"Serie registrieren\",\"rest\":\"\"}}");

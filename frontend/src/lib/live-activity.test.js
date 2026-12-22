@@ -212,6 +212,7 @@ describe('Next exercise and Skip rest', () => {
       setDone: (idx, i) => { calls.push(['setDone', idx, i]); state.active.entries[idx].sets[i].done = true },
       next: idx => { calls.push(['next', idx]); state.active.cur = idx },
       restSkip: () => { calls.push(['restSkip']); timer = null },
+      nativeRest: ev => calls.push(['nativeRest', ev.id, ev.leftMs]),
       timer: () => timer,
     })
   }
@@ -263,6 +264,18 @@ describe('Next exercise and Skip rest', () => {
     expect(calls).toEqual([])
     expect(L.restSkipApplies(null, 1)).toBe(false)
     expect(L.restSkipApplies({ left: 30, total: 90, paused: true }, 1)).toBe(true)
+  })
+  it('replays absolute native rest state once and only for the matching set', () => {
+    bind()
+    const target = L.upcomingSets(state)[0]
+    const ev = { id: 'native-pause', type: 'restState', wid: 'w1', exId: state.active.entries[target.entryIdx].id, entryIdx: target.entryIdx, setIdx: target.setIdx,
+      at: 1_000_000, endsAt: 1_040_000, totalMs: 90_000, leftMs: 40_000, paused: true }
+    expect(L.applyLiveEvents([ev, ev], getState)).toEqual([ev.id, ev.id])
+    expect(calls).toEqual([['nativeRest', ev.id, 40_000]])
+    L.applyLiveEvents([{ ...ev, id: 'wrong-set', setIdx: 99 }, { ...ev, id: 'wrong-session', wid: 'old' }], getState)
+    timer = { endsAt: ev.at + 200_000, total: 90, left: 90 }
+    L.applyLiveEvents([{ ...ev, id: 'old-deadline' }], getState)
+    expect(calls).toHaveLength(1)
   })
   it('keeps them queued until the workout screen is there', () => {
     const evs = [{ id: 'n1', type: 'next', wid: 'w1', fromEntryIdx: 0 }, { id: 's1', type: 'restSkip', wid: 'w1', at: 1 }]

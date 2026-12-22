@@ -433,21 +433,55 @@ final class WorkoutCard {
         }
     }
 
+    /**
+     * The rest service has the authoritative deadline; record an absolute snapshot, not a
+     * relative change. Unlike a WebView callback, this survives page suspension and replay.
+     */
+    static Move restState(JSONObject state, String wid, long endsAt, long totalMs, long leftMs,
+                          boolean paused, String reason, long now) {
+        if (state == null || cur(state) == null || wid == null || wid.isEmpty()) return null;
+        try {
+            JSONObject next = copy(state);
+            JSONObject ev = event("restState", wid, now);
+            JSONObject target = cur(state);
+            ev.put("exId", target.optString("exId"));
+            ev.put("entryIdx", target.optInt("entryIdx"));
+            ev.put("setIdx", target.optInt("setIdx"));
+            ev.put("endsAt", endsAt);
+            ev.put("totalMs", totalMs);
+            ev.put("leftMs", leftMs);
+            ev.put("paused", paused);
+            ev.put("reason", reason);
+            clearRest(next);
+            if (leftMs > 0 && totalMs > 0 && !"skip".equals(reason)) {
+                if (paused) next.put("restLeft", Math.ceil(leftMs / 1000.0));
+                else next.put("restEndsAt", endsAt);
+                next.put("restTotal", Math.ceil(totalMs / 1000.0));
+            }
+            return new Move(next, ev, 0);
+        } catch (JSONException e) { return null; }
+    }
+
     /** +15 s on the rest running: its end moves on, and so does its alert (restMs is the new length). */
     static Move addRest(JSONObject state, String wid, int sec, long now) {
         if (!resting(state, now)) return null;
         try {
+            boolean paused = state.has("restLeft") && !state.isNull("restLeft");
+            double left = paused ? state.optDouble("restLeft", 0) : (state.optLong("restEndsAt", 0) - now) / 1000.0;
+            sec = Math.max(0, Math.min(sec, (int) Math.floor(RestCountdownPlan.MAX_REST_MS / 1000.0 - left)));
+            if (sec == 0) return null;
             JSONObject ev = event("restAdd", wid, now);
             ev.put("sec", sec);
             JSONObject next = copy(state);
             long more = sec * 1000L;
             if (state.has("restLeft") && !state.isNull("restLeft")) {
-                next.put("restLeft", state.optDouble("restLeft", 0) + sec);
+                next.put("restLeft", left + sec);
+                next.put("restTotal", Math.max(state.optDouble("restTotal", 0), left + sec));
                 return new Move(next, ev, 0);
             }
             long end = state.optLong("restEndsAt", 0) + more;
             next.put("restEndsAt", end);
-            next.put("restTotal", state.optDouble("restTotal", 0) + sec);
+            next.put("restTotal", Math.max(state.optDouble("restTotal", 0), left + sec));
             return new Move(next, ev, Math.max(0, end - now));
         } catch (JSONException e) {
             return null;

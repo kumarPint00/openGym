@@ -480,15 +480,19 @@ struct SkipRestIntent: LiveActivityIntent {
     static let isDiscoverable = false
 
     @Parameter(title: "Workout") var wid: String
+    @Parameter(title: "Entry") var entryIdx: Int
+    @Parameter(title: "Set") var setIdx: Int
 
     init() {}
 
-    init(wid: String) {
+    init(wid: String, entryIdx: Int, setIdx: Int) {
         self.wid = wid
+        self.entryIdx = entryIdx
+        self.setIdx = setIdx
     }
 
     func perform() async throws -> some IntentResult {
-        await LiveActivityTick.skipRest(wid: wid)
+        await LiveActivityTick.skipRest(wid: wid, entryIdx: entryIdx, setIdx: setIdx)
         return .result()
     }
 }
@@ -548,12 +552,18 @@ struct AddRestIntent: LiveActivityIntent {
     static let isDiscoverable = false
 
     @Parameter(title: "Workout") var wid: String
+    @Parameter(title: "Entry") var entryIdx: Int
+    @Parameter(title: "Set") var setIdx: Int
 
     init() {}
-    init(wid: String) { self.wid = wid }
+    init(wid: String, entryIdx: Int, setIdx: Int) {
+        self.wid = wid
+        self.entryIdx = entryIdx
+        self.setIdx = setIdx
+    }
 
     func perform() async throws -> some IntentResult {
-        await LiveActivityTick.addRest(wid: wid)
+        await LiveActivityTick.addRest(wid: wid, entryIdx: entryIdx, setIdx: setIdx)
         return .result()
     }
 }
@@ -682,12 +692,12 @@ enum LiveActivityTick {
     }
 
     /// Skip rest: the rest ends now, and so does its rest-over notification.
-    static func skipRest(wid: String, now: Date = Date()) async {
+    static func skipRest(wid: String, entryIdx: Int, setIdx: Int, now: Date = Date()) async {
         let tap = LiveTap("skipRest")
         defer { tap.end() }
         guard let activity = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.wid == wid }) else { tap.missing(); return }
         let state = activity.content.state
-        guard state.resting else { return }
+        guard state.resting, state.cur?.entryIdx == entryIdx, state.cur?.setIdx == setIdx else { return }
         enqueue(activity, [
             "id": UUID().uuidString, "type": "restSkip", "wid": wid, "at": (now.timeIntervalSince1970 * 1000).rounded(),
         ])
@@ -782,25 +792,30 @@ enum LiveActivityTick {
     }
 
     /// +15 s on the rest running (or held), with its rest-over notification moved along.
-    static func addRest(wid: String, sec: Int = 15, now: Date = Date()) async {
+    static func addRest(wid: String, entryIdx: Int, setIdx: Int, sec: Int = 15, now: Date = Date()) async {
         let tap = LiveTap("addRest")
         defer { tap.end() }
         guard let activity = Activity<WorkoutActivityAttributes>.activities.first(where: { $0.attributes.wid == wid }) else { tap.missing(); return }
         let state = activity.content.state
-        guard state.resting else { return }
+        guard state.resting, state.cur?.entryIdx == entryIdx, state.cur?.setIdx == setIdx else { return }
+        let currentLeft = state.restLeft ?? max(0, ((state.restEndsAt ?? 0) - now.timeIntervalSince1970 * 1000) / 1000)
+        guard currentLeft.isFinite else { return }
+        let added = max(0, min(sec, Int(max(0, floor(900 - currentLeft)))))
+        guard added > 0 else { return }
         enqueue(activity, [
-            "id": UUID().uuidString, "type": "restAdd", "wid": wid, "sec": sec, "at": (now.timeIntervalSince1970 * 1000).rounded(),
+            "id": UUID().uuidString, "type": "restAdd", "wid": wid, "sec": added, "at": (now.timeIntervalSince1970 * 1000).rounded(),
         ])
         var next = state
-        let more = Double(sec)
+        let more = Double(added)
         if let end = state.restEndsAt, end.isFinite {
             let until = end + more * 1000
             next.restEndsAt = until
-            next.restTotal = (state.restTotal.flatMap { $0.isFinite ? $0 : nil } ?? 0) + more
+            next.restTotal = max(state.restTotal.flatMap { $0.isFinite ? $0 : nil } ?? 0, currentLeft + more)
             // Before the redraw, as in tick.
             if activity.attributes.pv != true { bookRestOver(at: Date(timeIntervalSince1970: until / 1000), title: activity.attributes.labels.restOver, sameRest: true) }
         } else if let left = state.restLeft, left.isFinite {
             next.restLeft = left + more
+            next.restTotal = max(state.restTotal.flatMap { $0.isFinite ? $0 : nil } ?? 0, left + more)
         }
         tap.willUpdate()
         await activity.update(ActivityContent(state: next, staleDate: nil))
