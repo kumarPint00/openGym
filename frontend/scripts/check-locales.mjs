@@ -31,11 +31,13 @@ const italianOnlyKeys = [
   'Your training data on the server could not be read. Contact the instance admin.'
 ]
 
-// Eight VITAL-only labels are translated for selected packs; other packs
+// VITAL-only labels are translated for selected packs; other packs
 // intentionally use English. All existing app keys retain full parity.
 const vitalFallbacks = [
   { languages:['hi'], keys:['Export training + wellness', 'Export training + wellness + media (ZIP)', 'Restore training + wellness', 'Private training sync', 'Private coaching'] },
   { languages:['ru','uk','pl'], keys:['Backup imported, but {0} media files could not be restored.', '{0} programmes found', '{0}-week streak'] },
+  // New VITAL training-review UI has Hindi translations and explicit English fallback.
+  { languages:['hi'], keys:['Effort gate','Minimum effort reserve','Off — use rep targets','RIR {0}+ / RPE {1} or less','Weekly training review','Muscle pump','Joint discomfort','Save training feedback','Review an exercise','Apply a one-week volume reduction?','Apply reviewed sessions','Preview and confirm reduction','Plateau and deload review','Volume review applied'] },
 ]
 const vitalOptionalKeys = new Set(vitalFallbacks.flatMap(group => group.keys))
 
