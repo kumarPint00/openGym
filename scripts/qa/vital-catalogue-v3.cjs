@@ -38,7 +38,7 @@ const stateOf=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('gym_state_v1')|
     await details.getByLabel('Override movement family',{exact:true}).selectOption('Yoga')
     await details.getByLabel('Override mechanics',{exact:true}).selectOption('not-applicable')
     await details.getByRole('button',{name:'Save classification',exact:true}).click()
-    await details.getByText('Saved on this device',{exact:true}).waitFor()
+    await details.getByText('Saved in your profile',{exact:true}).waitFor()
     await page.reload()
     await page.getByRole('button',{name:'Show all equipment',exact:true}).click()
     await page.getByText('Advanced exercise filters',{exact:true}).click()

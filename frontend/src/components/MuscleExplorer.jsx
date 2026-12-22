@@ -1,4 +1,3 @@
-import { useClassificationUpdates } from './VitalClassificationEditor.jsx'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
@@ -31,7 +30,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const [terms, setTerms] = useState(() => (initial ? [initial] : []))
   const [match, setMatch] = useState('all')
   const [advanced,setAdvanced] = useState({})
-  const classificationVersion=useClassificationUpdates()
+  const classificationVersion=S.catalogueClassifications
   const [openGroup, setOpenGroup] = useState(null)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
@@ -73,7 +72,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const termName = term => { const g = groupOfTerm(term); return g ? t(g.name) : t(MUSCLE_NAME[term]) }
   const targeted = useMemo(() => {
     if (!terms.length) return []
-    const hits = catalog.filter(e => (advanced.role ? catalogueRoleMatch(e,terms,match,advanced.role) : matchesTerms(musclesOf(e), terms, match)) && catalogueMatch(e,advanced))
+    const hits = catalog.filter(e => (advanced.role ? catalogueRoleMatch(e,terms,match,advanced.role) : matchesTerms(musclesOf(e), terms, match)) && catalogueMatch(e,{...advanced,classifications:classificationVersion}))
     // One muscle keeps the catalogue's order; a group or several rank by the most-worked of them.
     if (terms.length === 1 && !groupOfTerm(terms[0])) return hits
     return hits.map((e, i) => [e, termsWeight(musclesOf(e), terms), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])

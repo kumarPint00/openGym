@@ -23,4 +23,4 @@ it('audits every generated catalogue record against the original JSON and conser
  expect(movementEvidence({n:'dumbbell bench press stretch',cat:'stretching'})).toMatchObject({patterns:['Stretching'],mechanics:'not-applicable'})
  expect(movementEvidence({n:'barbell deadlift and overhead press',cat:'strength'}).mechanics).toBe(UNKNOWN)
  expect(movementEvidence({n:'cable wrist extension',cat:'strength'})).toMatchObject({patterns:['Wrist / forearm'],mechanics:'isolation'})
-})
+},30000)

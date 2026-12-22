@@ -1,4 +1,3 @@
-import { useClassificationUpdates } from '../components/VitalClassificationEditor.jsx'
 import { laddersSheet } from '../components/Ladders.jsx'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
@@ -41,7 +40,6 @@ export default function Library() {
   const [eq, setEq] = useState([])
   const [cat, setCat] = useState([])
   const [advanced, setAdvanced] = useState({})
-  useClassificationUpdates()
   const [scope, setScope] = useState('common')
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   const [shown, setShown] = useState(40)
@@ -63,7 +61,7 @@ export default function Library() {
   const gymHidden = q.trim() ? base.length - eqFiltered.length : 0
   // An equipment pick the search narrowed away is dropped for this view, so you never hit a dead end.
   const { on: eqOn, list: gearList } = byEquipment(eqFiltered, eq)
-  const narrowedList = gearList.filter(e=>catalogueMatch(e,advanced))
+  const narrowedList = gearList.filter(e=>catalogueMatch(e,{...advanced,classifications:S.catalogueClassifications}))
   const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length || hasCatalogueFilters(advanced))
   const browsingCommon = !narrowed && scope === 'common'
   // Search and filter the complete catalogue, regardless of the shelf selected for browsing.
@@ -92,7 +90,7 @@ export default function Library() {
   // Worked out a beat behind the typing (useDeferredValue): the list itself never waits for it.
   const qLate = useDeferredValue(q)
   const similar = q.trim() && qLate === q && f.length <= shown
-    ? similarExercises(allExercises(S).filter(e => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e)) && catalogueMatch(e,advanced)), q, f, f.length ? 12 : 30)
+    ? similarExercises(allExercises(S).filter(e => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e)) && catalogueMatch(e,{...advanced,classifications:S.catalogueClassifications})), q, f, f.length ? 12 : 30)
     : []
   const row = e => {
     const best = bestWeightFor(S, e.id)

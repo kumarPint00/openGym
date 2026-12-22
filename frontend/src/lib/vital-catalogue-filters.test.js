@@ -33,8 +33,8 @@ describe('reviewed catalogue tags, no guessed classification',()=>{
 it('classifies all original records transparently, supports overrides and restores the source',()=>{
  const all=CATALOGUE.map(sourceClassification);expect(all.length).toBe(5632);expect(all.every(x=>x.evidence&&x.kind&&Array.isArray(x.patterns))).toBe(true)
  expect(all.filter(x=>x.patterns.length).length).toBeGreaterThan(2000)
- const ex=EXIDX['0025'];const original=sourceClassification(ex);expect(saveClassification(ex.id,{patterns:['Yoga'],mechanics:'not-applicable'})).toBe(true)
- expect(catalogueMatch(ex,{pattern:'Yoga',mechanics:'not-applicable'})).toBe(true)
- expect(saveClassification(ex.id,{patterns:['unrecognized'],mechanics:'compound'})).toBe(false)
- saveClassification(ex.id,null);expect(patternOf(ex)).toEqual(original.patterns)
+ const ex=EXIDX['0025'];const original=sourceClassification(ex);const S={};expect(saveClassification(S,ex.id,{patterns:['Yoga'],mechanics:'not-applicable'})).toBe(true)
+ expect(catalogueMatch(ex,{pattern:'Yoga',mechanics:'not-applicable',classifications:S.catalogueClassifications})).toBe(true)
+ expect(saveClassification(S,ex.id,{patterns:['unrecognized'],mechanics:'compound'})).toBe(false)
+ saveClassification(S,ex.id,null);expect(patternOf(ex,S.catalogueClassifications)).toEqual(original.patterns)
 })

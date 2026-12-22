@@ -22,27 +22,21 @@ export function sourceClassification(ex) {
   cache.set(ex.id,result)
   return result
 }
-// Local catalogue annotations only; no training data or private health information.
-const OVERRIDE_KEY='vital.catalogue.classification.v2'
-let overrides={}
-try {const raw=JSON.parse(globalThis.localStorage?.getItem(OVERRIDE_KEY)||'{}');for(const [id,v] of Object.entries(raw||{})) if(EXIDX[id]&&validOverride(v))overrides[id]=v} catch {}
-const listeners=new Set()
+// A validated per-exercise profile preference; the existing authenticated profile sync and
+// per-key edit stamps handle changes/deletions. Never mutate source metadata or workout history.
 function validOverride(v){return !!v&&typeof v==='object'&&Array.isArray(v.patterns)&&v.patterns.length<=1&&v.patterns.every(p=>patternOptions.includes(p))&&['compound','isolation','not-applicable',UNKNOWN].includes(v.mechanics)}
-export const classificationSnapshot=()=>overrides
-export function subscribeClassification(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
-export function saveClassification(id,value){
- if(!EXIDX[id]||isCustomEx(EXIDX[id])||(value!==null&&!validOverride(value)))return false
- const next={...overrides};if(value===null)delete next[id];else next[id]={patterns:[...value.patterns],mechanics:value.mechanics}
- try {globalThis.localStorage?.setItem(OVERRIDE_KEY,JSON.stringify(next))}catch{return false}
- overrides=next;listeners.forEach(fn=>fn());return true
+export function saveClassification(S,id,value){
+ if(!S||!Object.hasOwn(EXIDX,id)||!EXIDX[id]||isCustomEx(EXIDX[id])||(value!==null&&!validOverride(value)))return false
+ const next={...(S.catalogueClassifications||{})};if(value===null)delete next[id];else next[id]={patterns:[...value.patterns],mechanics:value.mechanics}
+ S.catalogueClassifications=next;return true
 }
-export function classificationOf(ex){const source=sourceClassification(ex);return !ex||isCustomEx(ex)||!overrides[ex.id]?source:{...overrides[ex.id],kind:'personal override',evidence:'Your device-local catalogue annotation; bundled source unchanged'}}
-export const patternOf=ex=>classificationOf(ex).patterns
-export const mechanicsOf=ex=>classificationOf(ex).mechanics
-export function catalogueMatch(ex, { pattern='', mechanics='', muscle='', role='' } = {}) {
-  const patterns = patternOf(ex)
+export function classificationOf(ex,overrides){const source=sourceClassification(ex),override=overrides?.[ex?.id];return !ex||isCustomEx(ex)||!validOverride(override)?source:{patterns:[...override.patterns],mechanics:override.mechanics,kind:'personal override',evidence:'Your private profile catalogue annotation; bundled source unchanged'}}
+export const patternOf=(ex,overrides)=>classificationOf(ex,overrides).patterns
+export const mechanicsOf=(ex,overrides)=>classificationOf(ex,overrides).mechanics
+export function catalogueMatch(ex, { pattern='', mechanics='', muscle='', role='', classifications={} } = {}) {
+  const patterns = patternOf(ex,classifications)
   if (pattern && (pattern === UNKNOWN ? patterns.length !== 0 : !patterns.includes(pattern))) return false
-  if (mechanics && mechanicsOf(ex) !== mechanics) return false
+  if (mechanics && mechanicsOf(ex,classifications) !== mechanics) return false
   if (muscle) {
     if (!hasExplicitMuscleMetadata(ex)) return false
     return roleMatches(musclesOf(ex), muscle, role)
