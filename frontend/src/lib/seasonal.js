@@ -8,7 +8,7 @@
 // The choice is a Look setting like Theme and Accent color, so it syncs with the profile:
 // S.seasonal = { halloween: 'auto' | 'on' | 'off', halloweenColors: true, halloweenWorkout: false,
 //               christmas: 'auto', christmasColors: false, christmasWorkout: true, christmasShake: true }.
-// Absent reads as Auto, without the colours, and with the workout screen decorated.
+// Christmas is opt-in in VITAL; other absent themes read as Auto. Explicit choices persist.
 // What happens once a day (the pumpkin's surprise) is per device, in localStorage below.
 
 /* One entry per theme. `from` and `to` are [month, day], 1-based and inclusive, in local time:
@@ -71,10 +71,10 @@ export function inSeason(theme, now = seasonNow()) {
   return a <= b ? x >= a && x <= b : x >= a || x <= b
 }
 
-/** 'auto', 'on' or 'off'; anything else (absent, a value from a newer client) reads as Auto. */
+/** Explicit choices persist. Christmas is opt-in to keep training screens uncluttered. */
 export function seasonChoice(S, id) {
   const v = S?.seasonal?.[id]
-  return CHOICES.includes(v) ? v : 'auto'
+  return CHOICES.includes(v) ? v : id === 'christmas' ? 'off' : 'auto'
 }
 
 /** Whether the theme shows now: On always, Off never, Auto inside its window. Never while the theme is hidden. */

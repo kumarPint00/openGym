@@ -50,3 +50,25 @@ round-trip. Simulations and build checks are not evidence of a physical
 Wearable Data Layer connection or Health Connect write.
 
 The matching signed QA watch-only package was assembled and verified locally (228 Wear unit tests, no failures). Package ID and certificate matched the QA phone package. Actual pairing and Health Connect are not yet verified.
+
+### 20066 phone UI regression (22 December)
+A real phone report showed a title squeezed into vertical letters, oversized
+controls, and intrusive seasonal snow. Header-action width is now intrinsic
+and wraps before collapsing the title. Progress-period and trend controls use
+equal-width compact targets; saved library controls wrap. Christmas is off
+unless previously explicitly enabled or enabled in Settings.
+- Hosted Chromium: 40 route/viewport checks (320, 360, 390, 412, 768, 1440 CSS
+  pixels plus largest text at 320 and 390); no title/action overlap, horizontal
+  overflow or collapsed headers. Library and progress controls were clicked
+  and updated correctly. Reproduce with frontend/scripts/vital-responsive-qa.cjs
+  against a local hosted production bundle and an existing Playwright installation.
+- 97 targeted frontend tests passed, including explicit Christmas opt-in/out.
+- Android bundle/media check and offline Gradle build/unit regression passed.
+- Signed 20066 updated 20064 in place on isolated Android 35 QA emulator.
+  Visual inspection confirmed the corrected Library and You screens and the
+  existing synthetic plan and 2 workouts (588 kg total). The emulator briefly
+  displayed a system UI ANR during cold startup; the app opened afterward.
+- The owner has Galaxy Fit3 (FreeRTOS, no third-party APK support). The wearer
+  can validate the phone's supported Samsung Health/Health Connect path instead.
+  Direct Wear OS hardware pairing still requires a compatible device. No real
+  phone or health data was accessed; no production update was published.

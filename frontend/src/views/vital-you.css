@@ -4,6 +4,10 @@
 .vital-you-overview h2 { margin:0 0 .55rem; }
 .vital-you-period, .vital-you-recovery-links { display:flex; gap:.5rem; flex-wrap:wrap; margin:.35rem 0 .65rem; }
 .vital-you .btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; }
+.vital-you-period[role="group"] { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:4px; border-radius:var(--r-sm); background:var(--surface-2); }
+.vital-you-period[role="group"] > .btn { width:100%; min-width:0; padding:8px 3px; font-size:var(--fs-footnote); line-height:1.2; text-align:center; white-space:normal; overflow-wrap:anywhere; border-radius:var(--r-sm); }
+.vital-you-period:not([role="group"]) > .btn, .vital-you-recovery-links > .btn { flex:1 1 9rem; width:auto; min-width:0; }
+
 .vital-you-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr)); gap:.5rem; margin:.8rem 0; }
 .vital-you-metric { display:grid; gap:.2rem; min-width:0; border:1px solid var(--sep); border-radius:.65rem; padding:.55rem; }
 .vital-you-metric dt { font-size:var(--fs-footnote); }

@@ -9,3 +9,9 @@
 .vsl-open strong,.vsl-open .dim { display:block; overflow-wrap:anywhere; }
 .vsl-grid .vsl-open { grid-template-columns:minmax(0,1fr); }
 @media(max-width:350px){.vsl-items.vsl-grid {grid-template-columns: minmax(0,1fr)}}
+
+.vsl-controls { align-items:flex-end; }
+.vsl-controls > label { display:grid; gap:4px; min-width:0; flex:1 1 8rem; }
+.vsl-controls > label select { width:100%; min-width:0; }
+.vsl-controls > .chip { flex:0 1 auto; max-width:100%; white-space:normal; }
+.vsl-toolbar > .btn { flex:1 1 9rem; width:auto; min-width:0; min-height:44px; }

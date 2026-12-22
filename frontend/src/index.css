@@ -417,7 +417,11 @@ button.conn:active{filter:brightness(1.12)}
    waiting for it. hyphens:auto goes with them: the hyphen costs a character's worth of width in
    a box this tight, and that is what turned "Упражнения" into "Упра / жнен / ия". */
 .hdr>div{min-width:0}
-.hdr>.btn{flex:none}
+/* Full-width action buttons are appropriate inside cards, not in a title row.
+   Wrap the action onto its own line before sacrificing the title at phone widths. */
+.hdr:has(> .btn){flex-wrap:wrap;align-items:center;row-gap:8px}
+.hdr:has(> .btn)>div:first-child{flex:1 1 10rem;min-width:0}
+.hdr>.btn{flex:0 0 auto;width:auto;max-width:100%;min-height:44px;white-space:normal}
 .hdr>.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
 .hdr h1{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);overflow-wrap:break-word}
 /* the page title drops a step on phone widths (the Library's header leaves it the least room) */

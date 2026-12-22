@@ -104,7 +104,7 @@ describe('fetched only while a theme shows', () => {
   it('December on Auto: the Christmas module, not Halloween\'s', async () => {
     vi.useRealTimers()
     vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true }); vi.setSystemTime(new Date(2026, 11, 5, 12))
-    st.S = {}
+    st.S = { seasonal: { christmas: 'auto' } }
     const before = st.loaded
     const { SeasonalLayer, SeasonDeco } = await import('./Seasonal.jsx')
     const settle = async () => { for (let i = 0; i < 4; i++) await act(async () => { await new Promise(r => setTimeout(r, 20)) }) }
@@ -123,11 +123,11 @@ describe('fetched only while a theme shows', () => {
     vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true }); vi.setSystemTime(new Date(2026, 11, 5, 12))
     const { SeasonalLayer } = await import('./Seasonal.jsx')
     const settle = async () => { for (let i = 0; i < 4; i++) await act(async () => { await new Promise(r => setTimeout(r, 20)) }) }
-    st.S = {}
+    st.S = { seasonal: { christmas: 'auto' } }
     await act(async () => root.render(<SeasonalLayer hidden />))
     await settle()
     expect(host.querySelector('.xlayer.hidden.workout')).not.toBeNull()
-    st.S = { seasonal: { christmasWorkout: false } }
+    st.S = { seasonal: { christmas: 'auto', christmasWorkout: false } }
     await act(async () => root.render(<SeasonalLayer hidden key="b" />))
     await settle()
     expect(host.querySelector('.xlayer.hidden')).not.toBeNull()
@@ -137,11 +137,22 @@ describe('fetched only while a theme shows', () => {
   it('while the app tour runs: nothing at all, the layer and every spot step aside', async () => {
     vi.useRealTimers()
     vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true }); vi.setSystemTime(new Date(2026, 11, 5, 12))
-    st.S = {}
+    st.S = { seasonal: { christmas: 'auto' } }
     st.tour = true
     const { SeasonalLayer, SeasonDeco } = await import('./Seasonal.jsx')
     await act(async () => root.render(<><SeasonalLayer /><SeasonDeco spot="home-advent" /><SeasonDeco spot="home-streak" /></>))
     expect(host.innerHTML).toBe('')
+    expect(document.documentElement.dataset.season).toBeUndefined()
+  })
+
+  it('Christmas is off by default in December', async () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 12))
+    st.S = {}
+    const before = st.xmas
+    const { SeasonalLayer, SeasonDeco } = await import('./Seasonal.jsx')
+    await act(async () => root.render(<><SeasonalLayer /><SeasonDeco spot="home-advent" /></>))
+    expect(host.innerHTML).toBe('')
+    expect(st.xmas).toBe(before)
     expect(document.documentElement.dataset.season).toBeUndefined()
   })
 
@@ -168,7 +179,7 @@ describe('fetched only while a theme shows', () => {
 
   it('openSeasonal reaches the theme\'s own open()', async () => {
     vi.setSystemTime(new Date(2026, 11, 5, 12))
-    st.S = {}
+    st.S = { seasonal: { christmas: 'auto' } }
     const { openSeasonal } = await import('./Seasonal.jsx')
     expect(await openSeasonal('christmas', 'advent')).toBe(true)
     expect(st.opened).toBe('advent')
