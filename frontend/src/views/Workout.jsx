@@ -78,7 +78,7 @@ import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEn
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import VitalVoiceSetSheet from '../components/VitalVoiceSetSheet.jsx'
-import { voiceSetTarget, sameVoiceTarget } from '../lib/vital-voice-set.js'
+import { voiceSetTarget, sameVoiceTarget, applyVoiceSet } from '../lib/vital-voice-set.js'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
 import { previousSetLabel } from '../lib/vital-previous-set.js'
@@ -2581,19 +2581,37 @@ function ActiveWorkout() {
   const openVoiceSet = () => {
     const ui = useUI.getState()
     const target = voiceSetTarget(useStore.getState().S, ui, !!useCircuit.getState().run)
-    if (!target) { ui.toast(t('Choose an open regular rep set when no timer or circuit is running.')); return }
+    if (!target) { ui.toast(t('Choose an open set when no work timer or circuit is running.')); return }
     const exerciseName = exerciseNameText(exOr(target.exerciseId))
     let consumed = false
     ui.openSheet(close => <VitalVoiceSetSheet close={close} target={target} exerciseName={exerciseName} commit={(value,dismiss) => {
       if (consumed || !sameVoiceTarget(target,useStore.getState().S,useUI.getState(),!!useCircuit.getState().run)) return false
       consumed = true
       dismiss()
+      const previous=target.active
       mutEntry(target.idx,en => {
-        const row = en.sets[target.i]
-        row.w = value.weight; row.weightOrigin = WEIGHT_ORIGIN_MANUAL; row.r = value.reps
-        if (value.kind) { delete row.rpe; delete row.rir; row[value.kind] = value.effort }
+        let row=applyVoiceSet(en.sets[target.i],target,value)
+        if (value.km!==undefined) settleSpeed(row)
+        if (target.warmup) row=markWarmupEdited(markWarmupEdited(row,'w'),'r')
+        en.sets[target.i]=row
       })
-      toggle(target.idx,target.i,undefined)
+      toggle(target.idx,target.i,target.side)
+      // A voice log can be undone only while exactly that log is still the latest workout
+      // change. Never overwrite a newer watch or phone edit or a rest the user changed.
+      const saved=useStore.getState().S.active
+      const rest=useUI.getState().timer
+      const restKey=r=>JSON.stringify(r ? [r.endsAt,r.forIdx,r.forSet,r.ready,r.paused] : null)
+      const restIdentity=restKey(rest)
+      useUI.getState().toast(t('Set logged from command'),{ action:t('Undo'),onAction:()=>{
+        if (!saved || useStore.getState().S.active!==saved || restKey(useUI.getState().timer)!==restIdentity || useUI.getState().work || useCircuit.getState().run) {
+          useUI.getState().toast(t('Workout changed. Edit the logged set instead.')); return
+        }
+        stopRest()
+        update(s=>{s.active=JSON.parse(JSON.stringify(previous))},true)
+        progressHighWater.current=previous.entries.map(e=>e.sets.filter(r=>r.done).length)
+        focusPointerEpoch.current++
+        useUI.getState().toast(t('Set logging undone'))
+      },ms:8000})
       return true
     }} />)
   }

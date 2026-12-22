@@ -85,7 +85,7 @@ public class VitalSetSpeechPlugin extends Plugin {
                         JSArray alternatives = new JSArray();
                         if (texts != null) for (String text : texts) {
                             // Reject a malformed alternative instead of dropping the top hypothesis.
-                            if (text == null || text.length() > 140) { fail(call, "recognition-unavailable"); return; }
+                            if (text == null || text.length() > 360) { fail(call, "recognition-unavailable"); return; }
                             if (alternatives.length() < 3) alternatives.put(text);
                         }
                         finish();

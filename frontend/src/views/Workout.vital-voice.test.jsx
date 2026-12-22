@@ -55,6 +55,24 @@ describe('workout command entry from actual workout view',()=>{
     // A duplicate event on the old sheet must not undo or advance the logged set.
     await click(sheetContainer,'Confirm and log set'); expect(row().done).toBe(true)
   })
+  it('undo restores the exact row and stops rest after an immediate command',async()=>{
+    await open(); await type('62.5 kg 7 reps'); await click(sheetContainer,'Confirm and log set')
+    expect(row().done).toBe(true)
+    const undo=useUI.getState().toastAction
+    expect(undo?.label).toBe('Undo')
+    await act(async()=>undo.run())
+    expect(row()).toMatchObject({w:60,r:8,done:false})
+    expect(useUI.getState().timer).toBeNull()
+  })
+  it('undo refuses to overwrite a newer workout edit',async()=>{
+    await open(); await type('62.5 kg 7 reps'); await click(sheetContainer,'Confirm and log set')
+    const undo=useUI.getState().toastAction
+    expect(undo?.label).toBe('Undo')
+    await act(async()=>useStore.getState().update(s=>{s.active.entries[0].sets[1].r=9}))
+    await act(async()=>undo.run())
+    expect(row().done).toBe(true)
+    expect(useStore.getState().S.active.entries[0].sets[1].r).toBe(9)
+  })
   it('refuses a stale proposal after a workout edit',async()=>{
     await open(); await type('62.5 kg 7 reps')
     act(()=>useStore.getState().update(s=>{s.active.entries[0].sets[0].r=9}))

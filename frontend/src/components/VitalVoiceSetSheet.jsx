@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from './ui.jsx'
 import { t } from '../lib/i18n.js'
-import { parseVoiceSet, voiceAlternatives, spokenConfirmation } from '../lib/vital-voice-set.js'
+import { parseVoiceSet, voiceAlternatives, spokenConfirmation, voiceExample, voiceReview } from '../lib/vital-voice-set.js'
 import { voiceCapability, voiceRecognize, cancelVoice } from '../lib/vital-voice-native.js'
 
 export default function VitalVoiceSetSheet({ close, target, exerciseName, commit }) {
@@ -26,7 +26,7 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
   const cancel = () => { stop(); close() }
   const review = (value) => {
     setProposal(value)
-    setStatus(value ? '' : t('Command not understood. Use the shown unit, weight, reps and an optional effort rating.'))
+    setStatus(value ? '' : t('Command not understood. Use the shown format and units for this set, with optional effort.'))
   }
   const confirm = (value=proposal) => {
     if (!value || busy.current) return
@@ -50,7 +50,7 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
         else if (answer === 'cancel') cancel()
         else setStatus(t('Confirmation not understood. Nothing was logged.'))
       } else {
-        const recognized = voiceAlternatives(alternatives,target.unit)
+        const recognized = voiceAlternatives(alternatives,target)
         if (recognized) {
           setCommand(alternatives[0]); review(recognized)
           // Separate bounded recognition, explicitly chosen by the user before the first capture.
@@ -75,9 +75,9 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
   }
   return <>
     <h3>{t('Log current set by command')}</h3>
-    <p className="muted small">{exerciseName} · {t('Set {0}',target.i+1)} · {target.unit}</p>
-    <p className="small">{t('Enter a weight and reps with the shown unit. An optional RPE or RIR is allowed. Review the numbers before logging.')}</p>
-    <p className="muted small">{t('Example')}: <b>Log 17.5 {target.unit} 12 reps RPE 8</b></p>
+    <p className="muted small">{exerciseName} · {t('Set {0}',target.i+1)} · {target.sideLabel ? t(target.sideLabel==='L'?'Left':'Right')+' · ' : ''}{target.warmup ? t('Warm-up')+' · ' : ''}{target.unit}</p>
+    <p className="small">{t('Use the example format for this set type. An optional RPE or RIR is allowed. Review the numbers before logging.')}</p>
+    <p className="muted small">{t('Example')}: <b>{voiceExample(target)}</b></p>
     {available === false && <p className="muted small" role="status">{t('On-device English speech recognition is not available here. Type a command instead. VITAL never uses a cloud speech fallback.')}</p>}
     {available === true && <>
       <p className="muted small">{t('Microphone access starts only when you tap a speech button and stops after one short capture, cancellation or timeout. Audio is processed by Android’s on-device recognizer; no speech is uploaded by VITAL.')}</p>
@@ -87,15 +87,15 @@ export default function VitalVoiceSetSheet({ close, target, exerciseName, commit
           <Button variant="ghost" onClick={() => listen(false,true)}>{t('Hands-free: speak set, then confirm aloud')}</Button></>}
     </>}
     <label className="small" style={{display:'block',marginTop:12}}>{t('Typed command')}
-      <input type="text" value={command} maxLength={140} disabled={listening || waiting}
+      <input type="text" value={command} maxLength={360} disabled={listening || waiting}
         onChange={e => {setCommand(e.target.value); setProposal(null); setStatus('')}}
         style={{width:'100%',marginTop:6,boxSizing:'border-box'}} />
     </label>
-    <Button variant="ghost" disabled={listening || waiting || !command.trim()} onClick={() => review(parseVoiceSet(command,target.unit))}>{t('Review command')}</Button>
+    <Button variant="ghost" disabled={listening || waiting || !command.trim()} onClick={() => review(parseVoiceSet(command,target))}>{t('Review command')}</Button>
     {proposal && <div className="card" aria-label={t('Review set')}>
       <b>{t('Review set')}</b>
       <p>{exerciseName} · {t('Set {0}',target.i+1)}</p>
-      <p><strong>{proposal.weight} {target.unit} × {proposal.reps} {t('reps')}</strong>{proposal.kind ? ' · '+proposal.kind.toUpperCase()+' '+proposal.effort : ''}</p>
+      <p><strong>{voiceReview(target,proposal)}</strong>{proposal.kind ? ' · '+proposal.kind.toUpperCase()+' '+proposal.effort : ''}</p>
       <Button variant="primary" disabled={listening || waiting} onClick={() => confirm()}>{t('Confirm and log set')}</Button>
       {available && <Button variant="ghost" disabled={listening || waiting} onClick={() => listen(true)}>{t('Listen for “confirm” or “cancel”')}</Button>}
     </div>}

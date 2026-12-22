@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseVoiceSet, voiceAlternatives, spokenConfirmation, voiceSetTarget, sameVoiceTarget } from './vital-voice-set.js'
+import { parseVoiceSet, voiceAlternatives, spokenConfirmation, voiceSetTarget, sameVoiceTarget, applyVoiceSet } from './vital-voice-set.js'
 
 describe('closed set command grammar', () => {
   it('matches numeric and spoken words, including decimals and abbreviated effort', () => {
@@ -42,6 +42,34 @@ describe('target binding', () => {
     expect(voiceSetTarget(s,{},true)).toBeNull()
     s.active.pausedAt=1; expect(voiceSetTarget(s)).toBeNull()
     delete s.active.pausedAt; s.active.entries[0].target.mode='time'
-    expect(voiceSetTarget(s)).toBeNull()
+    expect(voiceSetTarget(s)).toMatchObject({mode:'time'})
+  })
+})
+
+describe('extended set modes, exact planned intervals and explicit sides', () => {
+  it('accepts duration, distance and cardio units without guessing',()=>{
+    expect(parseVoiceSet('17.5 kilograms forty seconds RPE 8',{unit:'kg',mode:'time'})).toEqual({weight:17.5,sec:40,kind:'rpe',effort:8})
+    expect(parseVoiceSet('17.5 kg 30 metres',{unit:'kg',mode:'distance'})).toEqual({weight:17.5,metres:30})
+    const cardio={mode:'cardio',distUnit:'km',speedUnit:'kmh'}
+    expect(parseVoiceSet('20 minutes 2 kilometres',cardio)).toMatchObject({min:20,km:2})
+    expect(parseVoiceSet('20 minutes 6 km per hour',cardio)).toMatchObject({min:20,speed:6})
+    expect(parseVoiceSet('20 minutes 2 miles',cardio)).toBeNull()
+    expect(parseVoiceSet('17.5 kg 40 reps',{unit:'kg',mode:'time'})).toBeNull()
+  })
+  it('rejects wrong side and incomplete or extra drop and cluster intervals',()=>{
+    const side={unit:'kg',mode:'reps',sideLabel:'L'}
+    expect(parseVoiceSet('left 20 kg 10 reps',side)).toMatchObject({weight:20,reps:10})
+    expect(parseVoiceSet('right 20 kg 10 reps',side)).toBeNull()
+    const drop={unit:'kg',mode:'reps',shape:'dropset',extraCount:1}
+    expect(parseVoiceSet('20 kg 10 reps drop 15 kg 6 reps',drop)).toEqual({weight:20,reps:10,drops:[{w:15,r:6}]})
+    expect(parseVoiceSet('20 kg 10 reps',drop)).toBeNull()
+    expect(parseVoiceSet('20 kg 10 reps drop 15 kg 6 reps drop 10 kg 3 reps',drop)).toBeNull()
+    const cluster={unit:'kg',mode:'reps',shape:'restpause',extraCount:1}
+    expect(parseVoiceSet('20 kg 10 reps burst 3 reps rest 15 seconds RIR 2',cluster)).toEqual({weight:20,reps:13,clusters:[{r:3,restSec:15}],kind:'rir',effort:2})
+    expect(parseVoiceSet('20 kg 10 reps burst 3 reps',cluster)).toBeNull()
+  })
+  it('updates time, distance and speed fields without marking a row complete',()=>{
+    expect(applyVoiceSet({sec:30,planSec:30,done:false},{mode:'time'}, {weight:2,sec:40})).toEqual({w:2,sec:40,done:false,weightOrigin:'manual'})
+    expect(applyVoiceSet({km:2,done:false},{mode:'cardio'},{speed:6,min:10})).toEqual({speed:6,min:10,done:false})
   })
 })
