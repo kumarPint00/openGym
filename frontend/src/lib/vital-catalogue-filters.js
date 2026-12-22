@@ -24,7 +24,7 @@ export function sourceClassification(ex) {
 }
 // A validated per-exercise profile preference; the existing authenticated profile sync and
 // per-key edit stamps handle changes/deletions. Never mutate source metadata or workout history.
-function validOverride(v){return !!v&&typeof v==='object'&&Array.isArray(v.patterns)&&v.patterns.length<=1&&v.patterns.every(p=>patternOptions.includes(p))&&['compound','isolation','not-applicable',UNKNOWN].includes(v.mechanics)}
+function validOverride(v){return !!v&&typeof v==='object'&&Array.isArray(v.patterns)&&v.patterns.length<=1&&v.patterns.every(p=>patternOptions.includes(p))&&['compound','isolation','mixed','not-applicable',UNKNOWN].includes(v.mechanics)}
 export function saveClassification(S,id,value){
  if(!S||!Object.hasOwn(EXIDX,id)||!EXIDX[id]||isCustomEx(EXIDX[id])||(value!==null&&!validOverride(value)))return false
  const next={...(S.catalogueClassifications||{})};if(value===null)delete next[id];else next[id]={patterns:[...value.patterns],mechanics:value.mechanics}

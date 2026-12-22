@@ -16,7 +16,7 @@ export default function VitalCatalogueFilters({ value, onChange, muscleTerms=fal
         <option value={UNKNOWN}>{t('Not classified')}</option>
       </select></label>
       <label>{t('Mechanics')}<select className="input" aria-label={t('Mechanics')} value={value.mechanics||''} onChange={e=>set('mechanics',e.target.value)}>
-        <option value="">{t('Any mechanics')}</option><option value="compound">{t('Compound')}</option><option value="isolation">{t('Isolation')}</option><option value="not-applicable">{t('Not applicable')}</option><option value={UNKNOWN}>{t('Not classified')}</option>
+        <option value="">{t('Any mechanics')}</option><option value="compound">{t('Compound')}</option><option value="isolation">{t('Isolation')}</option><option value="mixed">{t('Mixed sequence')}</option><option value="not-applicable">{t('Not applicable')}</option><option value={UNKNOWN}>{t('Not classified')}</option>
       </select></label>
       {!muscleTerms && <label>{t('Muscle')}<select className="input" aria-label={t('Muscle')} value={value.muscle||''} onChange={e=>set('muscle',e.target.value)}>
         <option value="">{t('Any muscle')}</option>{MUSCLES.map(m=><option key={m} value={m}>{t(MUSCLE_NAME[m])}</option>)}

@@ -20,7 +20,8 @@ describe('reviewed catalogue tags, no guessed classification',()=>{
     expect(catalogueMatch(fake,{pattern:UNKNOWN,mechanics:UNKNOWN})).toBe(true)
     expect(catalogueMatch(fake,{muscle:'chest',role:'primary'})).toBe(false)
     expect(patternOf({...EXIDX['0025'],custom:true})).toEqual([])
-    expect(CATALOGUE.filter(e=>catalogueMatch(e,{pattern:UNKNOWN})).length).toBeGreaterThan(0)
+    expect(CATALOGUE.filter(e=>catalogueMatch(e,{pattern:UNKNOWN}))).toHaveLength(0)
+    expect(CATALOGUE.filter(e=>catalogueMatch(e,{mechanics:UNKNOWN})).length).toBeGreaterThan(0)
   })
   it('matches selected muscle roles with AND and OR group semantics',()=>{
     const ex=EXIDX['0025']
@@ -36,5 +37,9 @@ it('classifies all original records transparently, supports overrides and restor
  const ex=EXIDX['0025'];const original=sourceClassification(ex);const S={};expect(saveClassification(S,ex.id,{patterns:['Yoga'],mechanics:'not-applicable'})).toBe(true)
  expect(catalogueMatch(ex,{pattern:'Yoga',mechanics:'not-applicable',classifications:S.catalogueClassifications})).toBe(true)
  expect(saveClassification(S,ex.id,{patterns:['unrecognized'],mechanics:'compound'})).toBe(false)
+ expect(catalogueMatch(EXIDX['10196'],{mechanics:'mixed'})).toBe(true)
+ expect(catalogueMatch(EXIDX['0232'],{mechanics:'mixed'})).toBe(false)
+ expect(saveClassification(S,ex.id,{patterns:['Yoga'],mechanics:'mixed'})).toBe(true)
+ expect(catalogueMatch(ex,{mechanics:'mixed',classifications:S.catalogueClassifications})).toBe(true)
  saveClassification(S,ex.id,null);expect(patternOf(ex,S.catalogueClassifications)).toEqual(original.patterns)
 })

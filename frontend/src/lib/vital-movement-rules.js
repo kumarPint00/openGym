@@ -1,6 +1,8 @@
 // Deterministic taxonomy from the original catalogue name and category. Rule matches are
 // evidence, not individually verified biomechanical measurements. Never use muscle count
 // to infer joint mechanics and never treat broad activity classes as a joint classification.
+import reviewedCatalogue from './vital-catalogue-reviewed-20073.json'
+
 const rule=(pattern,mechanics,words)=>({pattern,mechanics,words})
 const RULES=[
  rule('Upper-back pull','compound',/\b(?:face pulls?|muscle ?ups?|rope climb|monkey bars)\b/),
@@ -115,8 +117,13 @@ reviewed('Carry','compound','loaded distance walk or stairs, rope truck pull or 
 reviewed('Strongman event','compound','explosive heavy-object throw over bar','3307 2731')
 reviewed('Strongman event','unclassified','grip challenge or grip-and-pull contest; description does not establish joint mechanism','3306 2708')
 const MODALITIES={cardio:'Cardio / locomotion',stretching:'Stretching',mobility:'Mobility',yoga:'Yoga',pilates:'Pilates',combat:'Combat',rehab:'Rehabilitation',plyometrics:'Jump / explosive',olympic:'Olympic lift',isometric:'Isometric hold'}
-export const movementRuleOptions=[...new Set([...RULES.map(r=>r.pattern),...CONDITIONAL.map(([r])=>r.pattern),...Array.from(reviewedDescriptions.values()).flatMap(r=>r.patterns),...Object.values(MODALITIES)])]
+export const movementRuleOptions=[...new Set([...RULES.map(r=>r.pattern),...CONDITIONAL.map(([r])=>r.pattern),...Array.from(reviewedDescriptions.values()).flatMap(r=>r.patterns),...Object.values(MODALITIES),...Object.values(reviewedCatalogue).flatMap(r=>r.patterns)])]
 export function movementEvidence(ex){
+  const reviewedCatalogueRow=Object.hasOwn(reviewedCatalogue,ex.id)?reviewedCatalogue[ex.id]:null
+  if(reviewedCatalogueRow&&reviewedCatalogueRow.sourceName===ex.n){
+    const {patterns,mechanics,reason}=reviewedCatalogueRow
+    return {patterns:[...patterns],mechanics,evidence:`Reviewed original catalogue (${ex.id}): ${reason}`,kind:'description-reviewed'}
+  }
   if(reviewedDescriptions.has(ex.id))return reviewedDescriptions.get(ex.id)
   const name=ex.n.toLowerCase().replace(/[-–]/g,' ')
   .replace(/\b(?:inside |on |in |at )?(?:squat cage|squat rack|pull up cage|dip pull up cage|squat position)\b/g,' ')

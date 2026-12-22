@@ -20,6 +20,14 @@ const stateOf=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('gym_state_v1')|
     await page.goto(base+'#/library')
     await page.getByRole('button',{name:'Show all equipment',exact:true}).click()
     await page.getByText('Advanced exercise filters',{exact:true}).click()
+    await page.getByLabel('Mechanics',{exact:true}).selectOption('mixed')
+    await page.getByPlaceholder('Search…').fill('dumbbell shoulders complex')
+    await page.getByRole('button',{name:/dumbbell shoulders complex/i}).first().waitFor()
+    await page.getByPlaceholder('Search…').fill('stalder press')
+    await page.getByText(/No (exact )?match/).waitFor()
+    await page.getByLabel('Mechanics',{exact:true}).selectOption('unclassified')
+    await page.getByRole('button',{name:/stalder press/i}).first().waitFor()
+    await page.getByRole('button',{name:'Clear advanced filters',exact:true}).click()
     await page.getByLabel('Movement family',{exact:true}).selectOption('Horizontal press')
     await page.getByLabel('Mechanics',{exact:true}).selectOption('compound')
     await page.getByLabel('Muscle',{exact:true}).selectOption('chest')
@@ -87,7 +95,7 @@ const stateOf=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('gym_state_v1')|
     await page.getByRole('button',{name:'Start programme',exact:true}).waitFor()
     assert.ok(Object.values((await stateOf(page)).programmes).some(p=>p.src==='vital-weightlifting-technique-4'))
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-    console.log('PASS '+width+': classification override survives reload and is filterable, bulk adaptation and undo, exact filters, no filter fallthrough, review/cancel/apply equipment swap, reload persistence, preview-gated specialist programme, schedule unchanged')
+    console.log('PASS '+width+': mixed sequence and unresolved source filters, classification override survives reload and is filterable, bulk adaptation and undo, exact filters, no filter fallthrough, review/cancel/apply equipment swap, reload persistence, preview-gated specialist programme, schedule unchanged')
    }catch(e){console.error(page.url(),(await page.locator('body').innerText().catch(()=>'' )).slice(-2200));throw e}
    finally{await page.close()}
   }

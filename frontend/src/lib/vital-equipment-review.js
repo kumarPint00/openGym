@@ -2,7 +2,7 @@ import { EXIDX, CATALOGUE, isAssisted, isCustomEx } from './exercises.ts'
 import { activeProfile, exAvailable } from './equipment.js'
 import { suggestedSubstitutes, SUBSTITUTE_FAMILIES } from './exercise-substitutes.js'
 import { modeOf, pickedExerciseConfig } from './history.ts'
-import { sourceClassification, UNKNOWN } from './vital-catalogue-filters.js'
+import { sourceClassification } from './vital-catalogue-filters.js'
 import { freeSwapConfig } from './swap-plan.ts'
 
 // Conservative reviewed-only alternatives. A missing movement, a different training mode or
@@ -18,7 +18,7 @@ export function equipmentAlternatives(S, slot) {
   // Fallback only for an identical movement phrase after removing named implement.
   // Never strip modifiers such as single leg, decline, assisted, stance, range or grip.
   const phrase=implementPhrase(ex), classification=sourceClassification(ex)
-  if(!phrase||classification.mechanics===UNKNOWN||classification.mechanics==='not-applicable'||!['strength','calisthenics'].includes(ex.cat))return []
+  if(!phrase||!['compound','isolation'].includes(classification.mechanics)||!['strength','calisthenics'].includes(ex.cat))return []
   return (byPhrase.get(phrase)||[]).filter(e=>e.id!==ex.id&&e.eq!==ex.eq&&e.tg===ex.tg&&e.cat===ex.cat&&isAssisted(e)===isAssisted(ex)&&exAvailable(S,e)&&sourceClassification(e).mechanics===classification.mechanics&&modeOf({...pickedExerciseConfig(e.id),id:e.id})===mode).slice(0,3)
 }
 export function reviewedReplacement(S, slot, id) {
