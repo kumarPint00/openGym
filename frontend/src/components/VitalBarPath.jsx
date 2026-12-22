@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.js'
+import { useCircuit } from '../store/useCircuit.js'
+import { cameraRepTarget } from '../lib/vital-camera-reps.js'
 import { Button } from './ui.jsx'
 import { BAR_SAMPLE_SECONDS, BAR_MAX_FRAMES, validBarVideo, validBarDuration, barTemplate, findBar, addBarPoint, calibrationScale, barSummary } from '../lib/vital-bar-path.js'
 import VitalLiveBarPath from './VitalLiveBarPath.jsx'
@@ -57,11 +60,15 @@ function frameAt(video, decoder, target, signal) {
 }
 
 const num = (n, d = 2) => Number.isFinite(n) ? n.toFixed(d) : '–'
-export const vitalBarPathSheet = () => useUI.getState().openSheet(() => <VitalBarPath />)
+export const vitalBarPathSheet = (exerciseId,exerciseName) => {
+  const ui=useUI.getState()
+  const target=cameraRepTarget(useStore.getState().S,ui,!!useCircuit.getState().run,exerciseId)
+  ui.openSheet(close => <VitalBarPath target={target} exerciseName={exerciseName} close={close}/>)
+}
 
-export default function VitalBarPath() {
+export default function VitalBarPath({target,exerciseName,close}) {
   const [live,setLive]=useState(false)
-  return live?<VitalLiveBarPath onBack={()=>setLive(false)}/>:<RecordedBarPath onLive={()=>setLive(true)}/>
+  return live?<VitalLiveBarPath onBack={()=>setLive(false)} targetSet={target} exerciseName={exerciseName} close={close}/>:<RecordedBarPath onLive={()=>setLive(true)}/>
 }
 
 function RecordedBarPath({onLive}) {

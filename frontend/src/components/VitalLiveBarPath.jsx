@@ -3,6 +3,7 @@ import { Button } from './ui.jsx'
 import { t } from '../lib/i18n.js'
 import { BAR_MAX_FRAMES, BAR_SAMPLE_SECONDS, barTemplate, findBar, calibrationScale, barSummary } from '../lib/vital-bar-path.js'
 import VitalBarMetrics from './VitalBarMetrics.jsx'
+import VitalCameraRepReview from './VitalCameraRepReview.jsx'
 import './VitalBarPath.css'
 
 const MAX_SETUP_MS=120000, MAX_TRACK_SEC=20, MAX_REVIEW=32
@@ -33,17 +34,17 @@ const messages={
   finished:'Live analysis finished. Review the accepted samples.'
 }
 
-export default function VitalLiveBarPath({onBack}) {
+export default function VitalLiveBarPath({onBack,targetSet,exerciseName,close}) {
   const videoRef=useRef(null), displayRef=useRef(null), session=useRef(null), mounted=useRef(true)
   const snapshots=useRef([])
   const [stage,setStage]=useState('idle'), [status,setStatus]=useState(''), [image,setImage]=useState(null)
   const [points,setPoints]=useState([]),[cursor,setCursor]=useState(null),[target,setTarget]=useState(null)
   const [mode,setMode]=useState('bar'),[a,setA]=useState(null),[b,setB]=useState(null),[cm,setCm]=useState('')
   const [confirmed,setConfirmed]=useState(false),[reviewed,setReviewed]=useState(false),[reviewIndex,setReviewIndex]=useState(-1),[reviewCount,setReviewCount]=useState(0)
-  const [timing,setTiming]=useState(''), [guard,setGuard]=useState('')
+  const [timing,setTiming]=useState(''), [guard,setGuard]=useState(''), [stopReason,setStopReason]=useState('')
   const reset=()=>{
     snapshots.current=[];setImage(null);setPoints([]);setCursor(null);setTarget(null);setMode('bar')
-    setA(null);setB(null);setCm('');setConfirmed(false);setReviewed(false);setReviewIndex(-1);setReviewCount(0);setTiming('');setGuard('')
+    setA(null);setB(null);setCm('');setConfirmed(false);setReviewed(false);setReviewIndex(-1);setReviewCount(0);setTiming('');setGuard('');setStopReason('')
   }
   function cleanup(s) {
     if(!s)return
@@ -66,7 +67,7 @@ export default function VitalLiveBarPath({onBack}) {
     cleanup(s)
     if(!mounted.current)return
     setPoints([...pts]);setReviewed(false);setReviewCount(snapshots.current.length);setReviewIndex(-1)
-    setStage(pts.length?'review':'idle')
+    setStage(pts.length?'review':'idle');setStopReason(reason)
     setStatus(t(messages[reason]||'Camera stopped. Try again.'))
   }
   useEffect(()=>{
@@ -254,5 +255,7 @@ export default function VitalLiveBarPath({onBack}) {
       <Button onClick={()=>{reset();setStage('idle');setStatus('')}}>{t('Clear live analysis')}</Button>
     </div>}
     <VitalBarMetrics summary={summary} busy={stage==='tracking'} reviewed={reviewed} setReviewed={setReviewed}/>
+    {stage==='review'&&targetSet&&<VitalCameraRepReview target={targetSet} exerciseName={exerciseName}
+      summary={summary} reviewed={reviewed} guard={guard} timing={timing} reason={stopReason} close={close}/>}
   </section>
 }

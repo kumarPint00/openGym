@@ -1686,7 +1686,7 @@ function ExerciseDetail({ ex, close }) {
       }}>{t('Exercise progress')}</Button>
     </div>}
     <FormVideosSection exId={ex.id} />
-    {!ex.missing && <Button icon="chartLine" variant="tinted" style={{ marginTop: 8 }} onClick={vitalBarPathSheet}>{t('Analyze bar path & tempo')}</Button>}
+    {!ex.missing && <Button icon="chartLine" variant="tinted" style={{ marginTop: 8 }} onClick={()=>vitalBarPathSheet(ex.id,exerciseNameText(ex))}>{t('Analyze bar path & tempo')}</Button>}
     {/* A sticker on the machine that jumps to this exercise in a workout (components/Nfc.jsx). */}
     {nfcOK && !ex.missing && <Button icon="nfc" style={{ marginTop: 4 }} onClick={() => nfcExerciseSheet(ex)}>{t('Write NFC sticker for this exercise')}</Button>}
     {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
