@@ -6314,4 +6314,23 @@ export default {
   "Exact alarms help rest alerts arrive on time when the screen is off. VITAL also uses its countdown service; Android and phone-maker restrictions can still affect delivery.": "स्क्रीन बंद होने पर सटीक अलार्म आराम की सूचनाएँ समय पर पहुँचाने में मदद करते हैं। VITAL अपनी उलटी गिनती सेवा भी उपयोग करता है; Android और फ़ोन निर्माता की पाबंदियाँ फिर भी असर डाल सकती हैं।",
   "Android background restriction": "Android की पृष्ठभूमि पाबंदी",
   "If restricted, the countdown may be stopped in the background. Review the app battery settings if alerts are missed.": "पाबंदी होने पर पृष्ठभूमि में उलटी गिनती रुक सकती है। अगर सूचनाएँ नहीं आती हैं तो ऐप की बैटरी सेटिंग देखें।",
+  // VITAL 20075 offline workout analysis.
+  "Workout analysis": "वर्कआउट विश्लेषण",
+  "This workout is no longer available.": "यह वर्कआउट अब उपलब्ध नहीं है।",
+  "Offline · Rule-based review": "ऑफ़लाइन · नियम-आधारित समीक्षा",
+  "No AI request, subscription or plan change.": "कोई AI अनुरोध, सदस्यता या योजना में बदलाव नहीं।",
+  "Session highlights": "सत्र की मुख्य बातें",
+  "Nice work logging this session. The review counts only completed non-warm-up sets.": "इस सत्र को दर्ज करना अच्छी बात है। समीक्षा केवल पूरे किए गए गैर-वॉर्मअप सेट गिनती है।",
+  "No completed work sets were recorded. The review cannot assess training output from this log.": "कोई पूरा वर्क सेट दर्ज नहीं है। इस लॉग से प्रशिक्षण का आकलन नहीं हो सकता।",
+  "Comparable session": "तुलना योग्य सत्र",
+  "Most recent earlier workout with the same completed exercise mix": "उन्हीं पूरे किए गए व्यायामों वाला सबसे हाल का पिछला वर्कआउट",
+  "More volume alone does not prove a better workout or recovery.": "सिर्फ़ ज़्यादा वॉल्यूम बेहतर वर्कआउट या रिकवरी साबित नहीं करता।",
+  "No earlier workout with the same completed exercise mix. This session is a baseline, not a performance comparison.": "इन्हीं पूरे किए गए व्यायामों वाला पिछला वर्कआउट नहीं है। यह सत्र आधार है, प्रदर्शन तुलना नहीं।",
+  "Complete and log work sets before comparing sessions.": "सत्रों की तुलना से पहले वर्क सेट पूरे करके दर्ज करें।",
+  "Next logging tip": "अगला लॉगिंग सुझाव",
+  "Check off completed sets and record reps or time next session.": "अगले सत्र में पूरे किए गए सेट चिह्नित करें और रेप्स या समय दर्ज करें।",
+  "Record the workout duration next time for a useful time comparison.": "समय की उपयोगी तुलना के लिए अगली बार वर्कआउट की अवधि दर्ज करें।",
+  "Use planned reps and record effort where available to review progression next time.": "अगली बार प्रगति की समीक्षा के लिए तय रेप्स इस्तेमाल करें और उपलब्ध होने पर मेहनत दर्ज करें।",
+  "Keep the same exercise targets and log effort consistently. Review changes before adjusting your plan.": "व्यायाम के वही लक्ष्य रखें और मेहनत नियमित रूप से दर्ज करें। योजना बदलने से पहले बदलावों की समीक्षा करें।",
+
 }

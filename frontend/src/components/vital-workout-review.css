@@ -1,0 +1,27 @@
+.vital-workout-review {display:grid;gap:12px;min-width:0;max-width:100%;}
+.vwr-header {display:grid;grid-template-columns:42px minmax(0,1fr) 44px;align-items:center;gap:9px;}
+.vwr-header h3 {margin:0;line-height:1.2;color:var(--label);font-size:var(--fs-title3,1.17rem);font-weight:750;}
+.vwr-header p {margin:4px 0 0;color:var(--label-2);font-size:var(--fs-caption,.75rem);overflow-wrap:anywhere;}
+.vwr-header button {width:44px;height:44px;}
+.vwr-symbol {display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--acc) 17%,var(--surface-3));color:var(--acc-ink);font-size:23px;}
+.vwr-local {display:flex;align-items:flex-start;gap:7px;color:var(--label-2);font-size:var(--fs-caption,.75rem);line-height:1.4;margin:0;}
+.vwr-local .icn {flex:none;color:var(--acc-ink);}
+.vwr-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.vwr-metrics>div {border-radius:11px;background:var(--surface-2);padding:10px;min-width:0;display:grid;gap:4px;}
+.vwr-metrics span {font-size:var(--fs-caption,.75rem);color:var(--label-2);}
+.vwr-metrics strong {font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.vwr-card {padding:13px;border:1px solid var(--sep);border-radius:14px;background:var(--surface-2);min-width:0;overflow-wrap:anywhere;}
+.vwr-card h4 {display:flex;align-items:center;gap:7px;margin:0 0 7px;color:var(--label);font-size:var(--fs-body,1rem);font-weight:700;}
+.vwr-card h4 .icn {color:var(--acc-ink);flex:none;}
+.vwr-card p {margin:6px 0 0;line-height:1.4;}
+.vwr-card ul {display:grid;gap:8px;padding-inline-start:16px;margin:8px 0 0;}
+.vwr-card li p {font-size:var(--fs-footnote,.85rem);}
+.vwr-compare {margin:8px 0;display:grid;gap:5px;}
+.vwr-compare div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 7px;}
+.vwr-compare dt {color:var(--label-2);font-size:var(--fs-caption,.75rem);}
+.vwr-compare dd {font-weight:650;font-variant-numeric:tabular-nums;margin:0;overflow-wrap:anywhere;}
+.vital-workout-review > .btn {width:100%;min-height:44px;}
+.vth-review-entry,.vital-home-analysis-entry {display:flex;justify-content:flex-end;margin-top:2px;}
+.vth-review-entry .btn,.vital-home-analysis-entry .btn {min-height:44px;white-space:normal;max-width:100%;}
+/* Close is already a 44px touch target. Global tiny-icon expansion would extend outside this sheet. */
+.vwr-header .iconbtn::before {inset:0;}

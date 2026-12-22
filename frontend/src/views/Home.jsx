@@ -45,6 +45,7 @@ import { MeasurementsCard } from '../components/MeasurementsCard.jsx'
 import { isOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 import './vital-home.css'
+import { workoutReviewSheet } from '../components/VitalWorkoutReview.jsx'
 
 // A local activity stream, not an external/social feed. The display is derived from the
 // exact saved workouts, never creates achievements or uploads anything on render.
@@ -78,6 +79,7 @@ function HomeActivity({ S, nav, motivation, social, accountability }) {
             </span>
             <Icon name="chevronRight" className="vital-home-workout-chevron" aria-hidden="true" />
           </button>
+          <div className="vital-home-analysis-entry"><Button size="sm" variant="ghost" icon="chartLine" onClick={()=>workoutReviewSheet(w.id)}>{t('Workout analysis')}</Button></div>
           {milestone && <div className="vital-home-milestone"><Icon name="trophy" aria-hidden="true" />
             <span>{t('Workout complete!')} · {tn('{0} workout total', '{0} workouts total', ordinal)}</span>
           </div>}

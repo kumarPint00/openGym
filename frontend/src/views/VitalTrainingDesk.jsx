@@ -14,6 +14,7 @@ import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { Button } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import VitalRecoveryOverview from '../components/VitalRecoveryOverview.jsx'
+import { workoutReviewSheet } from '../components/VitalWorkoutReview.jsx'
 import './vital-training-hub.css'
 
 const statusText = (status) => ({
@@ -98,7 +99,7 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
       {day.workouts.map((w, i) => {
         const duration = workoutDuration(w)
         const records = new Set(Array.isArray(w.prs) ? w.prs : []).size
-        return <button type="button" className="vth-history-row" key={w.id ?? i} onClick={() => workoutDetailSheet(w)}>
+        return <article key={w.id ?? i}><button type="button" className="vth-history-row" onClick={() => workoutDetailSheet(w)}>
           <span className="vth-completed-icon"><Icon name="checkCircle" aria-hidden="true" /></span>
           <span className="vth-history-content"><strong>{w.name || t('Workout')}</strong><span className="vth-history-metrics small dim">
             <span>{duration >= 60000 ? fmtDur(duration) : duration > 0 ? t('Under a minute') : t('Not logged')}</span>
@@ -106,7 +107,7 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
             <span>{tn('{0} set','{0} sets',workSetsDone(w))}</span>
             {records > 0 && <span className="vth-record"><Icon name="trophy" aria-hidden="true" /> {t('PRs')} {fmtNum(records)}</span>}
           </span></span><span className="small dim vth-view-log">{t('View log')}</span><Icon name="chevronRight" aria-hidden="true" />
-        </button>
+        </button><div className="vth-review-entry"><Button size="sm" variant="ghost" icon="chartLine" onClick={()=>workoutReviewSheet(w.id)}>{t('Workout analysis')}</Button></div></article>
       })}
       {current && !day.workouts.length && !nextIds && <p className="dim">{t('No workouts planned for today. Start empty or find a plan.')}</p>}
       <div className="vth-actions">
@@ -135,6 +136,7 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
       {isOn(S,'health') && <div><h2>{t('Muscle recovery')}</h2><VitalRecoveryOverview S={S} today={today} /></div>}
       <Button icon="figureStrength" onClick={() => nav('/muscles', { state: { from: '/stats' } })}>{t('Muscle map & recovery')}</Button>
       {isOn(S, 'motivation') && <Button icon="calendar" onClick={() => nav('/stats')}>{tn('{0}-week streak', '{0}-week streak', streakWeeks(S, today))}</Button>}
+      {lastLogged && <Button icon="chartLine" onClick={()=>workoutReviewSheet(lastLogged.id)}>{t('Workout analysis')}</Button>}
       {isOn(S, 'coach') && <Button icon="sparkles" onClick={() => nav('/coach')}>{t('AI Coach')}</Button>}
     </section>
     {children}
