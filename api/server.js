@@ -249,12 +249,12 @@ function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
 const vitalJournalOn = /^(1|true|on)$/i.test(process.env.VITAL_WELLNESS_SYNC || '');
 const vitalJournal = createVitalJournalStore(DATA, atomicWrite);
 const accountabilityOn = /^(1|true|on)$/i.test(process.env.VITAL_ACCOUNTABILITY || '');
-const accountability = createAccountabilityStore(DATA, atomicWrite, id => db.users.find(u => u.id === id));
-if (accountabilityOn) {
-  const sweep = () => { try { accountability.sweep(); } catch { console.error('private accountability cleanup failed'); } };
-  sweep();
-  setInterval(sweep, 60 * 60 * 1000).unref();
-}
+const connectedOn = accountabilityOn && /^(1|true|on)$/i.test(process.env.VITAL_CONNECTED || '');
+const accountability = createAccountabilityStore(DATA, atomicWrite, id => db.users.find(u => u.id === id), Date.now, connectedOn);
+// Clear private sessions at startup even when both flags have been switched off.
+const sweepAccountability = () => { try { accountability.sweep(); } catch { console.error('private accountability cleanup failed'); } };
+sweepAccountability();
+if (accountabilityOn) setInterval(sweepAccountability, 60 * 60 * 1000).unref();
 // How many earlier write ids a document keeps (`_wids`, see PUT /api/data): a device that last
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
@@ -2637,6 +2637,7 @@ const routes = {
       ...(readSession(req) ? { gzip_body: true } : {}),
       ...(vitalJournalOn && readSession(req) ? { vital_wellness_sync: true } : {}),
       ...(accountabilityOn && readSession(req) ? { vital_accountability: true } : {}),
+      ...(connectedOn && readSession(req) ? { vital_connected: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),

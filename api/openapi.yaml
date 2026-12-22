@@ -2492,7 +2492,8 @@ paths:
         '503': { description: Private accountability storage unavailable. }
     post:
       tags: [data]
-      summary: Manage an invitation, connection, block or explicitly shared training snapshot
+      summary: Manage an invitation, connection, block, explicitly shared snapshot or private session
+      description: Room and challenge actions require VITAL_CONNECTED in addition to VITAL_ACCOUNTABILITY.
       requestBody:
         required: true
         content:
@@ -2503,10 +2504,14 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: [code, closeCode, invite, accept, disconnect, block, unblock, publish, withdraw]
+                  enum: [code, closeCode, invite, accept, disconnect, block, unblock, publish, withdraw, roomInvite, roomAccept, roomEnd, roomProgress, roomClear, roomCheer, challengeInvite, challengeAccept, challengeEnd, challengeScore, challengeClear]
                 code: { type: string, description: One-time receiving code used only for invite. }
                 id: { type: string, description: Connection identifier returned by the owner-only endpoint. }
-                days: { type: integer, minimum: 0, maximum: 7, description: Training days in the snapshot. }
+                session: { type: string, description: Current private room or challenge identifier; required after the invite. }
+                done: { type: integer, minimum: 0, maximum: 200, description: Completed workout set rows (explicit share only). }
+                total: { type: integer, minimum: 1, maximum: 200, description: Total workout set rows (explicit share only). }
+                kind: { type: string, enum: [nice, keepGoing, wellDone], description: Preset encouragement; no free text. }
+                days: { type: integer, minimum: 0, maximum: 7, description: Training days in the snapshot or fixed challenge window. }
                 goal: { type: integer, minimum: 1, maximum: 7, description: Target training days in the snapshot. }
       responses:
         '200': { description: Updated private accountability state for the caller. }

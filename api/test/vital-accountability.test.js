@@ -16,10 +16,10 @@ const dirFor = async t => {
   t.after(()=>rm(dir,{recursive:true,force:true}));
   return dir;
 };
-async function boot(dir, enabled = '1') {
+async function boot(dir, enabled = '1', connected = '') {
   const child = spawn(process.execPath, ['server.js'], { cwd:fileURLToPath(new URL('../', import.meta.url)),
     env:{...process.env, PORT:'0', LISTEN_HOST:'127.0.0.1', DATA_DIR:dir, ORIGIN:'http://localhost:8080',
-      RP_ID:'localhost', PASSWORD_LOGIN:'1', INVITE_ONLY:'0', AUDIT_LOG:'0', VITAL_ACCOUNTABILITY:enabled},
+      RP_ID:'localhost', PASSWORD_LOGIN:'1', INVITE_ONLY:'0', AUDIT_LOG:'0', VITAL_ACCOUNTABILITY:enabled,VITAL_CONNECTED:connected},
     stdio:['ignore','pipe','pipe'] });
   const stop = () => new Promise(resolve=>{
     if (child.exitCode !== null || child.signalCode !== null) return resolve();
@@ -149,4 +149,118 @@ test('local clock: receive code and pending invitation expire; explicit snapshot
   at+=day;
   assert.equal(act('b').partners[0].own,null);
   assert.equal(act('b').partners[0].state,'connected');
+});
+
+
+test('private room and challenge use bilateral acceptance, allowlisted fields and account-scoped session IDs', async t=>{
+  const dir=await dirFor(t);
+  let server=await boot(dir,'1','1'); t.after(()=>server.stop());
+  const register=async name=>(await server.send('/api/register/password',{name,password})).cookie;
+  const a=await register('Room Alpha'), b=await register('Room Bravo'), c=await register('Room Charlie');
+  assert.equal(check(await server.send('/api/config',undefined,a)).vital_connected,true);
+  assert.equal(check(await server.send('/api/config')).vital_connected,undefined);
+  const act=(cookie,body)=>server.send(route,body,cookie);
+  const get=cookie=>server.send(route,undefined,cookie);
+  const code=check(await act(b,{action:'code'})).receive;
+  const id=check(await act(a,{action:'invite',code})).partners[0].id;
+  check(await act(a,{action:'roomInvite',id}),404);
+  check(await act(b,{action:'accept',id}));
+  const started=check(await act(a,{action:'roomInvite',id})).partners[0].room;
+  assert.equal(started.state,'sent');
+  assert.equal(check(await get(b)).partners[0].room.state,'received');
+  assert.deepEqual(check(await get(c)).partners,[]);
+  const session=started.id;
+  check(await act(c,{action:'roomAccept',id,session}),404);
+  check(await act(a,{action:'roomAccept',id,session}),404);
+  check(await act(a,{action:'roomProgress',id,session,done:1,total:3}),404);
+  check(await act(b,{action:'roomAccept',id,session}));
+  check(await act(a,{action:'roomProgress',id,session,done:1,total:3,weight:55}),400);
+  check(await act(a,{action:'roomProgress',id,session,done:4,total:3}),400);
+  check(await act(a,{action:'roomProgress',id,session,done:1,total:3}));
+  check(await act(b,{action:'roomCheer',id,session,kind:'user free text'}),400);
+  check(await act(b,{action:'roomCheer',id,session,kind:'nice'}));
+  const peer=check(await get(b)).partners[0].room;
+  assert.deepEqual(Object.keys(peer.partner).sort(),['done','expires','total']);
+  assert.equal(peer.partner.done,1);
+  assert.equal(check(await get(a)).partners[0].room.partnerCheer,'nice');
+  await server.stop(); server=await boot(dir,'1','1');
+  assert.equal(check(await get(b)).partners[0].room.partner.done,1);
+  // A fresh rate window after restart, then revoke progress and the entire room.
+  check(await act(a,{action:'roomClear',id,session}));
+  assert.equal(check(await get(b)).partners[0].room.partner,null);
+  check(await act(b,{action:'roomEnd',id,session}));
+  assert.equal(check(await get(a)).partners[0].room,null);
+  const next=check(await act(a,{action:'roomInvite',id})).partners[0].room.id;
+  assert.notEqual(next,session);
+  check(await act(a,{action:'roomEnd',id,session}),404);
+  check(await act(b,{action:'roomAccept',id,session:next}));
+  const challengeId=check(await act(b,{action:'challengeInvite',id})).partners[0].challenge.id;
+  check(await act(b,{action:'challengeScore',id,session:challengeId,days:1}),404);
+  check(await act(a,{action:'challengeAccept',id,session:challengeId}));
+  check(await act(a,{action:'challengeScore',id,session:challengeId,days:7}),400);
+  check(await act(a,{action:'challengeScore',id,session:challengeId,days:1}));
+  check(await act(b,{action:'challengeScore',id,session:challengeId,days:0}));
+  const challenge=check(await get(b)).partners[0].challenge;
+  assert.equal(challenge.partner,1); assert.equal(challenge.own,0);
+  assert.equal(challenge.start,challenge.through);
+  assert.equal((Date.parse(challenge.end)-Date.parse(challenge.start))/86400000,6);
+  check(await act(a,{action:'challengeClear',id,session:challengeId}));
+  assert.equal(check(await get(b)).partners[0].challenge.partner,null);
+  check(await act(b,{action:'block',id}));
+  assert.deepEqual(check(await get(a)).partners,[]);
+  assert.equal(check(await get(b)).partners[0].room,undefined);
+  assert.equal(check(await get(b)).partners[0].challenge,undefined);
+  check(await act(a,{action:'roomProgress',id,session:next,done:2,total:3}),404);
+  const stored=JSON.parse(await readFile(join(dir,'vital-accountability.json'),'utf8'));
+  assert.equal(stored.pairs[0].room,undefined); assert.equal(stored.pairs[0].challenge,undefined);
+});
+
+test('connected feature defaults off with accountability enabled; disable clears prior active scopes', async t=>{
+  const dir=await dirFor(t);
+  let server=await boot(dir,'1','1'); t.after(()=>server.stop());
+  const a=(await server.send('/api/register/password',{name:'Off Alpha',password})).cookie;
+  const b=(await server.send('/api/register/password',{name:'Off Bravo',password})).cookie;
+  const act=(cookie,body)=>server.send(route,body,cookie);
+  const id=check(await act(a,{action:'invite',code:check(await act(b,{action:'code'})).receive})).partners[0].id;
+  check(await act(b,{action:'accept',id}));
+  const session=check(await act(a,{action:'roomInvite',id})).partners[0].room.id;
+  check(await act(b,{action:'roomAccept',id,session}));
+  await server.stop(); server=await boot(dir,'','');
+  assert.equal((await server.send(route,undefined,a)).status,404);
+  assert.equal(JSON.parse(await readFile(join(dir,'vital-accountability.json'),'utf8')).pairs[0].room,undefined);
+  await server.stop(); server=await boot(dir,'1','');
+  assert.equal(check(await server.send('/api/config',undefined,a)).vital_connected,undefined);
+  check(await act(a,{action:'roomInvite',id}),404);
+  assert.equal(check(await server.send(route,undefined,a)).partners[0].room,undefined);
+  await server.stop(); server=await boot(dir,'1','1');
+  assert.equal(check(await server.send(route,undefined,a)).partners[0].room,null);
+  check(await act(b,{action:'roomAccept',id,session}),404);
+});
+
+test('clock: private room invite, live progress, session and challenge expire and old action IDs cannot revive them', async t=>{
+  const dir=await dirFor(t); let at=0;
+  const store=createAccountabilityStore(dir,atomicWrite,id=>({id,name:id}),()=>at,true);
+  const act=(uid,input)=>check(store.run(uid,input));
+  const id=act('a',{action:'invite',code:act('b',{action:'code'}).receive}).partners[0].id;
+  act('b',{action:'accept',id});
+  const old=act('a',{action:'roomInvite',id}).partners[0].room.id;
+  at+=15*60000;
+  assert.equal(act('b').partners[0].room,null);
+  check(store.run('b',{action:'roomAccept',id,session:old}),404);
+  const session=act('a',{action:'roomInvite',id}).partners[0].room.id;
+  act('b',{action:'roomAccept',id,session});
+  act('a',{action:'roomProgress',id,session,done:2,total:3});
+  at+=5*60000;
+  assert.equal(act('b').partners[0].room.partner,null);
+  at+=2*60*60000;
+  assert.equal(act('b').partners[0].room,null);
+  check(store.run('a',{action:'roomCheer',id,session,kind:'nice'}),404);
+  const c=act('a',{action:'challengeInvite',id}).partners[0].challenge.id;
+  act('b',{action:'challengeAccept',id,session:c});
+  at+=6*86400000;
+  act('a',{action:'challengeScore',id,session:c,days:7});
+  at+=86400000;
+  assert.equal(act('b').partners[0].challenge,null);
+  check(store.run('a',{action:'challengeScore',id,session:c,days:1}),404);
+  store.remove('a'); assert.deepEqual(act('b').partners,[]);
 });

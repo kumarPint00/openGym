@@ -5,10 +5,12 @@ import { countTrainingDays } from '../lib/vital-accountability.js'
 import { t } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
 import { Button } from '../components/ui.jsx'
+import VitalPrivateSessions, { PrivateActivityFeed } from '../components/VitalPrivateSessions.jsx'
 
 function Accountability({ uid, base }) {
   const workouts = useStore(s => s.S.workouts)
   const tour = useStore(s => s.tourSandbox)
+  const connected = useStore(s => s.config?.vital_connected === true)
   const [state, setState] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -37,11 +39,11 @@ function Accountability({ uid, base }) {
       } finally { pending = false }
     }
     refresh()
-    const timer = setInterval(refresh, 15000)
+    const timer = setInterval(() => { if (document.visibilityState !== 'hidden') refresh() }, connected ? 5000 : 15000)
     const visible = () => { if (document.visibilityState === 'visible') refresh() }
     document.addEventListener('visibilitychange', visible)
     return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
-  }, [uid, base, version, tour])
+  }, [uid, base, version, tour, connected])
 
   const act = async (input) => {
     if (!current() || busy) return
@@ -79,6 +81,7 @@ function Accountability({ uid, base }) {
           <Button type="submit" disabled={busy || !/^[a-fA-F0-9]{32}$/.test(code.trim())}>{t('Send invitation')}</Button>
         </form>
       </section>
+      {connected && <PrivateActivityFeed partners={state.partners} />}
       <section aria-labelledby="partners-title">
         <h2 id="partners-title">{t('Your accountability partners')}</h2>
         {!state.partners.length && <p>{t('No partners or pending invitations yet.')}</p>}
@@ -97,12 +100,13 @@ function Accountability({ uid, base }) {
               <Button disabled={busy} onClick={()=>setPublishFor(null)}>{t('Cancel')}</Button>
             </div> : <Button disabled={busy} onClick={()=>{ setGoal(p.own?.goal || 3); setPublishFor(p.id); setBlockFor(null) }}>{t('Preview seven-day snapshot')}</Button>}
             {' '}{p.own && <Button disabled={busy} onClick={()=>act({action:'withdraw',id:p.id})}>{t('Stop sharing snapshot')}</Button>}
+            {connected && <VitalPrivateSessions pair={p} busy={busy} act={act} />}
           </>}
           {p.state === 'received' && <Button disabled={busy} onClick={()=>act({action:'accept',id:p.id})}>{t('Accept invitation')}</Button>}{' '}
           {p.state === 'blocked' ? <Button disabled={busy} onClick={()=>act({action:'unblock',id:p.id})}>{t('Unblock')}</Button> : <>
             <Button disabled={busy} onClick={()=>act({action:'disconnect',id:p.id})}>{p.state === 'connected' ? t('Disconnect') : p.state === 'received' ? t('Decline') : t('Cancel invitation')}</Button>{' '}
             {blockFor === p.id ? <>
-              <p>{t('Blocking removes both snapshots and prevents this account from inviting you again until you unblock it.')}</p>
+              <p>{t('Blocking removes both snapshots and any private rooms or challenges, and prevents this account from inviting you again until you unblock it.')}</p>
               <Button disabled={busy} onClick={()=>act({action:'block',id:p.id})}>{t('Confirm block')}</Button>{' '}
               <Button disabled={busy} onClick={()=>setBlockFor(null)}>{t('Cancel')}</Button>
             </> : <Button disabled={busy} onClick={()=>{setBlockFor(p.id);setPublishFor(null)}}>{t('Block account')}</Button>}
@@ -119,7 +123,7 @@ export default function VitalAccountability() {
   const base = remoteAuth()?.base || ''
   return <div className="narrow">
     <header className="hdr"><div><h1>{t('Accountability partners')}</h1>
-      <div className="sub">{t('Private to two accounts on your own server. No public profiles or feed.')}</div></div>
+      <div className="sub">{t('Private to accepted accounts on your own server. No public profiles or public feed.')}</div></div>
       <Link className="btn ghost" to="/you">{t('Back to You')}</Link>
     </header>
     {uid && enabled ? <Accountability key={JSON.stringify([uid,base])} uid={uid} base={base} /> :
