@@ -2,6 +2,7 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "Mappa colonne CSV degli allenamenti",
   "Effort gate: rate every planned work set before increasing the target.": "Valuta tutte le serie di lavoro prima di aumentare l’obiettivo.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Lascia almeno {0} ripetizioni in riserva in ogni serie prima di aumentare.",

@@ -1,5 +1,6 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "Antrenman CSV sütunlarını eşleştir",
   "Effort gate: rate every planned work set before increasing the target.": "Hedefi artırmadan önce her çalışma setini değerlendir.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Artırmadan önce her çalışma setinde en az {0} tekrar yedekte bırak.",

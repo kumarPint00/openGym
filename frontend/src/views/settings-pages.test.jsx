@@ -323,6 +323,12 @@ describe('the search lands on a row', () => {
     expect(missing).toEqual([])
   })
 
+  it('finds the migrated Fitbit / Google Health integration under both brands', () => {
+    for (const query of ['fitbit', 'google health', 'pixel watch']) {
+      expect(searchSettings(query, guestWeb, s => s).map(hit => hit.title)).toContain('Fitbit / Google Health')
+    }
+  })
+
   // Settings → Look & Home → Text size (1.4.5): people ask for a bigger font in their own words.
   it('finds Text size by font, text, size and bigger, in every language', async () => {
     const { readdirSync } = await import('node:fs')

@@ -3340,6 +3340,7 @@ export default {
   "COROS": "COROS",
   "Polar": "Polar",
   "Fitbit": "Fitbit",
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Samsung Health": "Samsung Health",
   "Oura": "Oura",
   "Withings": "Withings",

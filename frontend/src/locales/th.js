@@ -1,5 +1,6 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "จับคู่คอลัมน์ CSV การออกกำลังกาย",
   "Effort gate: rate every planned work set before increasing the target.": "ให้คะแนนทุกเซ็ตทำงานก่อนเพิ่มเป้าหมาย",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "เหลือแรงทำได้อีกอย่างน้อย {0} ครั้งในทุกเซ็ตทำงานก่อนเพิ่มเป้าหมาย",

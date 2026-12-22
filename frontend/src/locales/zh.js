@@ -1,5 +1,6 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "映射训练 CSV 列",
   "Effort gate: rate every planned work set before increasing the target.": "提高目标前，请评估所有正式组。",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "提高目标前，每个正式组至少保留 {0} 次重复的余力。",

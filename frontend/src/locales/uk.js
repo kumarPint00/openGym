@@ -1,5 +1,6 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "Зіставити стовпці CSV тренувань",
   "Effort gate: rate every planned work set before increasing the target.": "Оціни кожен робочий підхід перед підвищенням цілі.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Перед підвищенням залишай щонайменше {0} повторень у запасі в кожному робочому підході.",

@@ -1,5 +1,6 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "운동 CSV 열 매핑",
   "Effort gate: rate every planned work set before increasing the target.": "목표를 높이기 전에 모든 본 세트의 노력도를 기록하세요.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "목표를 높이기 전에 모든 본 세트에 최소 {0}회 여유 반복을 남기세요.",

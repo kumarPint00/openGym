@@ -339,6 +339,7 @@ export const SEARCH = [
   { page: 'integrations', mod: 'health', title: 'Garmin', icon: 'watch', tint: 'var(--grey)', kw: 'garmin fenix forerunner venu watch heart rate' },
   { page: 'integrations', mod: 'health', title: 'COROS', icon: 'watch', tint: 'var(--grey)', kw: 'coros watch heart rate' },
   { page: 'integrations', mod: 'health', title: 'Polar', icon: 'watch', tint: 'var(--grey)', kw: 'polar watch heart rate strap' },
+  { page: 'integrations', title: 'Fitbit / Google Health', net: true, icon: 'heart', tint: 'var(--teal)', mod: 'integrations', kw: 'fitbit google health pixel watch heart rate sleep nutrition activity', when: c => c.demo || !c.user || (c.integrations || []).includes('fitbit') || !!c.user?.admin },
   { page: 'integrations', mod: 'health', title: 'Fitbit', icon: 'watch', tint: 'var(--grey)', kw: 'fitbit pixel watch heart rate' },
   { page: 'integrations', mod: 'health', title: 'Samsung Health', icon: 'watch', tint: 'var(--grey)', kw: 'samsung galaxy watch fit3 band health heart rate weight sleep steps nutrition' },
   { page: 'integrations', mod: 'health', title: 'Oura', icon: 'ring', tint: 'var(--grey)', kw: 'oura ring heart rate' },

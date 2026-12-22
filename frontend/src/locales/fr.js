@@ -1,5 +1,6 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "Map workout CSV columns": "Associer les colonnes CSV d’entraînement",
   "Effort gate: rate every planned work set before increasing the target.": "Évalue toutes les séries de travail avant d’augmenter l’objectif.",
   "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Garde au moins {0} répétitions en réserve dans chaque série avant d’augmenter.",

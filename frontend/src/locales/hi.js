@@ -1,5 +1,6 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Fitbit / Google Health": "Fitbit / Google Health",
   "AI on this phone (no Mac)": "इसी फ़ोन पर AI (Mac के बिना)",
   "Use Gemini Nano or a separately installed local llama.cpp runtime. No subscription.": "Gemini Nano या अलग से इंस्टॉल किए स्थानीय llama.cpp का उपयोग करें। कोई सदस्यता नहीं।",
   "local on this phone": "इसी फ़ोन पर स्थानीय",
