@@ -43,3 +43,10 @@
 :root[data-theme="light"] .vfinish-footer{background:var(--bg)}
 .vfinish-footer::after{content:"";position:absolute;inset-inline:0;top:100%;height:calc(20px + var(--sab));background:inherit;pointer-events:none}
 :root[data-native-kb] .vfinish-footer::after{height:20px}
+
+/* Five equal columns split “Moderate” on high-density phones. Preserve whole
+   words and let the effort scale wrap into another row when necessary. */
+@media(max-width:480px){
+  .vfinish-efforts{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr))}
+  .vfinish-efforts button{overflow-wrap:normal}
+}
