@@ -12,6 +12,7 @@ import { ChallengesStatsCard } from '../components/Challenges.jsx'
 import { streakInfo } from '../lib/streak.ts'
 import VitalRecoveryOverview from '../components/VitalRecoveryOverview.jsx'
 import VitalProgressTrend from '../components/VitalProgressTrend.jsx'
+import VitalAnalytics from '../components/VitalAnalytics.jsx'
 import VitalChallenge from '../components/VitalChallenge.jsx'
 import VitalSharing from '../components/VitalSharing.jsx'
 import { vitalProgressSummary } from '../lib/vital-progress-summary.js'
@@ -82,6 +83,8 @@ export default function VitalYou() {
     ['/history', t('Workout history'), t('Review sessions and log a workout from an earlier date.')],
     ['/stats?section=lifts', t('Exercise progress'), t('Open lift trends, set history and estimated strength.')],
     ['/stats', t('Detailed stats'), t('Explore training activity and your progress charts.')],
+    ['/calculators/1rm', t('Standalone 1RM calculator'), t('Estimate your maximum without using your workout history.')],
+    ['/calculators/strength', t('Standalone strength calculator'), t('Compare with bodyweight-based landmarks, not population rankings.')],
     ...(isOn(S, 'body') ? [
       ['/measurements', t('Body measurements'), t('View and log measurements.')],
       ['/progress-photos', t('Progress photos'), t('Review photos you chose to keep.')],
@@ -109,6 +112,7 @@ export default function VitalYou() {
       {current.count > 0 && <p className="small dim">{t('Duration and load use available workout records. Volume follows your training settings.')}</p>}
     </section>
     <VitalProgressTrend S={S} today={today} days={days} />
+    <VitalAnalytics S={S} today={today} current={current} previous={previous} />
     <PlanSuggestion S={S} today={today} />
     {isOn(S,'motivation') && <section aria-label={t('Streak and training challenges')}>
       <StreakCard info={streakInfo(S,today)} onHelp={() => calendarSheet(undefined,{help:true})} />

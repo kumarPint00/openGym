@@ -1,0 +1,28 @@
+.vital-analytics { margin:0; min-width:0; }
+.vital-analytics h2 { margin-block-start:0; }
+.vital-analytics summary { padding-block:.7rem; cursor:pointer; }
+.vital-radar { margin:.5rem auto; max-width:24rem; text-align:center; }
+.vital-radar svg { display:block; width:100%; height:auto; }
+.vital-radar svg text { fill:var(--label); }
+.vital-radar-grid { stroke:var(--label-2); stroke-opacity:.35; fill:none; }
+.vital-radar-low,.vital-radar-high { stroke:var(--label-2); stroke-width:1.8; fill:none; }
+.vital-radar-low { stroke-dasharray:1 3; }
+.vital-radar-high { stroke-dasharray:5 3; }
+.vital-radar-actual { fill:var(--acc-ink); fill-opacity:.22; stroke:var(--acc-ink); stroke-width:2; }
+.vital-radar-key { font-weight:700; color:var(--acc-ink); }
+.vital-analytics-scroll { overflow-x:auto; max-width:100%; }
+.vital-analytics-table { width:100%; border-collapse:collapse; font-size:var(--fs-footnote); font-variant-numeric:tabular-nums; }
+.vital-analytics-table th,.vital-analytics-table td { text-align:start; padding:.55rem .35rem; border-bottom:1px solid var(--sep); }
+.vital-overlay-table th,.vital-overlay-table td { min-width:3rem; }
+.vital-overlay-table td i { display:block; background:var(--acc-ink); height:.2rem; margin-top:.35rem; border-radius:3px; }
+.vital-overlay-table td small { display:block; color:var(--label-2); }
+.vital-device-sleep { display:flex; gap:.5rem; align-items:start; margin-block:.7rem; }
+.vital-device-sleep input { flex:0 0 auto; }
+.vital-standalone-tools { display:grid; gap:1rem; min-width:0; }
+.vital-standalone-tools .card { margin:0; min-width:0; }
+.vital-standalone-tools .card h2 { margin-block-start:0; }
+.vital-calculator-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:.75rem; }
+.vital-calculator-form label { display:grid; gap:.3rem; min-width:0; }
+.vital-calculator-form input,.vital-calculator-form select { min-width:0; width:100%; min-height:44px; }
+.vital-calculator-result { margin-block:1rem; padding:.8rem; border:1px solid var(--sep); border-radius:.7rem; }
+.vital-calculator-result strong { display:block; font-size:var(--fs-title3); color:var(--acc-ink); }
