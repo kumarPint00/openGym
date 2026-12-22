@@ -85,7 +85,7 @@ export default function VitalMachineScan() {
     </fieldset>}
     <p><Button type="button" variant="ghost" aria-expanded={manual} onClick={()=>setManual(!manual)}>{t('Choose a machine manually')}</Button></p>
     {manual && <label className="vital-machine-option">{t('Machine type')}
-      <select value={machine} onChange={e=>choose(e.target.value)}>
+      <select aria-label={t('Machine type')} value={machine} onChange={e=>choose(e.target.value)}>
         <option value="">{t('Select a machine')}</option>
         {SCANNABLE_MACHINES.map(m=><option key={m.id} value={m.id}>{t(m.name)}</option>)}
       </select>
