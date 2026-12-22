@@ -1,5 +1,8 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Backup imported, but {0} media files could not be restored.": {"one": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failo.", "few": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failų.", "many": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failų.", "other": "Atsarginė kopija importuota, bet nepavyko atkurti {0} medijos failo."},
+  "{0} programmes found": {"one": "Rastas {0} treniruočių planas", "few": "Rasti {0} treniruočių planai", "many": "Rasta {0} treniruočių planų", "other": "Rasta {0} treniruočių plano"},
+  "{0}-week streak": {"one": "{0} savaitės serija", "few": "{0} savaičių serija", "many": "{0} savaičių serija", "other": "{0} savaitės serija"},
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

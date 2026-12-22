@@ -59,13 +59,13 @@ describe('Library favourites', () => {
   })
 
   // The Library is the one page whose header puts a text button beside the title, so it leaves the
-  // title the least room of anywhere in the app — 95px for Polish, 125px for Russian on a 320px
-  // screen. The button must stay reachable (it is flex:none, the title block shrinks), but a title
-  // squeezed that far must not come apart: at 34px "Упражнения" broke into three lines, so the
+  // title limited room on a 320px screen. The button must stay reachable (the action is intrinsic
+  // and can move below the title), but the title must not come apart. The
   // title drops a step on phone widths and breaks a word only as a last resort.
   it('keeps the header button reachable without shredding the title', () => {
     expect(cssSource).toContain('.hdr>div{min-width:0}')
-    expect(cssSource).toContain('.hdr>.btn{flex:none}')
+    expect(cssSource).toContain('.hdr>.btn{flex:0 0 auto;width:auto;max-width:100%;min-height:44px;white-space:normal}')
+    expect(cssSource).toContain('.hdr:has(> .btn){flex-wrap:wrap;')
     // the page title is --fs-large, which drops from 34 to 30 px on phone widths (P1 type scale)
     expect(cssSource).toMatch(/\.hdr h1\{font-size:var\(--fs-large\)/)
     expect(cssSource).toMatch(/@media \(max-width:420px\)\{:root\{--fs-large:1\.875rem\}\}/)

@@ -1329,10 +1329,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </Section>
       })}
       {/* Christmas: the advent calendar, for all of December (lib/advent.js), from the theme's chunk. */}
-      {activeSeason(S) === 'christmas' && adventOpenable() && <Section>
+      {adventOpenable() && <Section>
         <Row icon="tree" iconTint="var(--green)" title={t('Advent calendar')}
-          subtitle={t('{0} of 24 doors open', adventOf(S).opened.length)} accessory="chevron"
-          onClick={() => openSeasonal('christmas', 'advent')} />
+          subtitle={activeSeason(S) === 'christmas' ? t('{0} of 24 doors open', adventOf(S).opened.length) : t('Off, even in season. Fair enough.')}
+          accessory={activeSeason(S) === 'christmas' ? 'chevron' : undefined}
+          onClick={activeSeason(S) === 'christmas' ? () => openSeasonal('christmas', 'advent') : undefined} />
       </Section>}
       {/* While a theme with its own icon shows, a way to it in Look & Home (it is there all year). */}
       {MOBILE && platformNow() && seasonWithIcon(S) && <Section>
