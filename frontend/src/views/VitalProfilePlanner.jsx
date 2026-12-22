@@ -195,7 +195,7 @@ function ProfilePlanner({storageKey}) {
         <Button type="submit" variant="primary" icon="sparkles">{t('Generate my plan')}</Button>
       {coachOn&&<section className="card vp-ai">
         <h2>Generate with AI Coach</h2>
-        <p className="small muted">A real language-model plan using your answers and free-text preferences. Use your own local model (Ollama or LM Studio) for no provider subscription. Choosing AI opens a review of the details sent to the configured Coach. Nothing is sent until you approve.</p>
+        <p className="small muted">Your configured language model selects exercises and effort using your answers and preferences. VITAL enforces selected days, available equipment, movement exclusions, recovery limits and session duration. Use your own local model (Ollama or LM Studio) for no provider subscription. Use the movement exclusion buttons for firm restrictions. Nothing is sent until you approve.</p>
         <Button type="button" variant="tinted" disabled={!toCoachIntake(profile,description)||(!coachGate.ok&&!MOBILE)} onClick={()=>{
           const vitalIntake=toCoachIntake(profile,description)
           if(!vitalIntake)return

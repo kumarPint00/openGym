@@ -35,12 +35,14 @@ export async function nativeFetch(url, init = {}) {
   const connectTimeout = cap.Capacitor.getPlatform() === 'ios' ? readTimeout : 30000
   const request = cap.CapacitorHttp.request({
     url, method: init.method || 'GET', headers, data,
+    ...(init.redirect==='error'||init.redirect==='manual'?{disableRedirects:true}:{}),
     // The read timeout is not the job timeout: that is the AbortSignal's job (see abortOf),
     // and coach-local.js derives it from the provider. This only has to be longer than any
     // job may legitimately run, so a local model on a laptop is never cut off by the transport.
     responseType: 'text', connectTimeout, readTimeout
   })
   const res = init.signal ? await Promise.race([request, abortOf(init.signal)]) : await request
+  if(init.redirect==='error'&&(res.status>=300&&res.status<400||res.url&&res.url!==url))throw new Error('Redirect refused')
   const text = typeof res.data === 'string' ? res.data : res.data == null ? '' : JSON.stringify(res.data)
   // Headers and the final URL as well: lib/api.js tells a Cloudflare Access refusal by them (#1529).
   const hdrs = {}

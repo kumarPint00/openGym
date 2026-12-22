@@ -12,6 +12,7 @@
  */
 import { glyphStr } from './glyphs.js';
 import { vitalExerciseAllowed } from './vital-constraints.js';
+import { reviewedVitalIds } from './vital-constrained-plan.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
@@ -803,7 +804,7 @@ export function build(S, opts = {}) {
     // profile names get the bigger share (#829: "more core" offered four ab exercises).
     p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, workouts), max: 60, fresh: REVIEW_FRESH, focus: focusTexts(p.coachProfile, opts.note) });
   } else {
-    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: p.coachProfile?.vitalPlan ? trainedIds(S,S.workouts||[]).slice(0,16) : trainedIds(S, S.workouts || []), ...(p.coachProfile?.vitalPlan?{max:64,allow:e=>vitalExerciseAllowed(e,p.coachProfile)}:{}), focus: focusTexts(p.coachProfile, opts.refine) });
+    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: p.coachProfile?.vitalPlan ? [...reviewedVitalIds,...trainedIds(S,S.workouts||[]).slice(0,16)] : trainedIds(S, S.workouts || []), ...(p.coachProfile?.vitalPlan?{max:64,allow:e=>vitalExerciseAllowed(e,p.coachProfile)}:{}), focus: focusTexts(p.coachProfile, opts.refine) });
     // Creation for a returning user: what they have actually handled, so proposed baselines
     // start from evidence rather than optimism (B2/FR-20).
     const best = {};

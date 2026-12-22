@@ -18,7 +18,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { CATEGORY_TEXT } from '../lib/coach.js'
 import { getApiKey, setApiKey, clearApiKey } from '../lib/coach-secrets.js'
 import { coachLimits, clampCoachLimit, COACH_LIMITS } from '../lib/coach-device.js'
-import { HTTP_PROVIDERS, HTTP_PROVIDER_IDS, baseUrlFor, validateBaseUrl, phoneMayCall, providerOfKey, priceTier } from '../../../api/coach/core/providers.js'
+import { HTTP_PROVIDERS, HTTP_PROVIDER_IDS, baseUrlFor, validateBaseUrl, phoneMayCall, providerOfKey, priceTier, isOllamaLoopback, isOllamaCloudModel, OLLAMA_USB_BASE } from '../../../api/coach/core/providers.js'
 import { DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
 import { ConnectSheet } from './MobileOnboarding.jsx'
 import { AiConsentSection } from '../components/CoachConsentSheet.jsx'
@@ -65,7 +65,7 @@ export default function CoachSetup() {
   const openSheet = useUI(s => s.openSheet)
 
   const [choice, setChoice] = useState(null)              // 'server' | 'byok' | null
-  const [provider, setProvider] = useState(coachLocal?.provider || 'anthropic')
+  const [provider, setProvider] = useState(coachLocal?.provider || (vitalIntake?'compatible':'anthropic'))
   const [bases, setBases] = useState(() => coachLocal?.provider ? { [coachLocal.provider]: coachLocal.baseUrl } : {})
   const baseUrl = bases[provider] || ''
   const setBaseUrl = value => setBases(previous => ({ ...previous, [provider]: value }))
@@ -75,7 +75,7 @@ export default function CoachSetup() {
   const [models, setModels] = useState(null)
   const [prices, setPrices] = useState(null)
   const cardFor = id => (id === 'compatible' ? 'local' : CARDS.some(c => c.id === id) ? id : null)
-  const [card, setCard] = useState(cardFor(coachLocal?.provider || 'anthropic'))
+  const [card, setCard] = useState(cardFor(coachLocal?.provider || (vitalIntake?'compatible':'anthropic')))
   const [found, setFound] = useState(null)               // local discovery: null idle, [] none, [...]
   const [orSession, setOrSession] = useState(null)       // a running OpenRouter sign-in, for the paste fallback
   const [orCode, setOrCode] = useState('')
@@ -126,14 +126,15 @@ export default function CoachSetup() {
     try {
       const local = await import('../lib/coach-local.js')
       setStep(1)
-      const k = fresh.trim() || await getApiKey()
+      const k = provider==='compatible'&&isOllamaLoopback(v.value)?null:fresh.trim() || await getApiKey()
       const r = await local.localModels({ provider, baseUrl: v.value }, k)
       if (!r.ok) { setStep(-1); toast(t('Could not reach the provider: {0}', r.error)); return }
-      setModels(r.models)
+      const available=provider==='compatible'&&isOllamaLoopback(v.value)?r.models.filter(m=>!isOllamaCloudModel(m)):r.models
+      setModels(available)
       setPrices(r.prices || null)
 
       setStep(2)
-      if (!model && meta.defaultModel && r.models.includes(meta.defaultModel)) setModel(meta.defaultModel)
+      if (!model && meta.defaultModel && available.includes(meta.defaultModel)) setModel(meta.defaultModel)
     } catch (e) {
       setStep(-1); toast(e.message || t('Could not connect'))
     } finally { setBusy(false) }
@@ -148,6 +149,7 @@ export default function CoachSetup() {
     if (meta.baseUrl && !meta.defaultBase && !v.value) return toast(t('Enter the endpoint URL'))
     const chosen = model || meta.defaultModel
     if (!chosen) return toast(t('Pick a model'))
+    if(provider==='compatible'&&isOllamaLoopback(v.value)&&isOllamaCloudModel(chosen))return toast('Choose a downloaded local model, not an Ollama cloud model.')
     // The endpoint can still be edited after the models were listed.
     if (v.value && !phoneMayCall(v.value)) return toast(cleartextRefused())
     setBusy(true)
@@ -156,7 +158,7 @@ export default function CoachSetup() {
       // key goes through the platform's secure store, which is the step that can misbehave.
       // Either way the user hears what happened instead of watching a greyed-out button (#42).
       await setCoachLocal({ mode: 'byok', provider, model: chosen, baseUrl: v.value })
-      if (key.trim()) { await setApiKey(key.trim()); setHasKey(true); setKey('') }
+      if (key.trim()&&!(provider==='compatible'&&isOllamaLoopback(v.value))) { await setApiKey(key.trim()); setHasKey(true); setKey('') }
       toast(t('The Coach is on'))
       continueCoach()
     } catch (e) {
@@ -229,7 +231,7 @@ export default function CoachSetup() {
     } catch { setFound([]) }
     finally { setBusy(false) }
   }
-  const useFound = f => { setBaseUrl(f.base); setModels(f.models); setPrices(null); setStep(2); if (f.models[0]) setModel(f.models[0]) }
+  const useFound = f => {const models=isOllamaLoopback(f.base)?f.models.filter(m=>!isOllamaCloudModel(m)):f.models;setBaseUrl(f.base);setModels(models);setPrices(null);setStep(2);setModel(models[0]||'')}
 
   const turnOff = async () => {
     await clearApiKey(); setHasKey(false)
@@ -284,6 +286,8 @@ export default function CoachSetup() {
       </Section>
 
       {card === 'local' && <Section title={t('On my network')} footer={t('Looks for Ollama, LM Studio and llama.cpp on the machine running your openGym server and on this phone.')}>
+        <Row icon="link" iconTint="var(--teal)" title="Connect Mac via USB" subtitle="Android USB debugging / no API key" accessory="chevron" onClick={busy?undefined:()=>{setBaseUrl(OLLAMA_USB_BASE);setModel('');setModels(null);setPrices(null);setStep(-1)}} />
+        <div className="muted small" style={{ padding: '4px 12px 10px' }}>On Android, connect to your trusted Mac via USB and authorize debugging. Run <code>adb reverse tcp:11434 tcp:11434</code> on the Mac, then Test it and pick Qwen. Ollama stays bound to localhost; disconnecting USB ends access. Your offline planner works without a model or USB.</div>
         <Row icon="magnifier" iconTint="var(--teal)" title={t('Find it for me')} accessory="chevron" onClick={busy ? undefined : findLocal} />
         {found && !found.length && <div className="muted small" style={{ padding: '4px 12px 10px' }}>{t('Nothing answered. Type its address below, like http://192.168.1.20:11434.')}</div>}
         {(found || []).map(f => <Row key={f.base} icon="check" iconTint="var(--green)" title={f.kind} subtitle={f.base + ' · ' + tn('{0} model', '{0} models', f.models.length)} accessory="chevron" onClick={() => useFound(f)} />)}
@@ -317,7 +321,7 @@ export default function CoachSetup() {
         </div>}
       </Section>}
 
-      <Section title={meta.signIn === 'pkce' ? t('Or paste a key') : t('API key')} footer={t('The key is stored in this phone’s secure storage and never leaves it except to call the provider.')}>
+      {!(provider==='compatible'&&isOllamaLoopback(baseUrl))&&<Section title={meta.signIn === 'pkce' ? t('Or paste a key') : t('API key')} footer={t('The key is stored in this phone’s secure storage and never leaves it except to call the provider.')}>
         <div style={{ padding: '8px 12px' }}>
           <TextField value={key} type="password" placeholder={hasKey ? '••••••••  ' + t('(saved)') : (meta.keyPlaceholder || 'sk-…')} autoCapitalize="none" autoCorrect="off"
             onChange={e => onKey(e.target.value)} />
@@ -331,7 +335,7 @@ export default function CoachSetup() {
         {provider === 'anthropic' && <Row icon="lightbulb" iconTint="var(--yellow)" title={t('Got Claude Max? Your plan includes monthly API credits: create a key here')}
           subtitle={t('Max, Ultra and Team plans. Link the Console once under Billing on claude.ai.')} accessory="chevron" onClick={() => window.open('https://platform.claude.com/settings/keys', '_blank', 'noopener')} />}
         <Row icon="clipboard" iconTint="var(--grey)" title={t('Paste the key')} accessory="none" onClick={busy ? undefined : pasteKey} />
-      </Section>
+      </Section>}
 
       <Section title={t('What leaves this phone')}>
         {DATA_CATEGORIES.map(k => {
@@ -340,7 +344,7 @@ export default function CoachSetup() {
         })}
       </Section>
       <p className="sect-f" style={{ marginTop: -18, marginBottom: 22, lineHeight: 1.5 }}>
-        {t('Each request goes straight to {0} with your key. Nobody else sees it, and you pay for it.', host || meta.label)}
+        {provider==='compatible'&&isOllamaLoopback(baseUrl)?'Inference goes to the explicitly connected local Ollama endpoint. No saved API key or model-provider subscription is needed.':t('Each request goes straight to {0} with your key. Nobody else sees it, and you pay for it.', host || meta.label)}
       </p>
 
       {step >= 0 && <div className="card">

@@ -443,3 +443,46 @@ describe('forgetting the phone Coach mid-job', () => {
     expect(s.last?.id).toBe(second.job.id)
   })
 })
+
+// Always verify the real phone application entry point (mock only native transport/storage).
+// Optionally replace the transport with actual localhost Ollama for release acceptance;
+// ordinary regression runs never need a model, network access, or secret.
+describe('VITAL profile planner via anonymous Android loopback',()=>{
+ beforeEach(()=>{
+  _resetCoachDevice();local._resetLocal()
+  device.data={mode:'byok',provider:'compatible',model:'qwen2.5-coder:3b',baseUrl:'http://127.0.0.1:11434/v1'}
+  wire.calls=[];secret.key='synthetic-unrelated-cloud-credential'
+ })
+ const intake={goal:'muscle',experience:'advanced',daysPerWeek:3,preferredDays:[1,3,5],sessionMin:45,equipment:['body weight','dumbbell'],
+  notes:'Synthetic profile. Prefer alternating floor presses and goblet squats. Normal recovery.',vitalPlan:true,vitalReduced:false,vitalGear:'dumbbells',vitalAvoid:[]}
+ async function runAndAdopt(){
+  const S={...state(),routines:[],week:{},workouts:[]}
+  await local.localPlan(S,intake)
+  let status
+  for(let i=0;i<1200;i++){
+   status=await local.localStatus()
+   if(!status.job)break
+   await new Promise(r=>setTimeout(r,100))
+  }
+  expect(status?.job).toBeFalsy()
+  expect(status.lastError).toBeNull()
+  expect(status.pending?.kind).toBe('create')
+  expect(status.pending.bundle.routines).toHaveLength(3)
+  expect(S.week).toEqual({});expect(S.routines).toEqual([])
+  expect(wire.calls.every(c=>c.url==='http://127.0.0.1:11434/api/chat'&&!c.init.headers.authorization&&!c.init.headers.Authorization&&!JSON.stringify(c.body).includes(secret.key))).toBe(true)
+  const {applyCreatedPlan}=await import('./coach.js')
+  applyCreatedPlan(S,status.pending,{schedule:true})
+  expect(S.routines).toHaveLength(3)
+  expect(Object.keys(S.week)).toEqual(['1','3','5'])
+  return status.pending.bundle.routines
+ }
+ it('generates editable proposal then adopts exact selected days, without a cloud key',async()=>{
+  wire.answer=(_n,_url,init)=>{const body=JSON.parse(init.body);return {status:200,body:{done:true,message:{content:JSON.stringify(Object.fromEntries(Object.entries(body.format.properties).map(([k,v])=>[k,v.enum[0]])))}}}}
+  await runAndAdopt()
+ })
+ it.runIf(process.env.VITAL_REAL_LOCAL_AI==='1')('runs actual phone plan entry point against localhost Qwen and adopts it',async()=>{
+  wire.answer=async(_n,url,init)=>{if(url!=='http://127.0.0.1:11434/api/chat')throw new Error('Unexpected endpoint');const r=await globalThis.fetch(url,init);return {status:r.status,body:await r.json()}}
+  const at=Date.now(),routines=await runAndAdopt()
+  console.log('ACTUAL_VITAL_PHONE_ENTRYPOINT',JSON.stringify({elapsedMs:Date.now()-at,requests:wire.calls.length,days:[1,3,5],routines:routines.map(r=>({name:r.name,ids:r.ex.map(e=>e.id)}))}))
+ },130000)
+})

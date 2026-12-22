@@ -240,3 +240,12 @@ export function phoneMayCall(url) {
   if (u.protocol === 'https:') return true;
   return u.protocol === 'http:' && isPrivateHost(u.hostname);
 }
+
+// Explicit loopback Ollama endpoint (Android adb reverse or an on-device server). This is
+// an unauthenticated local inference endpoint, not a place to send a saved cloud API key.
+export const OLLAMA_USB_BASE = 'http://127.0.0.1:11434/v1';
+export function isOllamaLoopback(base){
+  try { const u=new URL(base); return u.protocol==='http:'&&u.port==='11434'&&['127.0.0.1','localhost','[::1]'].includes(u.hostname)&&['/','/v1','/v1/'].includes(u.pathname)&&!u.username&&!u.password&&!u.search&&!u.hash; } catch { return false; }
+}
+
+export const isOllamaCloudModel = model => typeof model==='string'&&/(?:[:.-]cloud)(?:$|[:.-])/i.test(model);

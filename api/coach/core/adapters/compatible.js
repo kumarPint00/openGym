@@ -3,6 +3,7 @@
  * `max_tokens` rather than `max_completion_tokens` because that is the field every one of
  * those servers understands, except OpenAI's own reasoning models and Azure OpenAI, which want
  * the newer one (#869, openai.js wantsCompletionTokens). */
+import {isOllamaLoopback,isOllamaCloudModel} from '../providers.js';
 import { httpAdapter } from './http.js';
 import { localOllamaUrl,invokeVitalOllama } from './vital-ollama.js';
 import { chatCompletionsSpec, wantsCompletionTokens, isReasoningModel } from './openai.js';
@@ -22,6 +23,7 @@ const adapter=httpAdapter(compatibleSpec);
 const compatibleInvoke=adapter.invoke.bind(adapter);
 export default {...adapter,invoke(opts={}){
   const base=adapter.baseUrl(opts.cfg);
+  if(isOllamaLoopback(base)&&isOllamaCloudModel(opts.model))return Promise.resolve({code:1,stderr:'Cloud model refused on local USB endpoint; choose an installed local model'});
   const nativeUrl=opts.vitalPlan===true?localOllamaUrl(base,opts.model,opts.env?.OPENAI_COMPAT_API_KEY):null;
   return nativeUrl?invokeVitalOllama(nativeUrl,opts):compatibleInvoke(opts)
 }};

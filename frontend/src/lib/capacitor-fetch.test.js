@@ -65,3 +65,9 @@ describe('native Coach transport timeouts', () => {
     expect(r.url).toBe('https://gym.test/api/me')
   })
 })
+
+it('local model privacy guard passes native disableRedirects and refuses a redirect',async()=>{
+  native.request.mockResolvedValueOnce({ status: 302, data: '', url:'http://127.0.0.1:11434/api/chat' })
+  await expect(nativeFetch('http://127.0.0.1:11434/api/chat',{method:'POST',redirect:'error',body:'{}'})).rejects.toThrow('Redirect refused')
+  expect(native.request).toHaveBeenLastCalledWith(expect.objectContaining({disableRedirects:true}))
+})

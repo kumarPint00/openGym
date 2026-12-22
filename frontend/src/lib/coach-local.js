@@ -21,7 +21,7 @@ import * as payloadLib from '../../../api/coach/core/payload.js'
 import { runPipeline } from '../../../api/coach/core/pipeline.js'
 import { waitingProposal } from '../../../api/coach/core/pending.js'
 import { isDue, FINAL_FAILURES, RETRY_AFTER_MS } from '../../../api/coach/core/due.js'
-import { HTTP_PROVIDERS, baseUrlFor, phoneMayCall } from '../../../api/coach/core/providers.js'
+import { HTTP_PROVIDERS, baseUrlFor, phoneMayCall, isOllamaLoopback } from '../../../api/coach/core/providers.js'
 import anthropic from '../../../api/coach/core/adapters/anthropic.js'
 import openai from '../../../api/coach/core/adapters/openai.js'
 import gemini from '../../../api/coach/core/adapters/gemini.js'
@@ -255,7 +255,7 @@ async function start(S, kind, opts) {
 }
 
 async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
-  const key = await getApiKey()
+  const key = d.provider==='compatible'&&isOllamaLoopback(d.baseUrl)?null:await getApiKey()
   if (seq !== forgetSeq) return
   // Web research on a chat question, with a provider that can search and the person's switch on.
   const useWeb = kind === 'ask' && !!HTTP_PROVIDERS[d.provider]?.web && S.coach?.web === true
