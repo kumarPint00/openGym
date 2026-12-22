@@ -77,6 +77,8 @@ import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, is
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
+import VitalVoiceSetSheet from '../components/VitalVoiceSetSheet.jsx'
+import { voiceSetTarget, sameVoiceTarget } from '../lib/vital-voice-set.js'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
 import { previousSetLabel } from '../lib/vital-previous-set.js'
@@ -2573,6 +2575,28 @@ function ActiveWorkout() {
   // The Apple Watch ticks sets through this same toggle (lib/watch-sync.js): the weight and reps it
   // logged go into the row first, then the tick runs as if tapped here (rest, high-water mark, the
   // end-of-workout sheet). A row already ticked only takes the numbers.
+  // Set commands log precisely the reviewed row, not all following planned weights. The
+  // explicit review plays the role of the regular typo check; completion uses the same tick
+  // path as the watch/widget, including rest, history, stats and workout completion.
+  const openVoiceSet = () => {
+    const ui = useUI.getState()
+    const target = voiceSetTarget(useStore.getState().S, ui, !!useCircuit.getState().run)
+    if (!target) { ui.toast(t('Choose an open regular rep set when no timer or circuit is running.')); return }
+    const exerciseName = exerciseNameText(exOr(target.exerciseId))
+    let consumed = false
+    ui.openSheet(close => <VitalVoiceSetSheet close={close} target={target} exerciseName={exerciseName} commit={(value,dismiss) => {
+      if (consumed || !sameVoiceTarget(target,useStore.getState().S,useUI.getState(),!!useCircuit.getState().run)) return false
+      consumed = true
+      dismiss()
+      mutEntry(target.idx,en => {
+        const row = en.sets[target.i]
+        row.w = value.weight; row.weightOrigin = WEIGHT_ORIGIN_MANUAL; row.r = value.reps
+        if (value.kind) { delete row.rpe; delete row.rir; row[value.kind] = value.effort }
+      })
+      toggle(target.idx,target.i,undefined)
+      return true
+    }} />)
+  }
   const toggleRef = useRef(toggle)
   toggleRef.current = toggle
   // The time is the watch's: the phone may hear of the set much later (lib/finish-workout.js
@@ -2933,6 +2957,9 @@ function ActiveWorkout() {
     </div>}
     {/* The live widget's card, as Settings > Workout > Live widget has it for "In the app". */}
     <LiveCard />
+    {!editing && !A.backfill && A.entries.length > 0 && <div style={{marginBlock:8}}>
+      <Button variant="ghost" onClick={openVoiceSet}>{t('Log set by command')}</Button>
+    </div>}
     {editing && <p className="muted small">{t('Editing a saved workout. Date and duration stay unchanged.')}</p>}
     {A.backfill && <div className="muted small" style={{ marginBottom: 8 }}>{t('Logging a past workout, so no rest timers.')}</div>}
     {/* A note pinned at this gym for every workout here (journal → Pin at a gym): the locker code, "squat rack 3 wobbles". */}

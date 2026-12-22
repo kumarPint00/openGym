@@ -1,0 +1,104 @@
+// @vitest-environment happy-dom
+import React, { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Workout, { _resetHintQuiet } from './Workout.jsx'
+import { DEF, useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
+import { voiceCapability, voiceRecognize, cancelVoice } from '../lib/vital-voice-native.js'
+
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
+vi.mock('../lib/vital-voice-native.js', () => ({voiceCapability:vi.fn(),voiceRecognize:vi.fn(),cancelVoice:vi.fn()}))
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+let container, root, sheetContainer, sheetRoot
+const row = () => useStore.getState().S.active.entries[0].sets[0]
+const button = (scope,text) => [...scope.querySelectorAll('button')].find(b=>b.textContent.trim()===text)
+const click = async (scope,text) => { const b=button(scope,text); expect(b).toBeTruthy(); await act(async()=>b.click()) }
+async function open() {
+  await click(container,'Log set by command')
+  const sheet=useUI.getState().sheets.at(-1); expect(sheet).toBeTruthy()
+  await act(async()=>sheetRoot.render(sheet.render(()=>useUI.getState().closeSheet(sheet.id))))
+}
+async function type(command) {
+  const input=sheetContainer.querySelector('input[type=text]')
+  await act(async()=>{ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,command); input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true})) })
+  await click(sheetContainer,'Review command')
+}
+beforeEach(async () => {
+  _resetHintQuiet(); vi.useFakeTimers(); vi.clearAllMocks()
+  localStorage.clear(); useUI.getState().stopRest()
+  useUI.setState({sheets:[],toastMsg:'',timer:null,work:null,swipeHint:null})
+  const S=JSON.parse(JSON.stringify(DEF)); S.unit='kg'; S.hints={swipeSets:true}; S.restSec=90
+  S.active={id:'w-voice',d:'2026-12-22',start:Date.now(),name:'Voice test',cur:0,
+    entries:[{id:'0025',target:{sets:2,reps:8,weight:60},sets:[{w:60,r:8,done:false},{w:60,r:8,done:false}]}]}
+  useStore.setState({S,user:null}); voiceCapability.mockResolvedValue(false)
+  container=document.createElement('div'); document.body.appendChild(container); root=createRoot(container)
+  sheetContainer=document.createElement('div'); document.body.appendChild(sheetContainer); sheetRoot=createRoot(sheetContainer)
+  await act(async()=>root.render(<MemoryRouter><Workout /></MemoryRouter>))
+})
+afterEach(async()=>{
+  await act(async()=>{sheetRoot.unmount(); root.unmount()}); container.remove(); sheetContainer.remove()
+  useUI.getState().stopRest(); vi.clearAllTimers(); vi.useRealTimers()
+})
+describe('workout command entry from actual workout view',()=>{
+  it('makes unsupported speech explicit, previews typed command, then confirms just that set and starts normal rest',async()=>{
+    await open(); expect(sheetContainer.textContent).toContain('not available here')
+    expect(button(sheetContainer,'Listen for set command')).toBeUndefined()
+    await type('log 62.5 kg 7 reps RIR 2'); expect(row().done).toBe(false)
+    expect(sheetContainer.textContent).toContain('62.5 kg × 7')
+    await click(sheetContainer,'Confirm and log set')
+    expect(row()).toMatchObject({w:62.5,r:7,rir:2,done:true})
+    expect(useStore.getState().S.active.entries[0].sets[1]).toMatchObject({w:60,r:8,done:false})
+    expect(useUI.getState().timer).toBeTruthy()
+    // A duplicate event on the old sheet must not undo or advance the logged set.
+    await click(sheetContainer,'Confirm and log set'); expect(row().done).toBe(true)
+  })
+  it('refuses a stale proposal after a workout edit',async()=>{
+    await open(); await type('62.5 kg 7 reps')
+    act(()=>useStore.getState().update(s=>{s.active.entries[0].sets[0].r=9}))
+    await click(sheetContainer,'Confirm and log set')
+    expect(row()).toMatchObject({w:60,r:9,done:false})
+    expect(sheetContainer.textContent).toContain('set changed')
+  })
+  it('voice draft requires separate spoken confirmation, not a recognition result alone',async()=>{
+    voiceCapability.mockResolvedValue(true); voiceRecognize.mockResolvedValueOnce(['55 kg 10 reps RPE 8']).mockResolvedValueOnce(['confirm'])
+    await open(); await click(sheetContainer,'Listen for set command')
+    expect(row().done).toBe(false); expect(sheetContainer.textContent).toContain('55 kg × 10')
+    await click(sheetContainer,'Listen for “confirm” or “cancel”')
+    expect(row()).toMatchObject({w:55,r:10,rpe:8,done:true})
+  })
+  it('opt-in hands-free flow opens just a second capture and logs only after spoken confirmation',async()=>{
+    voiceCapability.mockResolvedValue(true); voiceRecognize.mockResolvedValueOnce(['55 kg 10 reps RPE 8']).mockResolvedValueOnce(['confirm'])
+    await open(); await click(sheetContainer,'Hands-free: speak set, then confirm aloud')
+    expect(row().done).toBe(false)
+    expect(voiceRecognize).toHaveBeenCalledTimes(1)
+    await act(async()=>vi.advanceTimersByTimeAsync(2000))
+    expect(voiceRecognize).toHaveBeenCalledTimes(2)
+    expect(row()).toMatchObject({w:55,r:10,rpe:8,done:true})
+  })
+  it('cancellation between captures prevents the second microphone session',async()=>{
+    voiceCapability.mockResolvedValue(true); voiceRecognize.mockResolvedValueOnce(['55 kg 10 reps'])
+    await open(); await click(sheetContainer,'Hands-free: speak set, then confirm aloud')
+    await click(sheetContainer,'Cancel spoken confirmation')
+    await act(async()=>vi.advanceTimersByTimeAsync(2000))
+    expect(voiceRecognize).toHaveBeenCalledTimes(1)
+    expect(row().done).toBe(false)
+  })
+  it('ambiguous spoken confirmation cannot log a set',async()=>{
+    voiceCapability.mockResolvedValue(true); voiceRecognize.mockResolvedValueOnce(['55 kg 10 reps']).mockResolvedValueOnce(['confirm','cancel'])
+    await open(); await click(sheetContainer,'Listen for set command'); await click(sheetContainer,'Listen for “confirm” or “cancel”')
+    expect(row().done).toBe(false)
+    expect(sheetContainer.textContent).toContain('Confirmation not understood')
+  })
+  it('a late result after Stop cannot create a review or log anything',async()=>{
+    voiceCapability.mockResolvedValue(true); let resolve
+    voiceRecognize.mockImplementation(()=>new Promise(r=>{resolve=r}))
+    await open(); await click(sheetContainer,'Listen for set command')
+    await click(sheetContainer,'Stop microphone'); expect(cancelVoice).toHaveBeenCalled()
+    await act(async()=>resolve(['55 kg 10 reps']))
+    expect(button(sheetContainer,'Confirm and log set')).toBeUndefined()
+    expect(row().done).toBe(false)
+  })
+})
