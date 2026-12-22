@@ -162,4 +162,10 @@
     <string name="motion_changed">Set changed. Nothing was logged.</string>
     <string name="motion_left">Left arm</string>
     <string name="motion_right">Right arm</string>
+    <string name="motion_pause">Pause estimate</string>
+    <string name="motion_resume">Resume estimate</string>
+    <string name="motion_paused_hint">Motion capture paused. Return to the calibrated starting position before resuming.</string>
+    <string name="motion_discarded">%1$d incomplete or out-of-range cycles ignored.</string>
+    <string name="motion_reuse">Reuse calibration</string>
+    <string name="motion_reuse_hint">Same exercise, wrist and starting position? Reuse this workout’s recent calibration.</string>
 </resources>

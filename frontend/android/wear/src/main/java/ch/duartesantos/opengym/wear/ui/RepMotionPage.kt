@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +26,8 @@ import ch.duartesantos.opengym.wear.R
 
 import kotlinx.coroutines.delay
 
-private enum class Capture { IDLE, CALIBRATE, READY, COUNT, REVIEW }
+private val sessionCalibrationCache=RepCalibrationCache()
+private enum class Capture { IDLE, CALIBRATE, READY, COUNT, PAUSED, REVIEW }
 
 @Composable
 fun RepMotionPage(onScreen: Boolean) {
@@ -66,10 +68,17 @@ fun RepMotionPage(onScreen: Boolean) {
     val recording=phase==Capture.CALIBRATE || phase==Capture.COUNT
     fun finishCalibration() {
         calibration=MotionRepCalibration.fit(samples); samples.clear()
+        calibration?.let { cal -> owner?.let { sessionCalibrationCache.put(it,cal,SystemClock.elapsedRealtime()) } }
         phase=if(calibration!=null)Capture.READY else Capture.IDLE
         notice=if(calibration==null)R.string.motion_calibration_error else 0
     }
-    fun finishCount() { review=estimate.coerceIn(0,200); phase=Capture.REVIEW }
+    fun finishCount() { counter?.resetMotion(); review=estimate.coerceIn(0,200); phase=Capture.REVIEW }
+    fun pauseCount() { counter?.resetMotion(); phase=Capture.PAUSED }
+    // Bound the whole capture session across pauses, not a fresh ten minutes on each resume.
+    val captureStarted=phase==Capture.COUNT || phase==Capture.PAUSED
+    LaunchedEffect(captureStarted,allowed,owner) {
+        if(allowed && captureStarted) { delay(MotionRepCalibration.MAX_COUNT_MS); finishCount() }
+    }
     // Explicit capture only, stopped with page change, background, ambient, rest, owner or timeout.
     DisposableEffect(allowed, phase, owner, sensor) {
         if(!allowed || !recording || sensor==null) {
@@ -98,7 +107,6 @@ fun RepMotionPage(onScreen: Boolean) {
     }
     LaunchedEffect(phase,allowed,owner) {
         if(allowed && phase==Capture.CALIBRATE) { delay(MotionRepCalibration.MAX_CALIBRATION_MS); finishCalibration() }
-        if(allowed && phase==Capture.COUNT) { delay(MotionRepCalibration.MAX_COUNT_MS); finishCount() }
     }
     val list=rememberTransformingLazyColumnState()
     OgList(state=list, modifier=Modifier.fillMaxSize(), contentPadding=PaddingValues(horizontal=12.dp,vertical=28.dp),
@@ -113,7 +121,16 @@ fun RepMotionPage(onScreen: Boolean) {
             when(phase) {
                 Capture.IDLE -> {
                     item { Quiet(stringResource(R.string.motion_calibrate_hint),12.sp,lines=6) }
-                    item { PrimaryButton(stringResource(R.string.motion_calibrate),Modifier.fillMaxWidth(), enabled=allowed) { samples.clear(); notice=0; phase=Capture.CALIBRATE } }
+                    val cached=sessionCalibrationCache.get(owner,SystemClock.elapsedRealtime())
+                    if(cached!=null) item {
+                        Quiet(stringResource(R.string.motion_reuse_hint),12.sp,lines=4)
+                        RowButton(stringResource(R.string.motion_reuse),Modifier.fillMaxWidth(),enabled=allowed) {
+                            // Check again at the moment of use because the calibration may have expired.
+                            calibration=sessionCalibrationCache.get(owner,SystemClock.elapsedRealtime())
+                            if(calibration!=null) { notice=0; phase=Capture.READY }
+                        }
+                    }
+                    item { PrimaryButton(stringResource(R.string.motion_calibrate),Modifier.fillMaxWidth(), enabled=allowed) { sessionCalibrationCache.discard(owner); samples.clear(); notice=0; phase=Capture.CALIBRATE } }
                 }
                 Capture.CALIBRATE -> {
                     item { Quiet(stringResource(R.string.motion_calibrating),12.sp,lines=4) }
@@ -122,15 +139,24 @@ fun RepMotionPage(onScreen: Boolean) {
                 Capture.READY -> {
                     item { Quiet(stringResource(R.string.motion_ready_hint),12.sp,lines=4) }
                     item { PrimaryButton(stringResource(R.string.motion_start),Modifier.fillMaxWidth(),enabled=allowed) { counter=calibration?.let{ MotionRepCounter(it) };estimate=0; phase=Capture.COUNT } }
-                    item { RowButton(stringResource(R.string.motion_recalibrate),Modifier.fillMaxWidth()) { cancelCapture() } }
+                    item { RowButton(stringResource(R.string.motion_recalibrate),Modifier.fillMaxWidth()) { sessionCalibrationCache.discard(owner); cancelCapture() } }
                 }
                 Capture.COUNT -> {
                     item { Quiet(stringResource(R.string.motion_counting),12.sp) }
                     item { Text(estimate.toString(),fontSize=34.sp,style=Og.Number) }
+                    item { RowButton(stringResource(R.string.motion_pause),Modifier.fillMaxWidth()) { pauseCount() } }
                     item { PrimaryButton(stringResource(R.string.motion_review),Modifier.fillMaxWidth()) { finishCount() } }
+                }
+                Capture.PAUSED -> {
+                    item { Quiet(stringResource(R.string.motion_paused_hint),12.sp,lines=4) }
+                    item { Text(estimate.toString(),fontSize=34.sp,style=Og.Number) }
+                    item { PrimaryButton(stringResource(R.string.motion_resume),Modifier.fillMaxWidth(),enabled=allowed) { phase=Capture.COUNT } }
+                    item { RowButton(stringResource(R.string.motion_review),Modifier.fillMaxWidth()) { finishCount() } }
                 }
                 Capture.REVIEW -> {
                     item { Quiet(stringResource(R.string.motion_review_hint),12.sp,lines=6) }
+                    val interrupted=counter?.interruptedExcursions?:0
+                    if(interrupted>0) item { Quiet(stringResource(R.string.motion_discarded,interrupted),12.sp,lines=3) }
                     item {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically) {
                             RowButton("−",Modifier.weight(1f)) { review=(review-1).coerceAtLeast(0) }

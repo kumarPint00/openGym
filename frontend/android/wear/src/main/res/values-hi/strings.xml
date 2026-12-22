@@ -161,4 +161,10 @@
     <string name="motion_changed">सेट बदल गया। कुछ भी दर्ज नहीं हुआ।</string>
     <string name="motion_left">बायाँ हाथ</string>
     <string name="motion_right">दायाँ हाथ</string>
+    <string name="motion_pause">अनुमान रोकें</string>
+    <string name="motion_resume">अनुमान जारी रखें</string>
+    <string name="motion_paused_hint">गति कैप्चर रुका है। जारी रखने से पहले कैलिब्रेट की गई शुरुआती स्थिति में लौटें।</string>
+    <string name="motion_discarded">%1$d अधूरे या सीमा से बाहर के चक्र छोड़े गए।</string>
+    <string name="motion_reuse">कैलिब्रेशन फिर उपयोग करें</string>
+    <string name="motion_reuse_hint">समान व्यायाम, कलाई और शुरुआती स्थिति? इस वर्कआउट का हालिया कैलिब्रेशन उपयोग करें।</string>
 </resources>
