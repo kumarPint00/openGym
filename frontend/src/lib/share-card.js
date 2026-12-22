@@ -291,7 +291,7 @@ export function customPalette(base, { template = 'classic', bg = 'auto', ink = '
  * weight, size)` a width in px, `map` { aspect } of one body view or null, `photo` true when a
  * photo is behind the photo template. Returns { width, height, transparent, items }.
  */
-export function layoutShareCard(model, { template = 'classic', format = 'story', show = shownElements(), measure, rtl = false, map = null, photo = false, full = null }) {
+export function layoutShareCard(model, { template = 'classic', format = 'story', show = shownElements(), measure, rtl = false, map = null, photo = false, full = null, achievement = null }) {
   const tpl = SHARE_TEMPLATES.includes(template) ? template : 'classic'
   const F = SHARE_FORMATS[format] || SHARE_FORMATS.story
   const width = F.width
@@ -300,6 +300,7 @@ export function layoutShareCard(model, { template = 'classic', format = 'story',
   ctx.stats = model.stats.filter(s => show[s.id] !== false && !(s.id === 'prs' && !show.prs))
   ctx.hasMap = !!(map && model.levels && show.map)
   ctx.aspect = map?.aspect || 1.76
+  if (achievement && (tpl === 'classic' || tpl === 'photo')) return achievementLayout(ctx, F, tpl, achievement, photo)
   if (tpl === 'sticker') return stickerLayout(ctx)
   if (tpl === 'full') return fullLayout({ ...ctx, small: false }, full || [])
   const height = F.height
@@ -311,6 +312,64 @@ export function layoutShareCard(model, { template = 'classic', format = 'story',
   items.push({ kind: 'bg', w: width, h: height })
   items.push({ kind: 'glow', x: rtl ? width * 0.1 : width * 0.9, y: F.top * 0.4, r: width * 0.95 })
   return pageLayout(ctx, items, F, height, tpl)
+}
+
+// Dedicated VITAL achievement poster. The selected metric still obeys the editor's existing
+// element switches. For photo overlays a full scrim keeps the centered headline readable; the
+// owner's image is still placed with the same local pan/zoom controls.
+function achievementLayout(ctx, F, tpl, card, photo) {
+  const { width, rtl, inner, show, model } = ctx
+  const height = F.height, bottom = height - F.bottom
+  const items = tpl === 'photo'
+    ? [{ kind: 'photo', x: 0, y: 0, w: width, h: height, empty: !photo }, { kind: 'achievement-shade', w: width, h: height }]
+    : [{ kind: 'bg', w: width, h: height }, { kind: 'glow', x: width * 0.81, y: F.top, r: width * 1.2 }]
+  const allowed = show[card.metric] !== false
+  const small = ctx.small
+  let y = F.top + 40
+  const centered = (str, max, weight, color, lines = 1, min = Math.round(max * 0.64)) => {
+    if (!str) return
+    const size = lines === 1 ? fitSize(str, inner, ctx.measure, weight, max, min) : max
+    for (const line of wrapText(str, inner, x => ctx.measure(x, weight, size), lines)) {
+      items.push({ kind: 'text', text: line, x: width / 2, y: y + size, size, weight, color, anchor: 'center' })
+      y += lh(size)
+    }
+  }
+  items.push({ kind: 'bar', x: width / 2 - 62, y: F.top + 8, w: 124, h: 12 })
+  if (allowed && (card.id === 'streak' || card.id === 'records')) {
+    const size = small ? 84 : 116
+    items.push({ kind: card.id === 'streak' ? 'flame' : 'trophy', x: (width - size) / 2, y, size })
+    y += size + 20
+  }
+  if (allowed && card.id === 'volume') {
+    const size = small ? 100 : 164
+    items.push({ kind: 'achievement-plates', x:width / 2, y:y + size / 2, size })
+    y += size + 28
+  }
+  centered(card.title, small ? 52 : 70, 700, 'label', 2)
+  if (allowed) {
+    if (card.value) { y += 12; centered(card.value, small ? 102 : card.id === 'volume' || card.id === 'streak' || card.id === 'records' ? 156 : 116, 800, 'accText') }
+    if (card.detail) { y += 8; centered(card.detail, small ? 32 : 38, 500, 'label2', 2) }
+  }
+  if (card.id === 'summary' && card.stats) {
+    const statsCtx = { ...ctx, stats: card.stats.filter(s => show[s.id] !== false) }
+    if (statsCtx.stats.length) y = tiles(statsCtx, items, y + 24)
+  }
+  if (allowed && card.id === 'muscles' && ctx.hasMap) y = mapItems(ctx, items, y + 22, small ? 290 : 410)
+  if (allowed && card.names?.length) {
+    const names = joinLines(card.names.slice(0, 6), inner, x => ctx.measure(x, 600, 32), 2)
+    y += 18
+    for (const row of names) centered(row, 32, 600, 'label')
+  }
+  if (allowed && card.note) { y += 14; centered(card.note, small ? 29 : 34, 500, 'label2', 2) }
+  // The workout date is separate from the achievement itself, and is never required to share.
+  if (show.date && model.date) { y += 18; if (y + 36 < bottom - (show.logo ? 88 : 0)) centered(model.date, 30, 500, 'label2') }
+  // Move the bounded text/map stack down into the safe area; the poster's brand is always a
+  // separate footer and never covers a date or muscle label.
+  const contentEnd = bottom - (show.logo ? 90 : 0)
+  const shift = Math.max(0, Math.floor((contentEnd - y) / 2))
+  if (shift) for (const item of items) if (Number.isFinite(item.y) && !['bg','glow','photo','achievement-shade'].includes(item.kind)) item.y += shift
+  if (show.logo) items.push({ kind:'text', text:'VITAL', x:width / 2, y:bottom - 8, size:42, weight:800, color:'accText', anchor:'center', track:0.12 })
+  return { width, height, rtl, transparent:false, items, left:[] }
 }
 
 const lh = size => Math.round(size * 1.28)
@@ -818,6 +877,24 @@ export function drawShareCard(ctx, layout, colors, { map = null, photo = null, f
         }
         break
       }
+      case 'achievement-plates': {
+        // Original schematic weight-plate emblem (not a literal count or a copied illustration).
+        const { x, y, size } = item
+        ctx.save()
+        ctx.strokeStyle = colors.accText || colors.acc
+        ctx.fillStyle = colors.tile
+        ctx.lineWidth = Math.max(4, size * 0.04)
+        for (const [offset, r] of [[-0.5, 0.34], [0.5, 0.34], [0, 0.45]]) {
+          ctx.beginPath(); ctx.arc(x + size * offset, y, size * r, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+          ctx.beginPath(); ctx.arc(x + size * offset, y, size * 0.10, 0, Math.PI * 2); ctx.stroke()
+        }
+        ctx.restore()
+        break
+      }
+      case 'achievement-shade':
+        ctx.fillStyle = 'rgba(0,0,0,0.66)'
+        ctx.fillRect(0, 0, item.w, item.h)
+        break
       case 'shade': {
         const k = photo?.image ? (photo.shade ?? 0.7) : 0.6
         const g = ctx.createLinearGradient(0, item.y0, 0, item.y1)

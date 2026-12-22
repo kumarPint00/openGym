@@ -139,10 +139,12 @@ export function workoutPhotos(w) {
   return workoutMediaOf(w).map(m => (m.kind === 'image' ? { key: m.hash, file: m, ref: m } : m.poster ? { key: m.poster.hash, file: m.poster, ref: m } : null)).filter(Boolean)
 }
 
-export default function ShareWorkout({ w, close }) {
+export default function ShareWorkout({ w, close, initialAchievement = null }) {
   const st = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const [pref, setPref] = useState(readSharePref)
+  const [pref, setPref] = useState(() => initialAchievement ? { ...readSharePref(), template: 'classic' } : readSharePref())
+  const [achievementOn, setAchievementOn] = useState(!!initialAchievement)
+  const achievement = achievementOn && ['classic', 'photo'].includes(pref.template) ? initialAchievement : null
   const [photo, setPhoto] = useState(null)       // { image, width, height, shade, key }
   const [pan, setPan] = useState({ x: 0, y: 0, zoom: 1 })
   const [body, setBody] = useState(null)
@@ -191,7 +193,7 @@ export default function ShareWorkout({ w, close }) {
     const measure = (text, weight, size) => { ctx.font = `${weight} ${size}px ${CARD_FONT}`; return ctx.measureText(String(text)).width }
     const layout = layoutShareCard(model, {
       template: pref.template, format: pref.format, show, measure, rtl: isRtl(),
-      map: shape ? { aspect: viewAspect(shape.front) } : null, photo: !!photo, full,
+      map: shape ? { aspect: viewAspect(shape.front) } : null, photo: !!photo, full, achievement,
     })
     const cut = (layout.left || []).join(',')
     if (cut !== leftOut) setLeftOut(cut)
@@ -286,7 +288,7 @@ export default function ShareWorkout({ w, close }) {
     setBusy(true)
     const blob = await toPng(canvasRef.current)
     if (!blob) { toast(t('Could not create the image')); setBusy(false); return }
-    const done = await how(blob, `opengym-workout-${day}${pref.template === 'sticker' ? '-sticker' : isFull ? '-full' : ''}.png`, w.name || 'openGym', toast)
+    const done = await how(blob, achievement ? `vital-workout-${day}-${achievement.id}.png` : `opengym-workout-${day}${pref.template === 'sticker' ? '-sticker' : isFull ? '-full' : ''}.png`, w.name || 'openGym', toast)
     setBusy(false)
     if (done !== false) close?.()
   }
@@ -301,11 +303,11 @@ export default function ShareWorkout({ w, close }) {
   // The Full workout picture lists every exercise anyway, and has no map or streak.
   const notOnFull = new Set(['exercises', 'map', 'streak'])
   const elements = [
-    ['title', t('Title'), !!model.title], ['date', t('Date'), !!model.date],
-    ['duration', t('Duration'), model.stats.some(s => s.id === 'duration')], ['volume', t('Volume'), true], ['sets', t('Sets'), true],
+    ['title', t('Title'), !!model.title || achievement?.id === 'summary'], ['date', t('Date'), !!model.date],
+    ['duration', t('Duration'), model.stats.some(s => s.id === 'duration') || achievement?.id === 'summary'], ['volume', t('Volume'), true], ['sets', t('Sets'), true],
     ['prs', t('PRs'), true], ['exercises', t('Exercises'), model.lifts.length > 0], ['map', t('Muscle map'), !!model.levels],
     ['streak', t('Streak'), model.streak > 0], ['hr', t('Heart rate'), !!model.hr], ['logo', t('Logo'), true],
-  ].filter(e => e[2] && !(isFull && notOnFull.has(e[0])))
+  ].filter(e => e[2] && !(isFull && notOnFull.has(e[0])) && (!achievement || ['date','logo',achievement.metric,...(achievement.stats || []).map(s => s.id)].includes(e[0])))
 
   const sticker = pref.template === 'sticker'
   const acc = currentAccent()
@@ -320,7 +322,14 @@ export default function ShareWorkout({ w, close }) {
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
     </div>
 
-    <Segmented className="sharew-tpl" value={pref.template} onChange={template => set({ template })}
+    {initialAchievement && <div className="vital-achievement-share-choice">
+      <div className="small muted">{t('Share design')}</div>
+      <Segmented value={achievementOn ? 'achievement' : 'workout'} onChange={value => { setAchievementOn(value === 'achievement'); if (value === 'achievement' && !['classic','photo'].includes(pref.template)) set({ template: 'classic' }) }}
+        options={[{ value: 'achievement', label: initialAchievement.title }, { value: 'workout', label: t('Workout details') }]} />
+      {achievement && <p className="small muted sharew-hint">{t('Choose Classic or Photo for this achievement. Nothing is shared until you choose Share or Save image.')}</p>}
+    </div>}
+
+    <Segmented className="sharew-tpl" value={pref.template} onChange={template => { if (!['classic','photo'].includes(template)) setAchievementOn(false); set({ template }) }}
       options={[
         { value: 'classic', label: t('Classic') }, { value: 'photo', label: t('Photo') },
         { value: 'lifts', label: t('Lifts') }, { value: 'sticker', label: t('Sticker') }, { value: 'full', label: t('All sets') },
