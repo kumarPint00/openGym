@@ -20,7 +20,7 @@ export const getMembers = () => api('/api/trainer/members?' + q({ today: todayIS
 export const photoBlob = (memberId, hash) => apiBlob('/api/trainer/member/photo?' + q({ id: memberId, hash }), { expectSize: 25 * 1048576 })
 export const getMember = (id, before) => api('/api/trainer/member?' + q({ id, before, today: todayISO() }))
 export const sendOps = (memberId, ops, message) => post('/api/trainer/ops', { memberId, ops, message })
-export const assignRoutine = ({ memberIds, routineId, day, message }) => post('/api/trainer/assign', { memberIds, routineId, day, message })
+export const assignRoutine = ({ memberIds, routineId, programmeId, day, message }) => post('/api/trainer/assign', { memberIds, routineId, programmeId, day, message })
 export const commentOn = (memberId, workoutId, text) => post('/api/trainer/comment', { memberId, workoutId, text })
 export const makeCode = ({ gymId, maxUses, days }) => post('/api/trainer/codes', { gymId, maxUses, days })
 export const revokeCode = id => post('/api/trainer/codes/revoke', { id })
@@ -105,6 +105,7 @@ export const weekdayName = d => t(DAYN[d] || '')
 /** A change or suggestion in words: "New routine: Full body", "Weigh-in: 68.1 on 5 Nov". */
 export function changeText(s, unit = 'kg') {
   switch (s?.kind) {
+    case 'programme.put': return t('New programme: {0} ({1} weeks)',s.name,s.weeks)
     case 'routine.put': return s.isNew ? t('New routine: {0}', s.name) : t('Routine updated: {0}', s.name)
     case 'routine.remove': return t('Routine removed: {0}', s.name)
     case 'week.set': return s.name ? t('{0}: {1}', weekdayName(s.day), s.name) : t('{0}: rest day', weekdayName(s.day))

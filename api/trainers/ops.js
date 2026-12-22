@@ -30,9 +30,9 @@ export const OP_CATEGORY = {
   'workout.add': 'workouts', 'workout.edit': 'workouts',
   // Only the server makes these two, as part of assigning a routine (never from a request body):
   // the trainer's custom exercises the routine needs, and the routine put on a weekday.
-  'custom.put': 'plans', 'week.add': 'plans',
+  'custom.put': 'plans', 'week.add': 'plans', 'programme.put': 'plans',
 };
-const INTERNAL = new Set(['custom.put', 'week.add']);
+const INTERNAL = new Set(['custom.put', 'week.add', 'programme.put']);
 export const MAX_OPS = 20;
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -179,7 +179,7 @@ function setWeek(S, day, value, t) {
   if (value == null || (Array.isArray(value) && !value.length)) delete S.week[day]; else S.week[day] = value;
   noteEdited(S, `week.${day}`, t);
 }
-const snapshot = (S, l, key) => { const i = findIn(S, l, key); return i >= 0 ? clone(S[l][i]) : null; };
+const snapshot = (S, l, key) => { if (l === 'programmes') return isMap(S.programmes) && Object.hasOwn(S.programmes, key) ? clone(S.programmes[key]) : null; const i = findIn(S, l, key); return i >= 0 ? clone(S[l][i]) : null; };
 const newId = (prefix, rand) => prefix + rand(6).toString('hex');
 
 /**
@@ -250,6 +250,33 @@ export function applyOps(S, ops, { by, t, rand = crypto.randomBytes } = {}) {
         rec.summary = { kind: o.op, day: o.day, name: list(S, 'routines').find(r => r?.id === lastRoutine)?.name || '' };
         rec.touched.push({ list: 'week', key: String(o.day) });
         break;
+      }
+      case 'programme.put': {
+        const p = o.programme;
+        const unit = S.unit || 'kg';
+        if (unit !== o.unit || o.routines.some(r => r.ex.some(e => (S.exUnit?.[e.id] || unit) !== (o.exUnit?.[e.id] || o.unit)))) throw new OpError(409, 'unit-mismatch', 'Align weight units before assigning this programme.');
+        if (!isMap(S.programmes)) S.programmes = {};
+        const ridMap = new Map();
+        const exMap = new Map();
+        for (const c of o.customs) {
+          const id = newId('tc_', rand); exMap.set(String(c.id), id);
+          putEntry(S, 'customEx', id, { ...c, id, custom: true }, t);
+          rec.inverse.push({list:'customEx',key:id,value:null}); rec.touched.push({list:'customEx',key:id});
+        }
+        for (const r of o.routines) {
+          const id = newId('tr_', rand); ridMap.set(String(r.id), id);
+          const value = { ...r, id, ex: r.ex.map(e=>({...e,id:exMap.get(String(e.id)) || e.id})), ...(label?{_by:label}:{}) };
+          putEntry(S,'routines',id,value,t);
+          rec.inverse.push({list:'routines',key:id,value:null}); rec.touched.push({list:'routines',key:id});
+        }
+        const id = newId('tp_',rand);
+        const value = { id, name:p.name, at:t, weeks:p.weeks.map(w=>({...w,t:Object.fromEntries(Object.entries(w.t||{}).map(([k,v])=>{
+          const i=k.indexOf(':'); const ex=i<0?k:k.slice(i+1); const eid=exMap.get(ex)||ex;
+          return [i<0?eid:ridMap.get(k.slice(0,i))+':'+eid,v];
+        }))})), ...(p.sequence?{sequence:p.sequence.map(r=>r==='rest'?r:ridMap.get(r))}:{days:Object.fromEntries(Object.entries(p.days).map(([d,a])=>[d,a.map(r=>ridMap.get(r))]))}) };
+        S.programmes[id]=value; noteEdited(S,'programmes.'+id,t);
+        rec.inverse.push({list:'programmes',key:id,value:null}); rec.touched.push({list:'programmes',key:id});
+        rec.summary={kind:o.op,id,name:p.name,weeks:p.weeks.length}; break;
       }
       case 'custom.put': {
         // A custom exercise the member does not have yet; one they have keeps theirs.
@@ -331,6 +358,7 @@ export function fingerprintOf(S, touched) {
 export function applyRestores(S, restores, { t }) {
   for (const r of [...restores].reverse()) {
     if (r.list === 'week') setWeek(S, r.key, r.value, t);
+    else if (r.list === 'programmes') { if (S.programme?.id === r.key) throw new OpError(409, 'programme-running', 'End this programme before undoing it.'); if(!isMap(S.programmes)) S.programmes={}; if(r.value==null)delete S.programmes[r.key];else S.programmes[r.key]=clone(r.value); noteEdited(S,'programmes.'+r.key,t); }
     else if (r.list in LIST_KEY) putEntry(S, r.list, r.key, r.value, t);
   }
 }
@@ -339,3 +367,34 @@ export function applyRestores(S, restores, { t }) {
 export const customCopy = c => noMedia(c);
 /** A trainer's own routine as it travels to a member: the same cleaning a routine.put gets. */
 export const routineCopy = r => cleanRoutine(r);
+
+// Construct only a server-owned, bounded source block; no arbitrary client operations.
+export function programmeCopy(own,id) {
+  const src = isMap(own.programmes) && Object.hasOwn(own.programmes,id) ? own.programmes[id] : null;
+  if (!src || !idOk(id) || !Array.isArray(src.weeks) || !src.weeks.length || src.weeks.length>16) throw bad('Choose a valid 1–16 week programme.');
+  const name=text(src.name,80);if(!name)throw bad('Programme needs a name.');
+  const seq=Array.isArray(src.sequence)&&src.sequence.some(r=>r!=='rest')?src.sequence:null;
+  const days=seq?null:Object.fromEntries([0,1,2,3,4,5,6].map(d=>[d,[].concat(src.days?.[d]||[])]).filter(([d,a])=>a.length));
+  const schedule=seq||Object.values(days).flat();if(!schedule.length||schedule.length>64||schedule.some(r=>!idOk(r)))throw bad('Invalid programme schedule.');
+  const ids=[...new Set(schedule.filter(r=>r!=='rest').map(String))];if(!ids.length||ids.length>24)throw bad('Choose 1–24 routines.');
+  const routines=ids.map(id=>{const r=(own.routines||[]).find(x=>String(x.id)===id);return {...cleanRoutine(r),id}});
+  const exerciseIds=new Set(routines.flatMap(r=>r.ex.map(e=>String(e.id))));
+  const weeks=src.weeks.map(w=>{
+    const out={}; if(w?.deload===true)out.deload=true; if(typeof w?.rpe==='number'&&finite(w.rpe,6,10))out.rpe=w.rpe;
+    const targets=Object.entries(w?.t||{});if(targets.length>200)throw bad('Too many targets.');
+    out.t={};for(const [key,v] of targets){
+      const i=key.indexOf(':');const rid=i<0?null:key.slice(0,i),ex=i<0?key:key.slice(i+1);
+      if(['__proto__','constructor','prototype'].includes(key)||!exerciseIds.has(ex)||(rid&&!ids.includes(rid)))continue;
+      const target={};if(typeof v?.pct==='number'&&finite(v.pct,30,110))target.pct=v.pct;if(typeof v?.rpe==='number'&&finite(v.rpe,6,10))target.rpe=v.rpe;
+      if(Object.keys(target).length)out.t[key]=target;
+    } return out;
+  });
+  const customs=(own.customEx||[]).filter(c=>exerciseIds.has(String(c.id))).map(customCopy);
+  const unit=own.unit||'kg'; if(!['kg','lb'].includes(unit))throw bad('Invalid weight unit.');
+  const exUnit=Object.fromEntries([...exerciseIds].filter(id=>['kg','lb'].includes(own.exUnit?.[id])).map(id=>[id,own.exUnit[id]]));
+  // Custom exercise copies must not inherit a unit override that only exists on the trainer.
+  if(customs.some(c=>exUnit[c.id]&&exUnit[c.id]!==unit))throw bad('Custom exercise overrides must match the programme unit.');
+  const result={op:'programme.put',programme:{name,weeks,...(seq?{sequence:seq.map(String)}:{days:Object.fromEntries(Object.entries(days).map(([d,a])=>[d,a.map(String)]))})},routines,customs,unit,exUnit};
+  if(JSON.stringify(result).length>400000)throw bad('Programme is too large.');
+  return result;
+}

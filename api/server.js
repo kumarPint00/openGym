@@ -1,3 +1,4 @@
+import { socialRoutes, createSocialStore } from './vital-social.js';
 import { accountabilityRoutes, createAccountabilityStore } from './vital-accountability.js';
 import { createVitalJournalStore, validWellnessDate } from './vital-journal.js';
 /* opengym-api — passkey (WebAuthn) auth + per-user state storage for openGym
@@ -227,7 +228,8 @@ const org = createOrgStore({ file: path.join(DATA, 'org.json'), leadMode: TRAINE
 const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0) });
 const perms = createPermissions({
   org, userById: id => db.users.find(u => u.id === id) || null, isAdmin, isOwner,
-  flags: () => ({ trainers: TRAINERS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on })
+  flags: () => ({ trainers: TRAINERS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on }),
+  socialBlocked: (a,b) => social.isBlocked(a,b)
 });
 const budgets = createBudgets();
 const codeGuard = createCodeGuard();
@@ -250,6 +252,11 @@ const vitalJournalOn = /^(1|true|on)$/i.test(process.env.VITAL_WELLNESS_SYNC || 
 const vitalJournal = createVitalJournalStore(DATA, atomicWrite);
 const accountabilityOn = /^(1|true|on)$/i.test(process.env.VITAL_ACCOUNTABILITY || '');
 const connectedOn = accountabilityOn && /^(1|true|on)$/i.test(process.env.VITAL_CONNECTED || '');
+const socialOn = /^(1|true|on)$/i.test(process.env.VITAL_SOCIAL || '');
+const social = createSocialStore(DATA, atomicWrite, id => db.users.find(u => u.id === id), Date.now, socialOn);
+const sweepSocial = () => { try { social.sweep(); } catch { console.error('social cleanup failed'); } };
+sweepSocial();
+if (socialOn) setInterval(sweepSocial, 60 * 60 * 1000).unref();
 const accountability = createAccountabilityStore(DATA, atomicWrite, id => db.users.find(u => u.id === id), Date.now, connectedOn);
 // Clear private sessions at startup even when both flags have been switched off.
 const sweepAccountability = () => { try { accountability.sweep(); } catch { console.error('private accountability cleanup failed'); } };
@@ -1634,6 +1641,7 @@ function removeAccount(u) {
   // The training history and any Coach credential of theirs, both outside db.json.
   try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
   try { vitalJournal.remove(u.id); } catch (e) { console.error('could not remove private journal for', u.id, e.code || 'error'); }
+  try { social.remove(u.id); } catch { console.error('could not remove social records'); }
   try { accountability.remove(u.id); } catch { console.error('could not remove private accountability records'); }
   stateCache.delete(u.id);
   stateSummaries.delete(u.id);
@@ -2638,6 +2646,7 @@ const routes = {
       ...(vitalJournalOn && readSession(req) ? { vital_wellness_sync: true } : {}),
       ...(accountabilityOn && readSession(req) ? { vital_accountability: true } : {}),
       ...(connectedOn && readSession(req) ? { vital_connected: true } : {}),
+      ...(socialOn && readSession(req) ? { vital_social: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),
@@ -3201,6 +3210,7 @@ const routes = {
     notePull(user);
     json(res, 200, { state: forClient(state), rev: state?._rev || 0 });
   },
+  ...(socialOn ? socialRoutes({ store: social, json, readBody, readSession, wrongAccount, mismatch: ACCOUNT_MISMATCH }) : {}),
   ...(accountabilityOn ? accountabilityRoutes({ store: accountability, json, readBody, readSession, wrongAccount, mismatch: ACCOUNT_MISMATCH }) : {}),
   // Just the revision: the client asks this every half minute while it is open and on every
   // return to the foreground, and fetches the document only when the number moved — a signed-in

@@ -1,6 +1,7 @@
 import { useVitalWellnessSync } from './lib/use-vital-wellness-sync.js'
 import VitalWorkoutWizardPage from './components/VitalWorkoutWizard.jsx'
 import VitalAccountability from './views/VitalAccountability.jsx'
+import VitalSocial from './views/VitalSocial.jsx'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEMO } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
@@ -448,6 +449,7 @@ function Shell() {
       <Route path="/saved" element={<VitalSaved />} />
       <Route path="/private-sync" element={<VitalPrivateSync />} />
       <Route path="/accountability" element={<VitalAccountability />} />
+      <Route path="/social" element={<VitalSocial />} />
       <Route path="/private-coaching" element={<VitalPrivateCoaching />} />
       <Route path="/explore" element={<Explore />} />
       <Route path="/history" element={<History />} />

@@ -31,7 +31,7 @@ const YES = (level = 'apply', via = null) => ({ ok: true, level, reason: null, s
 const LEVEL_NAMES = ['off', 'view', 'suggest', 'apply'];
 const DATA_ACTIONS = { view: 1, suggest: 2, apply: 3, comment: 1 };
 
-export function createPermissions({ org, userById, isAdmin, isOwner = () => false, flags = () => ({}) }) {
+export function createPermissions({ org, userById, isAdmin, isOwner = () => false, flags = () => ({}), socialBlocked = () => false }) {
   const o = () => org.get();
   const usable = u => !!u && !u.disabled;
   const live = r => !r.until;
@@ -84,6 +84,7 @@ export function createPermissions({ org, userById, isAdmin, isOwner = () => fals
     const gid = item ? item.gymId || null : subject?.gymId || null;
     if (gid && !activeGym(gid)) return NO('not-found', 404);
     const ownsIt = !!item && item.owner === actor.id;
+    if (item && !ownsIt && !isAdmin(actor) && ['library:read', 'library:import'].includes(action) && socialBlocked(actor.id, item.owner)) return NO('not-found', 404);
     const seesGym = !gid || inGym(gid, actor.id) || isAdmin(actor);
     switch (action) {
       case 'library:read':

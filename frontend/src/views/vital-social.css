@@ -1,0 +1,11 @@
+.vital-social .hdr { flex-wrap: wrap; gap: .5rem; }
+.vital-social .card { margin-block: .8rem; overflow-wrap: anywhere; }
+.vital-social-tabs { display: flex; gap: .4rem; flex-wrap:wrap; padding-block:.6rem; }
+.vital-social form { display:grid; gap:.65rem; }
+.vital-social label { display:grid; gap:.3rem; margin-block:.6rem; font-weight:600; }
+.vital-social input,.vital-social select,.vital-social textarea { width:100%; max-width:100%; min-width:0; box-sizing:border-box; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:.65rem; font:inherit; }
+.vital-social textarea { min-height:80px; resize:vertical; }
+.vital-social .vital-social-row { border-top:1px solid var(--line); padding-block:.7rem; }
+.vital-social .vital-social-thread { max-height:45vh; overflow:auto; }
+.vital-social li { margin-block:.5rem; }
+.vital-social .btn { margin-block:.15rem; white-space:normal; max-width:100%; }

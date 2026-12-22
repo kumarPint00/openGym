@@ -2534,6 +2534,56 @@ paths:
         '429': { description: Request rate limit reached. }
         '503': { description: Private accountability storage unavailable. }
 
+  /api/vital/social:
+    get:
+      tags: [data]
+      summary: Read the caller's scoped social profile, follows, feed, messages and groups
+      description: Optional, authenticated, no-store, requires VITAL_SOCIAL=on. Public profiles are public only to opted-in signed-in users of the same server.
+      responses:
+        '200': { description: Caller-scoped social state or no profile. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Feature off. }
+        '409': { description: Account mismatch. }
+        '429': { description: Rate limited. }
+        '503': { description: Storage unavailable. }
+    post:
+      tags: [data]
+      summary: Explicitly change private social state
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [profile, disable, code, closeCode, follow, followCode, acceptFollow, rejectFollow, unfollow, removeFollower, block, unblock, post, withdrawPost, message, withdrawMessage, groupCreate, groupInvite, groupAccept, groupLeave, groupRemove, groupEnd, groupProgress, groupClear, groupCheer, groupScore]
+                person: { type: string }
+                id: { type: string }
+                group: { type: string }
+                visibility: { type: string, enum: [private, public] }
+                bio: { type: string, maxLength: 240 }
+                text: { type: string, maxLength: 500 }
+                code: { type: string }
+                audience: { type: string, enum: [followers, public] }
+                kind: { type: string, enum: [room, challenge] }
+                title: { type: string, maxLength: 60 }
+                days: { type: integer, minimum: 0, maximum: 30 }
+                goal: { type: integer, minimum: 1, maximum: 30 }
+                done: { type: integer, minimum: 0, maximum: 200 }
+                total: { type: integer, minimum: 1, maximum: 200 }
+                cheer: { type: string, enum: [nice, keepGoing, wellDone] }
+      responses:
+        '200': { description: Updated caller-scoped state. }
+        '400': { description: Invalid action or fields. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Feature off or unavailable subject. }
+        '409': { description: Account mismatch. }
+        '429': { description: Rate or storage limit reached. }
+        '503': { description: Storage unavailable. }
+
   /api/data/rev:
     get:
       tags: [data]

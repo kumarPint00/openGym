@@ -23,7 +23,7 @@
 import { OrgError } from './org-store.js';
 import { CATEGORY_IDS, cleanScopes, rank } from './scopes.js';
 import { summarize, project, customNames, progressPhotos } from './projections.js';
-import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, OP_CATEGORY, customCopy, routineCopy } from './ops.js';
+import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, OP_CATEGORY, customCopy, routineCopy, programmeCopy } from './ops.js';
 import { originFor } from '../origin.js';
 
 const DAY = 86400000;
@@ -227,15 +227,15 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       if (!ids.length || ids.length > 50) return json(res, 400, { error: 'one to 50 members', code: 'members' });
       const own = state.read(user.id) || {};
       const src = (Array.isArray(own.routines) ? own.routines : []).find(r => r && String(r.id) === String(body.routineId));
-      if (!src) return json(res, 404, { error: 'no such routine of yours', code: 'no-routine' });
+      if (!src && body.programmeId == null) return json(res, 404, { error: 'no such routine of yours', code: 'no-routine' });
       const day = body.day == null || body.day === '' ? null : Number(body.day);
       if (day != null && !(Number.isInteger(day) && day >= 0 && day <= 6)) return json(res, 400, { error: 'day is 0 (Sunday) to 6', code: 'day' });
-      let routine;
-      try { routine = routineCopy(src); } catch (e) { if (opFail(res, e)) return; throw e; }
+      let routine, block;
+      try { if(body.programmeId != null){if(body.routineId!=null||day!=null)throw new OpError(400,'bad-op','Choose programme or routine.');block=programmeCopy(own,String(body.programmeId));routine={name:block.programme.name,ex:[]};}else routine = routineCopy(src); } catch (e) { if (opFail(res, e)) return; throw e; }
       const need = new Set(routine.ex.map(e => String(e.id)));
       const customs = (Array.isArray(own.customEx) ? own.customEx : []).filter(c => c && need.has(String(c.id))).map(customCopy);
-      const origin_ = originFor({ kind: 'trainer', id: user.id, sourceId: String(src.id), version: Number.isFinite(src._ts) ? 1 : undefined, by: user.name, server: origin });
-      const ops = [
+      const origin_ = originFor({ kind: 'trainer', id: user.id, sourceId: String(src?.id ?? body.programmeId), version: Number.isFinite(src?._ts) ? 1 : undefined, by: user.name, server: origin });
+      const ops = block ? [block] : [
         ...customs.map(exercise => ({ op: 'custom.put', exercise })),
         { op: 'routine.put', routine, origin: origin_ },
         ...(day != null ? [{ op: 'week.add', day }] : []),

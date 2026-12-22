@@ -8,6 +8,7 @@ import { t } from '../lib/i18n.js'
 import { fmtDate, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { renderQrToCanvas } from '../lib/qr.js'
 import { assignRoutine, assignOutcome, assignResult, commentOn, makeCode, makeGymCode, sendOps, trainerError, weekdayName, exName } from '../lib/trainer-api.js'
+import { programmesOf } from '../lib/programmes.js'
 import { MEASUREMENT_FIELDS } from '../lib/measurements.js'
 import { CATALOGUE, searchExercises } from '../lib/exercises.ts'
 import { Section, Row, SelectRow, Button, TextArea, TextField, NumberField, SearchField } from './ui.jsx'
@@ -87,6 +88,9 @@ export function AssignSheet({ members, close, done }) {
   const toast = useUI(s => s.toast)
   const S = useStore(s => s.S)
   const routines = (S.routines || []).filter(r => r && r.ex?.length)
+  const programmes = programmesOf(S)
+  const [mode,setMode]=useState('routine')
+  const [pid,setPid]=useState(programmes[0]?.id ?? null)
   const [rid, setRid] = useState(routines[0]?.id ?? null)
   const [day, setDay] = useState('')
   const [msg, setMsg] = useState('')
@@ -96,7 +100,7 @@ export function AssignSheet({ members, close, done }) {
   const n = plan.filter(p => p.outcome !== 'skipped').length
   const go = () => {
     setBusy(true)
-    assignRoutine({ memberIds: members.map(m => m.member.id), routineId: rid, day: day === '' ? null : +day, message: msg.trim() || undefined })
+    assignRoutine({ memberIds: members.map(m => m.member.id), ...(mode==='programme'?{programmeId:pid}:{routineId:rid,day:day===''?null:+day}), message: msg.trim() || undefined })
       .then(r => { toast(assignResult(r)); close(); done?.(r) })
       .catch(e => { setBusy(false); toast(trainerError(e)) })
   }
@@ -104,11 +108,13 @@ export function AssignSheet({ members, close, done }) {
     <p className="intg-lead">{t('Build the routine in your own Plan tab first. It goes out as a copy, yours stays yours.')}</p>
     <Button onClick={close}>{t('Close')}</Button></>
   return <>
-    <h3>{t('Assign a routine')}</h3>
+    <h3>{t('Assign a training plan')}</h3>
     <Section>
+      <SelectRow title={t('Type')} value={mode} options={[{value:'routine',label:t('Routine')},{value:'programme',label:t('Multi-week programme')}]} onChange={setMode}/>
+      {mode==='programme'?<><SelectRow title={t('Programme')} value={pid} options={programmes.map(p=>({value:p.id,label:p.name+' · '+p.weeks.length+' '+t('weeks')}))} onChange={setPid}/><p>{t('Build blocks in your own Plan first. Copies preserve progression, weekly targets and deloads. Members start them when ready. Weight units must match.')}</p></>:<>
       <SelectRow icon="dumbbell" iconTint="var(--acc)" title={t('Routine')} value={rid} options={routines.map(r => ({ value: r.id, label: r.name }))} onChange={setRid} />
       <SelectRow icon="calendar" iconTint="var(--orange)" title={t('On their week')} value={day}
-        options={[{ value: '', label: t('Not on a day') }, ...order.map(d => ({ value: String(d), label: t('Every {0}', weekdayName(d)) }))]} onChange={setDay} />
+        options={[{ value: '', label: t('Not on a day') }, ...order.map(d => ({ value: String(d), label: t('Every {0}', weekdayName(d)) }))]} onChange={setDay} /></>}
     </Section>
     <div className="intg-field" style={{ margin: '0 0 14px' }}>
       <label className="intg-label" htmlFor="tr-msg">{t('A word with it (optional)')}</label>
@@ -120,7 +126,7 @@ export function AssignSheet({ members, close, done }) {
         icon={p.outcome === 'applied' ? 'checkCircle' : p.outcome === 'suggested' ? 'lightbulb' : 'xmark'}
         iconTint={p.outcome === 'applied' ? 'var(--green)' : p.outcome === 'suggested' ? 'var(--orange)' : 'var(--grey)'} />)}
     </Section>
-    <Button variant="primary" disabled={busy || !n || rid == null} onClick={go}>{n ? t('Send to {0}', n) : t('Nobody can take it')}</Button>
+    <Button variant="primary" disabled={busy || !n || (mode==='programme'?pid==null:rid==null)} onClick={go}>{n ? t('Send to {0}', n) : t('Nobody can take it')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={close}>{t('Cancel')}</Button>
   </>

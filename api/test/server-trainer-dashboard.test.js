@@ -424,3 +424,18 @@ test('trainer and gym list views record bodyweight access in the sharing log', a
   assert.ok(lg.some(e => e.ev === 'access' && e.cat === 'bodyweight' && e.actor.kind === 'trainer' && e.actor.name === 'Marco'));
   assert.ok(lg.some(e => e.ev === 'access' && e.cat === 'bodyweight' && e.actor.kind === 'lead' && e.actor.name === 'Lena'));
 });
+
+test('multi-week coaching block: suggest with consent, accept, remap and undo; stranger cannot receive', async t=>{
+ const h=await start(t); const {call}=h;
+ await connected(h,{plans:'suggest',metrics:'view'});
+ const own=h.state('u_marco');
+ const saved=await call('u_marco','PUT','/api/data',{state:{...own,programmes:{p1:{id:'p1',name:'Coach block',days:{1:['m1']},weeks:[{rpe:8,t:{'m1:squat':{pct:70,rpe:8}}},{deload:true}]}}},baseRev:own._rev,stamped:true}); assert.equal(saved.status,200);
+ const assign=await call('u_marco','POST','/api/trainer/assign',{memberIds:['u_lea','u_tim'],programmeId:'p1'});
+ assert.equal(assign.status,200);assert.deepEqual(assign.body.results.map(x=>x.outcome),['suggested','skipped']);
+ assert.equal(h.state('u_lea').programmes,undefined);
+ const list=(await call('u_lea','GET','/api/sharing/inbox')).body;const item=list.items.find(x=>x.kind==='suggest');
+ assert.equal(item.summary[0].name,'Coach block');assert.equal(item.ops,undefined);
+ const accept=await call('u_lea','POST','/api/sharing/inbox/answer',{id:item.id,accept:true});assert.equal(accept.status,200);
+ const member=h.state('u_lea'),p=Object.values(member.programmes)[0];assert.equal(p.weeks.length,2);assert.equal(p.weeks[1].deload,true);assert.equal(p.weeks[0].t[p.days[1][0]+':squat'].pct,70);assert.equal(member.programme,undefined);
+ const un=await call('u_lea','POST','/api/sharing/undo',{id:accept.body.undoId});assert.equal(un.status,200);assert.deepEqual(h.state('u_lea').programmes,{});
+});
