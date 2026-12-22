@@ -13,7 +13,7 @@ assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/$/);
  await p.getByRole('button',{name:'People',exact:true}).click();
  }
  const [a,b,c]=pages;
- const go=async(p,tab)=>{await p.bringToFront();await p.reload();await p.getByRole('button',{name:tab,exact:true}).click()};
+ const go=async(p,tab)=>{await p.bringToFront();await p.goto(url+'#/social');await p.reload();await p.getByRole('button',{name:tab,exact:true}).click()};
  const directory=(p)=>p.locator('section.card').filter({has:p.getByRole('heading',{name:'Public profiles on your server'})});
  for(const [p,others] of [[a,[names[1],names[2]]],[b,[names[0]]],[c,[names[0]]]]){await go(p,'People');for(const other of others){await directory(p).locator('article').filter({hasText:other}).getByRole('button',{name:'Follow',exact:true}).click();}}
  await go(a,'Feed');await a.getByLabel('Caption').fill('Synthetic feed QA');await a.getByRole('button',{name:'Confirm publish snapshot'}).click();
