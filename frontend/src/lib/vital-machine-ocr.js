@@ -49,6 +49,9 @@ export async function scanMachinePhoto(file, { signal } = {}) {
           workerBlobURL:false,
           corePath:base+'tesseract-core-lstm.wasm.js',
           langPath:base,
+          // AAPT expands .gz assets in the Android APK, dropping the suffix.
+          // The same pinned language bytes are served uncompressed by Capacitor.
+          gzip: window.Capacitor?.getPlatform?.() !== 'android',
           cacheMethod:'none',
           errorHandler:e=>cancel(new Error(String(e))),
         })
