@@ -1,0 +1,21 @@
+# VITAL Personal 20076 — Android visual regression repair
+
+Base 20075: `2d1b47b04c91a1063e95efc632368dbf39bd384a`.
+Release source: `fc63e4003c667638ed83efba684fc651bde4a7dc` (production source last change `4d3767d2`; last commit test-only).
+User reported squeezed four- and six-programme shelves, fragmented words, missing Explore icon, overlong recovery list and action rows. This is a repair release, not feature expansion. No subscription, account, schema or workout-data changes.
+
+## Changes
+
+- Programme shelves use nonshrinking, horizontally scrollable cards rather than compressed implicit tracks. Editorial marks span the art; titles and thumbnails no longer collide. Search padding and 2+1 native select layout restore readable filters. Larger text gives cards appropriate width.
+- Navigation renders all five actual SVG icons; central Workout aligns with peers and keeps active state. Weekly summary, Home shortcuts, recovery estimates and status/action rows use consistent semantic surfaces and legible layouts.
+- You tabs wrap into two rows at large text; measures and profile controls adapt rather than compress. Exercise picker and review action footers mask the sheet's reserved bottom system inset. Finish date and workout type fit across the full phone width. Effort options wrap as whole labels, not broken words.
+
+## Verification
+
+- Full frontend regression on Mac: 1,081 files, 12,299 passed, one intentionally skipped, zero failures. The cloud initial run reported a search-count timeout; isolated six tests passed and full Mac suite with 20s limit passed. Subsequent presentation-only CSS refinements verified with 107 affected Home/navigation/programme tests and 22 sheet/picker tests; TypeScript and native locale checks passed. Prior source browser feature flows: 24/24.
+- Exact final compiled mobile assets: 160/160 browser screen/layout checks across 320, 360, 393, 430, 1440 px, eight combinations including 140% font and light theme, exact final source. Initial Mac audit harness had lazy content and local server timeouts; corrected visible wait plus Vite preview, final all passed. Picker three actual-width flows passed with staged selection, no external writes and persistence. Hosted finish three width flows passed (disposable guest fixture, cancel/no write, correct edit/save once, opt-out, reload).
+- Android API 36, 1080x2340 at 440 dpi, same package and certificate upgraded from 20075 without uninstall. Real screenshots inspected: Home, programme search & filters, Train at home/Lift technique (horizontal swipe showed later cards), Workout recovery, all You tabs at system font scale 1.4, active logger, visual picker, finish review, effort labels and celebration. Initial SwiftShader emulator reproduced Home raster tile duplication even after simplifying paint; identical APK on host/Metal hardware-backed emulator rendered cleanly including cold launch and repeated navigation. Documented as renderer-specific observation, not proof of physical device compatibility. Font scale restored to 1.2 and only synthetic QA emulator stopped.
+- Preserved two existing synthetic workouts (156 minutes, 260 kg) across upgrade; resumed and saved third synthetic set 5 kg x 10 = 50 kg; all three persisted on subsequent signed upgrade. No real records read or changed. Synthetic review and picker visual checks repeated on exact final signed APK, readable whole labels and footer clear of bottom gesture area. AndroidRuntime errors none in inspection. Native unit tests 160 app + 237 Wear = 397, offline assembly succeeded. Mobile bundle verified with 6554 stills and 6554 animations.
+- APK: com.kumarpint00.vital.personal / 1.4.7 / 20076, 236576944 bytes; SHA-256 `991f81677486e261fb9609ef2d6842d47c62ccfd5217ae09be26c6a7a237c939`; stable signing certificate SHA-256 `0b23c36a74c0c1fe743a5fe36eaad74271212a19d06ce499bf86589dd168dab6`. Archived exact bytes and regression evidence locally, same-key upgrade verified.
+
+No production deployment or paid service. Physical Samsung handset/Fit3/Health Connect/vendor sync, real Lyfta exports, hardware local AI and Apple Watch remain unverified; user acceptance on own handset still needed. No claim of perfect rendering on every device.
