@@ -273,7 +273,8 @@ function Consent({ onAgree, onDecline }) {
   const config = useStore(s => s.config)
   const [info, setInfo] = useState(null)
   useEffect(() => { disclosure().then(setInfo).catch(() => {}) }, [])
-  const who = info?.payer === 'you'
+  const who = info?.payer === 'none' ? (info.providerLabel + ' ' + t('runs on this phone. No training information goes to a remote model, and there is no per-request charge.'))
+    : info?.payer === 'you'
     ? t('Sent straight to {0} with your own API key. You pay for every request.', info.host || info.providerLabel)
     : t('Sent to {0}, running on this server under the instance owner’s account.', (info?.provider === 'compatible' && info.host) || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider'))
   return <>

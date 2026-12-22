@@ -30,19 +30,20 @@ import openrouter from '../../../api/coach/core/adapters/openrouter.js'
 import compatible from '../../../api/coach/core/adapters/compatible.js'
 import { modelSubstitute, compatProfile, rememberCompatProfile } from '../../../api/coach/core/adapters/http.js'
 import { nativeFetch } from './capacitor-fetch.js'
-import { getApiKey } from './coach-secrets.js'
+import { getApiKey, secureGet } from './coach-secrets.js'
+import { NANO, NANO_MODEL, PHONE_SERVER, PHONE_SERVER_BASE, PHONE_KEY_ID, phoneProvider, phoneProviderName, nanoAdapter, phoneAdapter, nanoStatus, phoneServerCfg } from './coach-phone-ai.js'
 import { loadCoachDevice, saveCoachDevice, coachLimits } from './coach-device.js'
 import { planHash } from './coach.js'
 import { todayISO } from './format.ts'
 import { t, getLang } from './i18n.js'
 
-export const ADAPTERS = { anthropic, openai, gemini, minimax, openrouter, compatible }
+export const ADAPTERS = { anthropic, openai, gemini, minimax, openrouter, compatible, [NANO]: nanoAdapter, [PHONE_SERVER]: phoneAdapter }
 // Ten minutes for a cloud API: a thinking model can take several before its last word, and the
 // answer streams (#1035), so a long wait is a live connection, not a hung one. A model on
 // somebody's laptop is slower still, so the OpenAI-compatible endpoint gets the long budget.
 export const TIMEOUT_MS = 10 * 60000
 export const LOCAL_ENDPOINT_TIMEOUT_MS = 25 * 60000
-export const timeoutFor = provider => (provider === 'compatible' ? LOCAL_ENDPOINT_TIMEOUT_MS : TIMEOUT_MS)
+export const timeoutFor = provider => provider === NANO ? 180000 : provider === PHONE_SERVER ? 10 * 60000 : provider === 'compatible' ? LOCAL_ENDPOINT_TIMEOUT_MS : TIMEOUT_MS
 const PENDING_DAYS = 14
 const HANDLE_LENGTH = 16
 
@@ -67,8 +68,8 @@ export const guardedFetch = (url, init) => (phoneMayCall(url)
   ? nativeFetch(url, init)
   : Promise.reject(new Error(t('Plain http:// only works for an address on your home network, like 192.168.x.x, a .local name or a Tailscale 100.x address. Anything on the internet needs https://.'))))
 
-const cfgOf = d => ({ provider: d.provider, providerOptions: d.baseUrl ? { [d.provider]: { baseUrl: d.baseUrl } } : {} })
-const envOf = (d, key) => (key ? { [HTTP_PROVIDERS[d.provider].apiKeyEnv]: key } : {})
+const cfgOf = d => d.provider === PHONE_SERVER ? phoneServerCfg() : ({ provider: d.provider, providerOptions: d.baseUrl ? { [d.provider]: { baseUrl: d.baseUrl } } : {} })
+const envOf = (d, key) => d.provider === NANO ? {} : d.provider === PHONE_SERVER ? { OPENAI_COMPAT_API_KEY: key } : (key ? { [HTTP_PROVIDERS[d.provider].apiKeyEnv]: key } : {})
 
 function mintHandle() {
   const bytes = new Uint8Array(12)
@@ -144,7 +145,7 @@ export async function localScheduled(S, now = new Date()) {
   if (job || !cadence || cadence === 'off' || !S?.coach?.consent?.agreedAt) return null
   if (now.getTime() - scheduledFailAt < RETRY_AFTER_MS) return null
   const d = await loadCoachDevice()
-  if (d.mode !== 'byok' || !ADAPTERS[d.provider]) return null
+  if (d.mode !== 'byok' || !ADAPTERS[d.provider] || phoneProvider(d.provider)) return null
   // A proposal nobody has answered is not replaced by the next one, as on the server.
   if (d.pending && !(d.pending.expiresAt && d.pending.expiresAt < now.getTime())) return null
   const cap = await capState()
@@ -182,6 +183,10 @@ export async function localForget() {
 export async function localDisclosure() {
   const d = await loadCoachDevice()
   const meta = HTTP_PROVIDERS[d.provider] || {}
+  if (phoneProvider(d.provider)) return {
+    provider: d.provider, providerLabel: phoneProviderName(d.provider), categories: payloadLib.DATA_CATEGORIES,
+    version: 1, payer: 'none', host: '127.0.0.1'
+  }
   const base = d.provider ? baseUrlFor(d.provider, cfgOf(d)) : ''
   return {
     provider: d.provider, providerLabel: meta.label || t('the configured AI provider'),
@@ -193,6 +198,11 @@ export async function localDisclosure() {
 
 /** The models the configured endpoint serves — the setup screen's list, and its reachability test. */
 export async function localModels(settings, key) {
+  if (settings.provider === NANO) {
+    const state = await nanoStatus()
+    return state === 'available' ? { ok: true, models: [NANO_MODEL] } : { ok: false, error: state, models: [] }
+  }
+  if (settings.provider === PHONE_SERVER) return phoneAdapter.models(key)
   const adapter = ADAPTERS[settings.provider]
   if (!adapter) return { ok: false, error: 'unknown provider', models: [] }
   return adapter.models(cfgOf(settings), envOf(settings, key), { fetch: guardedFetch, timeoutMs: 20000 })
@@ -255,7 +265,7 @@ async function start(S, kind, opts) {
 }
 
 async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
-  const key = d.provider==='compatible'&&isOllamaLoopback(d.baseUrl)?null:await getApiKey()
+  const key = d.provider === NANO ? null : d.provider === PHONE_SERVER ? await secureGet(PHONE_KEY_ID) : d.provider==='compatible'&&isOllamaLoopback(d.baseUrl)?null:await getApiKey()
   if (seq !== forgetSeq) return
   // Web research on a chat question, with a provider that can search and the person's switch on.
   const useWeb = kind === 'ask' && !!HTTP_PROVIDERS[d.provider]?.web && S.coach?.web === true
@@ -265,11 +275,11 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     lang: getLang()   // what the app shows, which a profile that never picked a language does not store (#303)
   })
   if (seq !== forgetSeq) return
-  const model = d.model || HTTP_PROVIDERS[d.provider].defaultModel
+  const model = d.provider === NANO ? NANO_MODEL : d.model || HTTP_PROVIDERS[d.provider]?.defaultModel
   // What this endpoint and model needed last time (#804), so a gateway that only takes a
   // simpler request is asked that way first instead of paying for the same 400s every launch.
-  const base = baseUrlFor(d.provider, cfgOf(d))
-  if (d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === model) rememberCompatProfile(d.provider, cfgOf(d), model, d.compat.steps)
+  const base = d.provider === NANO ? '' : d.provider === PHONE_SERVER ? PHONE_SERVER_BASE : baseUrlFor(d.provider, cfgOf(d))
+  if (!phoneProvider(d.provider) && d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === model) rememberCompatProfile(d.provider, cfgOf(d), model, d.compat.steps)
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
     model, timeoutMs: timeoutFor(d.provider),
@@ -278,7 +288,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   let attempt = await ask()
   if (seq !== forgetSeq) return
   // Cut off because the app was in the background (#1290): once more, when it is back.
-  if (!attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
+  if (!phoneProvider(d.provider) && !attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
     await backInForeground()
     if (seq !== forgetSeq) return
     wentBackground = false
@@ -289,7 +299,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   }
   // The saved model was refused and another one answered (#758): keep that one, so the next
   // launch does not pay for the same 404 again. The setup screen shows the new name.
-  const swapped = model && modelSubstitute(d.provider, cfgOf(d), model)
+  const swapped = !phoneProvider(d.provider) && model && modelSubstitute(d.provider, cfgOf(d), model)
   if (swapped && swapped !== d.model) {
     await saveCoachDevice({ model: swapped })
     if (seq !== forgetSeq) return
@@ -297,7 +307,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   // …and the request shape that endpoint took, the same way. Only a job that got an answer
   // teaches anything: compatProfile is cleared when every fallback was refused.
   const used = swapped || model
-  const steps = compatProfile(d.provider, cfgOf(d), used)
+  const steps = phoneProvider(d.provider) ? null : compatProfile(d.provider, cfgOf(d), used)
   const had = d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === used ? d.compat.steps : null
   if (JSON.stringify(steps || null) !== JSON.stringify(had || null)) {
     await saveCoachDevice({ compat: steps ? { provider: d.provider, base, model: used, steps } : null })

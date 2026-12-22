@@ -12,8 +12,10 @@ vi.mock('./mobile.js', () => ({
   readJsonFile: async () => device.data,
   writeJsonFile: async (_n, d) => { device.data = JSON.parse(JSON.stringify(d)) }
 }))
-const secret = { key: 'sk-test-1' }
-vi.mock('./coach-secrets.js', () => ({ getApiKey: async () => secret.key, setApiKey: async v => { secret.key = v }, clearApiKey: async () => { secret.key = null } }))
+const secret = { key: 'sk-test-1', localKey: 'synthetic-local-password' }
+const nano = { status: 'available', calls: [], answer: null }
+vi.mock('@capacitor/core', () => ({ Capacitor:{ isNativePlatform:()=>true, getPlatform:()=> 'android', isPluginAvailable:()=>true }, registerPlugin:()=>({ status:async()=>({status:nano.status}), generate:async arg=>{ nano.calls.push(arg);return nano.answer(arg,nano.calls.length) }, cancel:async()=>({}) }) }))
+vi.mock('./coach-secrets.js', () => ({ getApiKey: async () => secret.key, secureGet: async k => k==='coach.phoneLocalKey' ? secret.localKey : null, setApiKey: async v => { secret.key = v }, clearApiKey: async () => { secret.key = null } }))
 const wire = { calls: [], answer: null }
 vi.mock('./capacitor-fetch.js', () => ({
   nativeFetch: async (url, init) => {
@@ -485,4 +487,70 @@ describe('VITAL profile planner via anonymous Android loopback',()=>{
   const at=Date.now(),routines=await runAndAdopt()
   console.log('ACTUAL_VITAL_PHONE_ENTRYPOINT',JSON.stringify({elapsedMs:Date.now()-at,requests:wire.calls.length,days:[1,3,5],routines:routines.map(r=>({name:r.name,ids:r.ex.map(e=>e.id)}))}))
  },130000)
+})
+
+describe('VITAL profile planner on Android without a Mac (native SDK transport or separate runner mocked)',()=>{
+ const intake={goal:'muscle',experience:'advanced',daysPerWeek:3,preferredDays:[1,3,5],sessionMin:45,equipment:['body weight','dumbbell'],
+  notes:'Synthetic profile; prefer alternating floor presses and goblet squats.',vitalPlan:true,vitalReduced:false,vitalGear:'dumbbells',vitalAvoid:[]}
+ beforeEach(()=>{ _resetCoachDevice();local._resetLocal();nano.calls=[];wire.calls=[];nano.status='available';secret.key='unrelated-cloud-key' })
+ function selectValid(prompt){
+  const data=JSON.parse(prompt.slice(prompt.indexOf('---\n\n')+5))
+  return JSON.stringify(Object.fromEntries(data.sessions.flatMap(s=>Object.entries(s.choices).map(([key,opts])=>[key,opts[0]]))))
+ }
+ it('native Gemini Nano gives a safe editable proposal, without network or cloud key',async()=>{
+  device.data={mode:'byok',provider:'vital-nano',model:'Gemini Nano'}
+  nano.answer=arg=>({status:'ok',text:selectValid(arg.prompt)})
+  const S={...state(),routines:[],week:{},workouts:[]}
+  expect(await local.localDisclosure()).toMatchObject({provider:'vital-nano',payer:'none',host:'127.0.0.1'})
+  await local.localPlan(S,intake)
+  const result=await settle()
+  expect(result.lastError).toBeNull()
+  expect(result.pending?.bundle.routines).toHaveLength(3)
+  expect(Object.keys(result.pending.bundle.week)).toEqual(['1','3','5'])
+  expect(S.week).toEqual({})
+  expect(wire.calls).toHaveLength(0)
+  expect(nano.calls).toHaveLength(1)
+  expect(nano.calls[0].prompt).not.toContain(secret.key)
+  const {applyCreatedPlan}=await import('./coach.js')
+  applyCreatedPlan(S,result.pending,{schedule:true})
+  expect(Object.keys(S.week)).toEqual(['1','3','5'])
+ })
+ it('rejects two malformed model responses without adopting a plan or falling back to cloud',async()=>{
+  device.data={mode:'byok',provider:'vital-nano',model:'Gemini Nano'}
+  nano.answer=()=>({status:'ok',text:'{"invented":"bad"}'})
+  const S={...state(),routines:[],week:{},workouts:[]}
+  await local.localPlan(S,intake)
+  const result=await settle()
+  expect(result.lastError.errorClass).toBe('unusable')
+  expect(result.pending).toBeNull()
+  expect(nano.calls).toHaveLength(2)
+  expect(S.week).toEqual({})
+  expect(wire.calls).toHaveLength(0)
+ })
+ it('phone runner uses fixed loopback with separate key despite tampered stored base',async()=>{
+  device.data={mode:'byok',provider:'vital-phone-server',model:'qwen',baseUrl:'https://bad.example'}
+  wire.answer=(_n,_url,init)=>{
+    const data=JSON.parse(init.body)
+    const options=data.response_format.json_schema.schema.properties
+    return chat(JSON.stringify(Object.fromEntries(Object.entries(options).map(([k,v])=>[k,v.enum[0]]))))
+  }
+  const S={...state(),routines:[],week:{},workouts:[]}
+  await local.localPlan(S,intake)
+  const result=await settle()
+  expect(result.lastError).toBeNull()
+  expect(result.pending?.bundle.routines).toHaveLength(3)
+  expect(S.week).toEqual({})
+  expect(wire.calls).toHaveLength(1)
+  expect(wire.calls[0].url).toBe('http://127.0.0.1:8080/v1/chat/completions')
+  expect(wire.calls[0].init.redirect).toBe('error')
+  expect(wire.calls[0].init.headers.authorization).toBe('Bearer '+secret.localKey)
+  expect(wire.calls[0].body.max_tokens).toBeLessThanOrEqual(1600)
+  expect(JSON.stringify(wire.calls)).not.toContain(secret.key)
+ })
+ it('never runs automatic background reviews on newly selected phone model',async()=>{
+  device.data={mode:'byok',provider:'vital-nano',model:'Gemini Nano'}
+  const S=state();S.coach.cadence={weekly:{day:1,time:'00:00'}}
+  expect(await local.localScheduled(S,new Date(2026,11,21,12,0))).toBeNull()
+  expect(nano.calls).toHaveLength(0)
+ })
 })

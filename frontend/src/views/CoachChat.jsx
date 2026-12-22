@@ -339,7 +339,7 @@ function Typing({ S, kind, coachLocal, config }) {
   const ms = estimateMs(S)
   // "Local" on either side: the phone's own OpenAI-compatible endpoint, or the server's —
   // /api/config names the provider, and a model on the owner's box is nothing like a cloud API.
-  const local = (coachLocal?.mode === 'byok' && coachLocal?.provider === 'compatible') || config?.coach?.provider === 'compatible'
+  const local = (coachLocal?.mode === 'byok' && ['compatible','vital-nano','vital-phone-server'].includes(coachLocal?.provider)) || config?.coach?.provider === 'compatible'
   let eta
   if (ms) {
     const min = Math.round(ms / 60000)
@@ -837,6 +837,8 @@ function CadenceSheet({ update }) {
   const mode = !cadence ? 'off' : cadence.weekly ? 'weekly' : 'every'
   // A phone with its own key runs them itself, and only while the app is open (lib/coach-schedule.js).
   const deviceMode = useStore(s => s.coachLocal?.mode)
+  const deviceProvider = useStore(s => s.coachLocal?.provider)
+  const explicitLocal = MOBILE && ['vital-nano','vital-phone-server'].includes(deviceProvider)
   const onPhone = MOBILE && deviceMode === 'byok'
   // Automatic reviews send your training while nobody is looking, so switching them on is where
   // the data-sharing question is asked for them. "Not now" leaves them off.
@@ -852,6 +854,12 @@ function CadenceSheet({ update }) {
     })
   }
   const patch = fn => update(s => { const c = (s.coach = s.coach || emptyCoach()); fn(c) })
+  if (explicitLocal) return <>
+    <h3>{t('Automatic reviews')}</h3>
+    <Section footer={t('On-device AI only runs when you ask. Automatic reviews are paused to avoid background inference and battery drain.')}>
+      <Row title={t('Manual only')} />
+    </Section>
+  </>
   return <>
     <h3>{t('Automatic reviews')}</h3>
     <Section footer={mode === 'off' ? t('Off. The Coach only looks when you ask.') : t('You are only notified when the Coach actually has something to suggest.')

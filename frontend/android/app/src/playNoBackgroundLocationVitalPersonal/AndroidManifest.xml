@@ -2,6 +2,10 @@
 <!-- Private personal package only (-PvitalStable, direct distribution). Not for the public Play listing. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- The optional AICore implementation is registered only on API >=26. The rest
+         of VITAL remains installable on API 24-25 and has the existing offline planner. -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.common" />
+
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_BONE_MASS" tools:node="remove" />
     <uses-permission android:name="android.permission.health.READ_BODY_WATER_MASS" tools:node="remove" />

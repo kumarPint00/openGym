@@ -10,6 +10,8 @@
 // catalogue, the prompts and the validator arrive through one dynamic import, behind a
 // progress line that reports real steps rather than a pretend byte counter.
 import { useEffect, useState } from 'react'
+import VitalPhoneAISetup from './VitalPhoneAISetup.jsx'
+import { phoneProvider, phoneProviderName, PHONE_SERVER, PHONE_KEY_ID } from '../lib/coach-phone-provider.js'
 import { useNavigate,useLocation } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -64,8 +66,8 @@ export default function CoachSetup() {
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
 
-  const [choice, setChoice] = useState(null)              // 'server' | 'byok' | null
-  const [provider, setProvider] = useState(coachLocal?.provider || (vitalIntake?'compatible':'anthropic'))
+  const [choice, setChoice] = useState(phoneProvider(coachLocal?.provider) ? 'phone' : null) // 'server' | 'byok' | 'phone' | null
+  const [provider, setProvider] = useState(phoneProvider(coachLocal?.provider) ? 'compatible' : coachLocal?.provider || (vitalIntake?'compatible':'anthropic'))
   const [bases, setBases] = useState(() => coachLocal?.provider ? { [coachLocal.provider]: coachLocal.baseUrl } : {})
   const baseUrl = bases[provider] || ''
   const setBaseUrl = value => setBases(previous => ({ ...previous, [provider]: value }))
@@ -75,7 +77,7 @@ export default function CoachSetup() {
   const [models, setModels] = useState(null)
   const [prices, setPrices] = useState(null)
   const cardFor = id => (id === 'compatible' ? 'local' : CARDS.some(c => c.id === id) ? id : null)
-  const [card, setCard] = useState(cardFor(coachLocal?.provider || (vitalIntake?'compatible':'anthropic')))
+  const [card, setCard] = useState(cardFor(phoneProvider(coachLocal?.provider) ? 'compatible' : coachLocal?.provider || (vitalIntake?'compatible':'anthropic')))
   const [found, setFound] = useState(null)               // local discovery: null idle, [] none, [...]
   const [orSession, setOrSession] = useState(null)       // a running OpenRouter sign-in, for the paste fallback
   const [orCode, setOrCode] = useState('')
@@ -234,7 +236,10 @@ export default function CoachSetup() {
   const useFound = f => {const models=isOllamaLoopback(f.base)?f.models.filter(m=>!isOllamaCloudModel(m)):f.models;setBaseUrl(f.base);setModels(models);setPrices(null);setStep(2);setModel(models[0]||'')}
 
   const turnOff = async () => {
-    await clearApiKey(); setHasKey(false)
+    if (coachLocal?.provider === PHONE_SERVER) {
+      const { secureRemove } = await import('../lib/coach-secrets.js')
+      await secureRemove(PHONE_KEY_ID)
+    } else if (!phoneProvider(coachLocal?.provider)) { await clearApiKey(); setHasKey(false) }
     await setCoachLocal({ mode: 'off' })
     const local = await import('../lib/coach-local.js').catch(() => null)
     if (local) await local.localForget()
@@ -243,6 +248,7 @@ export default function CoachSetup() {
   }
 
   const current = coachLocal?.mode === 'server' ? t('Runs on your openGym server')
+    : coachLocal?.mode === 'byok' && phoneProvider(coachLocal.provider) ? phoneProviderName(coachLocal.provider) + ' · ' + t('local on this phone')
     : coachLocal?.mode === 'byok' ? t('Runs on this phone with your own API key')
     : t('Off. Choose how the Coach should run.')
 
@@ -261,6 +267,9 @@ export default function CoachSetup() {
       <Row icon="rocket" iconTint="var(--indigo)" title={t('Use my self-hosted openGym')}
         subtitle={user ? (serverHasCoach ? t('Your server runs the Coach with whatever provider its admin set up. Nothing new leaves this phone beyond what already syncs.') : config == null ? t('Loading…') : t('Your server has no Coach enabled. Ask its admin, or bring your own key below.')) : t('Connect to my server')}
         accessory="chevron" onClick={() => { if (!user || serverHasCoach) useServer(); else setChoice('server') }} />
+      <Row icon="sparkles" iconTint="var(--acc)" title={t('AI on this phone (no Mac)')}
+        subtitle={t('Use Gemini Nano or a separately installed local llama.cpp runtime. No subscription.')}
+        accessory="chevron" onClick={() => setChoice('phone')} />
       <Row icon="key" iconTint="var(--acc)" title={t('Bring my own API key')}
         subtitle={t('This phone calls the provider directly with your key. Every request is charged to your account.')}
         accessory="chevron" onClick={() => setChoice('byok')} />
@@ -269,6 +278,9 @@ export default function CoachSetup() {
     {choice === 'server' && !serverHasCoach && <div className="card">
       <div className="muted small">{t('Your server has no Coach enabled. Ask its admin, or bring your own key below.')}</div>
     </div>}
+
+    {choice === 'phone' && <VitalPhoneAISetup setCoachLocal={setCoachLocal}
+      onDone={() => { toast(t('The Coach is on')); continueCoach() }} />}
 
     {choice === 'byok' && <>
       <Section title={t('Pick your AI')}>
