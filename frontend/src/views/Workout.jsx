@@ -78,7 +78,8 @@ import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEn
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
 import VitalVoiceSetSheet from '../components/VitalVoiceSetSheet.jsx'
-import { voiceSetTarget, sameVoiceTarget, applyVoiceSet } from '../lib/vital-voice-set.js'
+import { exerciseAliases } from '../lib/exercise-aliases.js'
+import { voiceSetTarget, sameVoiceTarget, applyVoiceSet, voiceControlSnapshot, sameVoiceControl } from '../lib/vital-voice-set.js'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
 import { previousSetLabel } from '../lib/vital-previous-set.js'
@@ -145,7 +146,20 @@ function StartChooser() {
   const S = useStore(s => s.S)
   const idSet = new Set(effectiveRoutineIds(S, todayISO()))
   const others = S.routines.filter(r => !idSet.has(r.id))
+  const voiceStart=()=>{
+    const before=useStore.getState().S, day=todayISO(), ids=effectiveRoutineIds(before,day)
+    const names=ids.map(id=>before.routines.find(r=>r.id===id)?.name).filter(Boolean)
+    let consumed=false
+    useUI.getState().openSheet(close=><VitalVoiceSetSheet close={close} target={null} idle scheduledNames={names} commitControl={(command,dismiss)=>{
+      const fresh=useStore.getState().S
+      if(consumed||fresh.active||fresh!==before||todayISO()!==day) return false
+      if(command.action==='start-workout'&&ids.length) {consumed=true;dismiss();startOrPreview(ids);return true}
+      if(command.action==='start-freestyle') {consumed=true;dismiss();startFlow([]);return true}
+      return false
+    }} />)
+  }
   return <VitalTrainingDesk S={S} onFreestyle={() => startFlow([])}>
+    <Button variant="ghost" onClick={voiceStart}>{t('Start workout by command')}</Button>
     {others.length > 0 && <OtherRoutines routines={others} />}
   </VitalTrainingDesk>
 }
@@ -2578,13 +2592,44 @@ function ActiveWorkout() {
   // Set commands log precisely the reviewed row, not all following planned weights. The
   // explicit review plays the role of the regular typo check; completion uses the same tick
   // path as the watch/widget, including rest, history, stats and workout completion.
+  const voiceUndoRef = useRef(null)
   const openVoiceSet = () => {
     const ui = useUI.getState()
-    const target = voiceSetTarget(useStore.getState().S, ui, !!useCircuit.getState().run)
-    if (!target) { ui.toast(t('Choose an open set when no work timer or circuit is running.')); return }
-    const exerciseName = exerciseNameText(exOr(target.exerciseId))
+    const live=useStore.getState().S
+    const running=!!useCircuit.getState().run
+    const controlTarget=voiceControlSnapshot(live,ui,running)
+    if (!controlTarget) { ui.toast(t('Choose a live workout when no circuit is running.')); return }
+    const target = voiceSetTarget(live,ui,running)
+    const ex=target?exOr(target.exerciseId):null
+    const exerciseName=ex?exerciseNameText(ex):''
+    if(target) target.aliases=[exerciseName,ex?.n,...exerciseAliases(ex)].filter(Boolean)
     let consumed = false
-    ui.openSheet(close => <VitalVoiceSetSheet close={close} target={target} exerciseName={exerciseName} commit={(value,dismiss) => {
+    const commitControl=(value,dismiss)=>{
+      const fresh=useStore.getState().S, state=useUI.getState(), r=state.timer
+      if(consumed||!sameVoiceControl(controlTarget,fresh,state,!!useCircuit.getState().run)) return false
+      const action=value.action
+      const workoutPaused=isPaused(fresh.active)
+      let run=null
+      // Use the same handlers as the regular UI. No controls are silently redirected to a
+      // different timer or session, and finish always opens the normal confirmation sheet.
+      if(action==='pause-workout'&&canPause(fresh.active)&&!workoutPaused) run=togglePause
+      else if((action==='resume-workout'||action==='start-workout')&&workoutPaused) run=togglePause
+      else if(action==='finish-workout') run=()=>finishWorkoutSheet({onDiscard:discardWorkout})
+      else if(action==='undo'&&voiceUndoRef.current) run=voiceUndoRef.current
+      else if(!workoutPaused&&!state.work&&!state.countIn) {
+        if(action==='start-rest'&&!r) run=()=>state.startRest(value.seconds,fresh.active.cur)
+        else if(action==='skip-rest'&&r&&!r.ready) run=()=>state.skipRest()
+        else if(action==='pause-rest'&&r&&!r.ready&&!r.paused) run=()=>state.pauseRest()
+        else if(action==='resume-rest'&&r?.paused) run=()=>state.resumeRest()
+        else if(action==='add-rest'&&r) run=()=>state.addRest(value.seconds)
+      }
+      if(!run) return false
+      consumed=true
+      dismiss()
+      run()
+      return true
+    }
+    ui.openSheet(close => <VitalVoiceSetSheet close={close} target={target} exerciseName={exerciseName} commitControl={commitControl} commit={(value,dismiss) => {
       if (consumed || !sameVoiceTarget(target,useStore.getState().S,useUI.getState(),!!useCircuit.getState().run)) return false
       consumed = true
       dismiss()
@@ -2602,7 +2647,8 @@ function ActiveWorkout() {
       const rest=useUI.getState().timer
       const restKey=r=>JSON.stringify(r ? [r.endsAt,r.forIdx,r.forSet,r.ready,r.paused] : null)
       const restIdentity=restKey(rest)
-      useUI.getState().toast(t('Set logged from command'),{ action:t('Undo'),onAction:()=>{
+      const undo=()=>{
+        voiceUndoRef.current=null
         if (!saved || useStore.getState().S.active!==saved || restKey(useUI.getState().timer)!==restIdentity || useUI.getState().work || useCircuit.getState().run) {
           useUI.getState().toast(t('Workout changed. Edit the logged set instead.')); return
         }
@@ -2611,7 +2657,10 @@ function ActiveWorkout() {
         progressHighWater.current=previous.entries.map(e=>e.sets.filter(r=>r.done).length)
         focusPointerEpoch.current++
         useUI.getState().toast(t('Set logging undone'))
-      },ms:8000})
+      }
+      const undoUntil=Date.now()+120000
+      voiceUndoRef.current=()=>{if(Date.now()<=undoUntil) undo(); else {voiceUndoRef.current=null;useUI.getState().toast(t('Undo expired. Edit the logged set instead.'))}}
+      useUI.getState().toast(t('Set logged from command'),{ action:t('Undo'),onAction:undo,ms:8000})
       return true
     }} />)
   }

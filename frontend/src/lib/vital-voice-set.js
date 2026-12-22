@@ -35,8 +35,24 @@ function wordsNumber(phrase) {
   if (!digits.length || digits.length > 3 || digits.some(d=>d<0 || d>9)) return NaN
   return n + Number('0.'+digits.join(''))
 }
+// Finite bilingual vocabulary; unknown words stay unknown. No translation service.
+const HINDI_WORDS = {
+  'शून्य':'zero','जीरो':'zero','एक':'one','दो':'two','तीन':'three','चार':'four','पांच':'five','पाँच':'five','छह':'six','छः':'six','सात':'seven','आठ':'eight','नौ':'nine','दस':'ten','ग्यारह':'eleven','बारह':'twelve','तेरह':'thirteen','चौदह':'fourteen','पंद्रह':'fifteen','पन्द्रह':'fifteen','सोलह':'sixteen','सत्रह':'seventeen','अठारह':'eighteen','उन्नीस':'nineteen','बीस':'twenty','पच्चीस':'twenty five','तीस':'thirty','चालीस':'forty','पचास':'fifty','साठ':'sixty','सत्तर':'seventy','अस्सी':'eighty','नब्बे':'ninety','सौ':'one hundred',
+  'ek':'one','do':'two','teen':'three','char':'four','chaar':'four','paanch':'five','panch':'five','chhe':'six','saat':'seven','aath':'eight','nau':'nine','das':'ten','gyarah':'eleven','barah':'twelve','terah':'thirteen','chaudah':'fourteen','pandrah':'fifteen','solah':'sixteen','satrah':'seventeen','atharah':'eighteen','unnis':'nineteen','bees':'twenty','pachis':'twenty five','pachees':'twenty five','tees':'thirty','chalis':'forty','pachas':'fifty',
+  'किलो':'kg','किलोग्राम':'kg','केजी':'kg','kilo':'kg','kilogram':'kg','पाउंड':'lb','रेप':'reps','रेप्स':'reps','रिप्स':'reps','सेकंड':'seconds','सेकण्ड':'seconds','मिनट':'minutes','दशमलव':'point','पॉइंट':'point','आर पी ई':'rpe','आर आई आर':'rir','लॉग':'log','बायां':'left','बायाँ':'left','दायां':'right','दायाँ':'right','कन्फर्म':'confirm','कंफर्म':'confirm','पुष्टि करें':'confirm','कैंसल':'cancel','रद्द करें':'cancel','रद्द':'cancel','रेस्ट शुरू':'start rest','रेस्ट रोकें':'pause rest','रेस्ट जारी':'resume rest','रेस्ट छोड़ें':'skip rest','वर्कआउट रोकें':'pause workout','वर्कआउट जारी':'resume workout','वर्कआउट समाप्त':'finish workout','अनडू':'undo',
+  'rest shuru':'start rest','rest roko':'pause rest','rest chhodo':'skip rest','workout roko':'pause workout','workout chalu':'resume workout','workout khatam':'finish workout','sahi karo':'correct','galat':'cancel','radd':'cancel','pakka karo':'confirm'
+}
+const hindiPatterns = Object.entries(HINDI_WORDS).sort((a,b)=>b[0].length-a[0].length)
+function bilingual(s) {
+  let v = s.replace(/[०-९]/g,ch=>String(ch.codePointAt(0)-0x966))
+  for (const [from,to] of hindiPatterns) {
+    // Restrict replacements to complete tokens, including Devanagari combining marks.
+    v=v.replace(new RegExp('(?<![\\p{L}\\p{M}])'+from+'(?![\\p{L}\\p{M}])','gu'),to)
+  }
+  return v
+}
 function normalize(s) {
-  return String(s ?? '').toLowerCase().trim().replace(/[-–]/g,' ').replace(/\br\s+p\s+e\b/g,'rpe')
+  return bilingual(String(s ?? '').toLowerCase().trim()).replace(/(?<=[a-z])-(?=[a-z])/g,' ').replace(/\br\s+p\s+e\b/g,'rpe')
     .replace(/\br\s+i\s+r\b/g,'rir').replace(/\b(?:kilograms?|kilos?|kgs)\b/g,'kg')
     .replace(/\b(?:pounds?|lbs)\b/g,'lb').replace(/\brepetitions?\b/g,'reps')
     .replace(/\b(?:kilomet(?:er|re)s?)\b/g,'km')
@@ -58,12 +74,17 @@ const weighted = (part,unit,measure) => {
 export function parseVoiceSet(s, context) {
   // A unit string is the original ordinary-reps contract, still accepted by older callers.
   const target=typeof context === 'string' ? {unit:context,mode:'reps'} : context
-  if (!target || typeof s !== 'string' || s.length > 360 || /(?:^|\s)[-−]\s*\d|\d[.,]\d{3}(?:\D|$)/.test(s)) return null
+  if (!target || typeof s !== 'string' || s.length > 360 || /(?:^|\s)[-−]\s*[\d०-९]|\d[.,]\d{3}(?:\D|$)/.test(s)) return null
   let command=normalize(s).replace(/^log /,'')
   if (target.sideLabel) {
     const prefix=target.sideLabel==='L'?'left ':'right '
     if (!command.startsWith(prefix)) return null
     command=command.slice(prefix.length)
+  }
+  // Named commands can only reference this row's exact known aliases. Never fuzzy-select an exercise.
+  for (const alias of (target.aliases || []).map(normalize).filter(Boolean).sort((a,b)=>b.length-a.length)) {
+    if (command.startsWith(alias+' ')) { command=command.slice(alias.length+1).replace(/^:/,'').trim(); break }
+    if (command.startsWith(alias+': ')) { command=command.slice(alias.length+2); break }
   }
   const effortMatch=command.match(/ (?:at )?(rpe|rir) ([\d.a-z ]+)$/)
   const kind=effortMatch?.[1], effort=kind ? number(effortMatch[2]) : undefined
@@ -107,6 +128,66 @@ export function parseVoiceSet(s, context) {
     if (result.reps>300) return null
   }
   return result
+}
+// Reviewable actions, constrained by the current live workout at confirmation time.
+export function parseVoiceControl(s) {
+  if (typeof s !== 'string' || s.length>360 || /(?:^|\s)[-−]\s*[\d०-९]/.test(s)) return null
+  const cmd=normalize(s)
+  const fixed={'skip rest':'skip-rest','stop rest':'skip-rest','pause rest':'pause-rest','resume rest':'resume-rest',
+    'pause workout':'pause-workout','stop workout':'pause-workout','resume workout':'resume-workout','start workout':'start-workout','start today workout':'start-workout',"start today's workout":'start-workout','start freestyle workout':'start-freestyle',
+    'finish workout':'finish-workout','undo':'undo','undo last set':'undo'}
+  if (Object.hasOwn(fixed,cmd)) return {action:fixed[cmd]}
+  const m=cmd.match(/^(start rest|add rest|extend rest) ([\d.a-z ]+) (seconds|minutes)$/)
+  if (!m) return null
+  const seconds=number(m[2])*(m[3]==='minutes'?60:1)
+  return bounded(seconds,1,900,true)?{action:m[1]==='start rest'?'start-rest':'add-rest',seconds}:null
+}
+export function correctVoiceSet(s,target,proposal) {
+  if (!target || !proposal || target.mode!=='reps' || target.shape!=='straight' || typeof s!=='string' || s.length>360 || /(?:^|\s)[-−]\s*[\d०-९]|[\d०-९][.,][\d०-९]{3}(?:\D|$)/.test(s)) return null
+  const cmd=normalize(s)
+  if (!cmd.startsWith('correct ')) return null
+  const field=cmd.match(/^correct (weight|reps|rpe|rir) ([\d.a-z ]+)$/)
+  if (!field) return null
+  const [_,key,value]=field
+  if (key==='weight') {
+    const m=value.match(/^(.+) (kg|lb)$/)
+    if (!m || m[2]!==target.unit) return null
+    const weight=number(m[1])
+    return bounded(weight,0,1500)?{...proposal,weight}:null
+  }
+  if (key==='reps') {
+    const reps=number(value.replace(/ reps$/,''))
+    return bounded(reps,1,300,true)?{...proposal,reps}:null
+  }
+  const effort=number(value)
+  return bounded(effort,key==='rpe'?6:0,10)&&Number.isInteger(effort*2)?{...proposal,kind:key,effort}:null
+}
+export function agreedVoiceCorrection(alternatives,target,proposal) {
+  if (!Array.isArray(alternatives)||!alternatives.length || proposal?.type!=='set') return null
+  const first=correctVoiceSet(alternatives[0],target,proposal.value)
+  return first && alternatives.slice(1).every(a=>JSON.stringify(correctVoiceSet(a,target,proposal.value))===JSON.stringify(first))?{type:'set',value:first}:null
+}
+export function parseVoiceCommand(s,target,proposal) {
+  const control=parseVoiceControl(s)
+  if (control) return {type:'control',...control}
+  const value=correctVoiceSet(s,target,proposal?.type==='set'?proposal.value:null) || parseVoiceSet(s,target)
+  return value?{type:'set',value}:null
+}
+export function agreedVoiceCommand(alternatives,target,proposal) {
+  if (!Array.isArray(alternatives)||!alternatives.length) return null
+  const first=parseVoiceCommand(alternatives[0],target,proposal)
+  return first && alternatives.slice(1).every(a=>JSON.stringify(parseVoiceCommand(a,target,proposal))===JSON.stringify(first))?first:null
+}
+export function voiceControlSnapshot(S,ui,circuitRunning=false) {
+  const active=S?.active
+  if (!active?.id || active.backfill || active.editingWorkoutId || circuitRunning) return null
+  const r=ui?.timer
+  return {active,fingerprint:JSON.stringify([active.cur,active.entries,active.pausedAt]),restKey:JSON.stringify(r?[r.endsAt,r.forIdx,r.forSet,r.ready,r.paused,r.total]:null),
+    workKey:JSON.stringify(ui?.work?[ui.work.endsAt,ui.work.owner,ui.work.paused]:null)}
+}
+export function sameVoiceControl(target,S,ui,circuitRunning) {
+  const v=voiceControlSnapshot(S,ui,circuitRunning)
+  return !!(target&&v&&target.active===v.active&&target.fingerprint===v.fingerprint&&target.restKey===v.restKey&&target.workKey===v.workKey)
 }
 // Do not silently select an alternative that disagrees with the top recognition.
 export function voiceAlternatives(alternatives, context) {

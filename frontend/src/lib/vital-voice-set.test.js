@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseVoiceSet, voiceAlternatives, spokenConfirmation, voiceSetTarget, sameVoiceTarget, applyVoiceSet } from './vital-voice-set.js'
+import { parseVoiceSet, voiceAlternatives, spokenConfirmation, voiceSetTarget, sameVoiceTarget, applyVoiceSet, parseVoiceCommand, agreedVoiceCommand, parseVoiceControl, correctVoiceSet } from './vital-voice-set.js'
 
 describe('closed set command grammar', () => {
   it('matches numeric and spoken words, including decimals and abbreviated effort', () => {
@@ -71,5 +71,30 @@ describe('extended set modes, exact planned intervals and explicit sides', () =>
   it('updates time, distance and speed fields without marking a row complete',()=>{
     expect(applyVoiceSet({sec:30,planSec:30,done:false},{mode:'time'}, {weight:2,sec:40})).toEqual({w:2,sec:40,done:false,weightOrigin:'manual'})
     expect(applyVoiceSet({km:2,done:false},{mode:'cardio'},{speed:6,min:10})).toEqual({speed:6,min:10,done:false})
+  })
+})
+
+describe('bilingual and explicit command extension',()=>{
+  const target={unit:'kg',mode:'reps',shape:'straight',aliases:['bench press','bench']}
+  it.each(['बीस किलो बारह रेप्स आर पी ई आठ','२० किलो १२ रेप्स RPE ८','bees kilo barah reps rpe aath','log bench press twenty kg twelve reps RPE eight'])('accepts %s',c=>expect(parseVoiceSet(c,target)).toEqual({weight:20,reps:12,kind:'rpe',effort:8}))
+  it.each(['log squat 20 kg 12 reps','-२० किलो १२ रेप्स','२० किलो १२ रेप्स और पाँच रेप्स','20 kg 12 reps RPE 8 plus extra'])('rejects %s',c=>expect(parseVoiceSet(c,target)).toBeNull())
+  it('only exact control grammar, bounded duration and no ambiguous alternatives',()=>{
+    expect(parseVoiceControl('start rest 2 minutes')).toEqual({action:'start-rest',seconds:120})
+    expect(parseVoiceControl('add rest 15 seconds')).toEqual({action:'add-rest',seconds:15})
+    expect(parseVoiceControl('रेस्ट छोड़ें')).toEqual({action:'skip-rest'})
+    expect(parseVoiceControl('start rest -5 seconds')).toBeNull()
+    expect(parseVoiceControl('add rest 15 minutes plus 5')).toBeNull()
+    expect(parseVoiceControl('start rest 16 minutes')).toBeNull()
+    expect(agreedVoiceCommand(['skip rest','pause rest'],target)).toBeNull()
+    expect(spokenConfirmation(['कन्फर्म','confirm'])).toBe('confirm')
+  })
+  it('corrects only the explicitly named field and compatible unit',()=>{
+    const original={weight:20,reps:10,kind:'rpe',effort:8}
+    expect(correctVoiceSet('correct weight 25 kg',target,original)).toEqual({...original,weight:25})
+    expect(correctVoiceSet('correct weight 25 lb',target,original)).toBeNull()
+    expect(correctVoiceSet('correct rir 2',target,original)).toEqual({...original,kind:'rir',effort:2})
+    expect(correctVoiceSet('correct reps 0',target,original)).toBeNull()
+    expect(correctVoiceSet('correct reps 12',{...target,shape:'dropset'},original)).toBeNull()
+    expect(parseVoiceCommand('correct reps 12',target,{type:'set',value:original})).toEqual({type:'set',value:{...original,reps:12}})
   })
 })

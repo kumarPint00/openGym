@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout, { _resetHintQuiet } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { voiceCapability, voiceRecognize, cancelVoice } from '../lib/vital-voice-native.js'
+import { voiceCapability, voiceRecognize, cancelVoice, voiceLanguageStatus, speakVoiceReview } from '../lib/vital-voice-native.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
-vi.mock('../lib/vital-voice-native.js', () => ({voiceCapability:vi.fn(),voiceRecognize:vi.fn(),cancelVoice:vi.fn()}))
+vi.mock('../lib/vital-voice-native.js', () => ({voiceCapability:vi.fn(),voiceRecognize:vi.fn(),cancelVoice:vi.fn(),voiceLanguageStatus:vi.fn(),speakVoiceReview:vi.fn()}))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let container, root, sheetContainer, sheetRoot
 const row = () => useStore.getState().S.active.entries[0].sets[0]
@@ -19,7 +19,7 @@ const click = async (scope,text) => { const b=button(scope,text); expect(b).toBe
 async function open() {
   await click(container,'Log set by command')
   const sheet=useUI.getState().sheets.at(-1); expect(sheet).toBeTruthy()
-  await act(async()=>sheetRoot.render(sheet.render(()=>useUI.getState().closeSheet(sheet.id))))
+  await act(async()=>sheetRoot.render(<React.Fragment key={sheet.id}>{sheet.render(()=>useUI.getState().closeSheet(sheet.id))}</React.Fragment>))
 }
 async function type(command) {
   const input=sheetContainer.querySelector('input[type=text]')
@@ -33,7 +33,7 @@ beforeEach(async () => {
   const S=JSON.parse(JSON.stringify(DEF)); S.unit='kg'; S.hints={swipeSets:true}; S.restSec=90
   S.active={id:'w-voice',d:'2026-12-22',start:Date.now(),name:'Voice test',cur:0,
     entries:[{id:'0025',target:{sets:2,reps:8,weight:60},sets:[{w:60,r:8,done:false},{w:60,r:8,done:false}]}]}
-  useStore.setState({S,user:null}); voiceCapability.mockResolvedValue(false)
+  useStore.setState({S,user:null}); voiceCapability.mockResolvedValue(false); voiceLanguageStatus.mockResolvedValue('installed'); speakVoiceReview.mockResolvedValue(false)
   container=document.createElement('div'); document.body.appendChild(container); root=createRoot(container)
   sheetContainer=document.createElement('div'); document.body.appendChild(sheetContainer); sheetRoot=createRoot(sheetContainer)
   await act(async()=>root.render(<MemoryRouter><Workout /></MemoryRouter>))
@@ -119,4 +119,71 @@ describe('workout command entry from actual workout view',()=>{
     expect(button(sheetContainer,'Confirm and log set')).toBeUndefined()
     expect(row().done).toBe(false)
   })
+  it('reviews Hindi and Hinglish commands, then corrects an individual field without logging',async()=>{
+    await open(); await type('२० किलो बारह रेप्स आर पी ई आठ')
+    expect(sheetContainer.textContent).toContain('20 kg × 12')
+    await type('correct reps 10'); expect(row().done).toBe(false)
+    expect(sheetContainer.textContent).toContain('20 kg × 10')
+    await click(sheetContainer,'Confirm and log set')
+    expect(row()).toMatchObject({w:20,r:10,rpe:8,done:true})
+  })
+  it('reviews rest commands during a running timer with explicit confirmation',async()=>{
+    await open(); await type('60 kg 8 reps'); await click(sheetContainer,'Confirm and log set')
+    const before=useUI.getState().timer.endsAt
+    await open(); await type('add rest 15 seconds')
+    expect(useUI.getState().timer.endsAt).toBe(before)
+    await click(sheetContainer,'Confirm command')
+    expect(useUI.getState().timer.endsAt).toBe(before+15000)
+    await open(); await type('pause rest'); await click(sheetContainer,'Confirm command')
+    expect(useUI.getState().timer.paused).toBe(true)
+    await open(); await type('resume rest'); await click(sheetContainer,'Confirm command')
+    expect(useUI.getState().timer.paused).toBeFalsy()
+    await open(); await type('skip rest'); await click(sheetContainer,'Confirm command')
+    expect(!useUI.getState().timer || useUI.getState().timer.ready).toBe(true)
+  })
+  it('supports voice workout pause/resume/finish review without silent save',async()=>{
+    await open(); await type('pause workout'); await click(sheetContainer,'Confirm command')
+    expect(useStore.getState().S.active.pausedAt).toBeTruthy()
+    await open(); await type('resume workout'); await click(sheetContainer,'Confirm command')
+    expect(useStore.getState().S.active.pausedAt).toBeUndefined()
+    await open(); await type('finish workout'); await click(sheetContainer,'Confirm command')
+    expect(useStore.getState().S.active).toBeTruthy()
+    expect(useUI.getState().sheets.at(-1)).toBeTruthy()
+  })
+  it('undo command uses the guarded voice snapshot, including during rest',async()=>{
+    await open(); await type('55 kg 10 reps'); await click(sheetContainer,'Confirm and log set')
+    await open(); await type('undo last set'); await click(sheetContainer,'Confirm command')
+    expect(row()).toMatchObject({w:60,r:8,done:false})
+    expect(useUI.getState().timer).toBeNull()
+  })
+  it('blocks a known missing speech model without asking for microphone',async()=>{
+    voiceCapability.mockResolvedValue(true);voiceLanguageStatus.mockResolvedValue('not-installed')
+    await open()
+    expect(sheetContainer.textContent).toContain('not installed')
+    expect(button(sheetContainer,'Listen for set command').disabled).toBe(true)
+    await type('60 kg 8 reps'); await click(sheetContainer,'Confirm and log set')
+    expect(row().done).toBe(true); expect(voiceRecognize).not.toHaveBeenCalled()
+  })
+
+  it('reviews a bounded spoken correction, then logs only on a fresh confirmation',async()=>{
+    voiceCapability.mockResolvedValue(true)
+    voiceRecognize.mockResolvedValueOnce(['55 kg 10 reps RPE 8']).mockResolvedValueOnce(['correct reps 12']).mockResolvedValueOnce(['confirm'])
+    await open(); await click(sheetContainer,'Hands-free: speak set, then confirm aloud')
+    expect(speakVoiceReview).toHaveBeenCalledTimes(1)
+    await act(async()=>vi.advanceTimersByTimeAsync(2000))
+    expect(row().done).toBe(false)
+    expect(speakVoiceReview).toHaveBeenCalledTimes(2)
+    expect(sheetContainer.textContent).toContain('55 kg × 12')
+    await act(async()=>vi.advanceTimersByTimeAsync(2000))
+    expect(row()).toMatchObject({w:55,r:12,rpe:8,done:true})
+  })
+  it('a stale rest command never acts on a replaced timer',async()=>{
+    await open(); await type('55 kg 10 reps'); await click(sheetContainer,'Confirm and log set')
+    await open(); await type('skip rest')
+    await act(async()=>useUI.getState().addRest(15))
+    const end=useUI.getState().timer.endsAt
+    await click(sheetContainer,'Confirm command')
+    expect(useUI.getState().timer.endsAt).toBe(end)
+  })
+
 })
