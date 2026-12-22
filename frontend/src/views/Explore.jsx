@@ -5,6 +5,7 @@ import { exerciseDetailSheet, addToRoutineSheet } from '../sheets.jsx'
 import { sessionBuilderSheet } from '../components/SessionBuilder.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
+import VitalMachineScan from '../components/VitalMachineScan.jsx'
 import MuscleExplorer from '../components/MuscleExplorer.jsx'
 import { ExploreProgrammes } from './Programmes.jsx'
 import './vital-explore-visual.css'
@@ -12,13 +13,14 @@ import './vital-explore-visual.css'
 export default function Explore() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'programmes' ? 'programmes' : 'exercises'
+  const selectedTab = params.get('tab')
+  const tab = ['programmes','machine'].includes(selectedTab) ? selectedTab : 'exercises'
   const muscle = params.get('m')
   const initial = MUSCLES.includes(muscle) ? muscle : null
   const setTab = value => {
     if (value === tab) return
     const query = new URLSearchParams(params)
-    if (value === 'programmes') query.set('tab', 'programmes')
+    if (value !== 'exercises') query.set('tab', value)
     else query.delete('tab')
     setParams(query)
   }
@@ -33,7 +35,10 @@ export default function Explore() {
         aria-pressed={tab === 'exercises'} onClick={() => setTab('exercises')}>{t('Exercises by muscle')}</Button>
       <Button type="button" icon="calendar" variant={tab === 'programmes' ? 'primary' : 'tinted'}
         aria-pressed={tab === 'programmes'} onClick={() => setTab('programmes')}>{t('Programmes')}</Button>
+      <Button type="button" variant={tab === 'machine' ? 'primary' : 'tinted'}
+        aria-pressed={tab === 'machine'} onClick={() => setTab('machine')}>{t('Scan a machine')}</Button>
     </div>
+    {tab === 'machine' && <VitalMachineScan />}
     {/* Preserve selections and filters when switching sections in this Explore visit. */}
     <section hidden={tab !== 'exercises'} aria-labelledby="vital-discover-muscles">
       <div className="card vital-discover-intro">

@@ -37,6 +37,16 @@ server {
     add_header Referrer-Policy "same-origin" always;
     add_header Content-Security-Policy "${CONTENT_SECURITY_POLICY}" always;
 
+    # Run bundled OCR WebAssembly in this worker only, not in the site document. The static worker
+    # has no third-party network permission and nothing else on the server gets wasm-unsafe-eval.
+    location = ${BASE_PATH}/ocr/v1/worker.min.js {
+        alias /usr/share/nginx/html/ocr/v1/worker.min.js;
+        add_header X-Frame-Options "DENY" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "same-origin" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'" always;
+    }
+
     # API → backend container.
     # `^~` so this prefix beats the regex locations below: without it a request for a path such
     # as /api/anything.json would be matched by the \.(js|css|json|html)$ block instead and be

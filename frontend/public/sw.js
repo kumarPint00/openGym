@@ -39,6 +39,10 @@ const isMediaPath = p => p.includes('/exercise-media/') || p.includes('/img/') |
 // listed by the build (vite.config.js, scripts/sw-stamp.mjs). Without it the first photo added
 // offline after an update had no ingest to run. Unstamped (a dev server, a test) it is empty.
 const LAZY = '__LAZY__'
+// Small bundled OCR engine and English model, staged best-effort for an installed app's first
+// offline scan. A missing optional asset cannot break an otherwise healthy shell upgrade.
+const LOCAL_OCR = ['tesseract.esm.min.js', 'worker.min.js', 'tesseract-core-lstm.wasm.js', 'eng.traineddata.gz']
+  .map(name => 'ocr/v1/' + name)
 const lazyAssets = () => { try { const a = JSON.parse(LAZY); return Array.isArray(a) ? a : [] } catch { return [] } }
 
 // What the shell needs to boot without a network: index.html plus every script/style/icon it
@@ -76,7 +80,7 @@ async function precache() {
   await Promise.all(refs.filter(u => !code.includes(u)).map(u => c.add(u).catch(() => {})))
   // Best effort, like the icons: a chunk missing here is fetched when it is needed, as before, and
   // must not keep a working build from installing. Fetched by hand for the same redirect reason.
-  await Promise.all(lazyAssets().filter(u => !code.includes(u)).map(async u => {
+  await Promise.all([...lazyAssets(), ...LOCAL_OCR].filter(u => !code.includes(u)).map(async u => {
     try {
       const r = await fetch(u, { cache: 'no-cache' })
       if (r.ok && !r.redirected) await c.put(u, r)
