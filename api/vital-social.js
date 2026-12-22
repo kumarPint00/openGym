@@ -216,5 +216,8 @@ export function socialRoutes({store,json,readBody,readSession,wrongAccount,misma
     try{const result=store.run(user.id,input);return json(res,result.status,result.body)}
     catch{return json(res,503,{error:'Private social storage unavailable.'})}
   };
-  return {'GET /api/vital/social':handle,'POST /api/vital/social':handle};
+  return {
+    'GET /api/vital/social': handle,
+    'POST /api/vital/social': handle,
+  };
 }
