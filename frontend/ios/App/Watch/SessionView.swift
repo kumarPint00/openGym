@@ -215,6 +215,7 @@ struct AllDonePanel: View {
 struct OverviewPage: View {
     @EnvironmentObject var store: SessionStore
     @State private var confirmDiscard = false
+    @State private var motionOwner: AppleRepOwner?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -247,6 +248,12 @@ struct OverviewPage: View {
                         OverviewRowView(row: row)
                             .padding(.bottom, row.inSuperset && !isLastOfGroup(w, row.index) ? 0 : 2)
                     }
+                    if let owner = store.motionRepOwner {
+                        Button { motionOwner = owner } label: {
+                            Label("Motion rep count", systemImage: "waveform.path")
+                        }
+                        .buttonStyle(RowButtonStyle(tint: store.accent))
+                    }
                     SyncLine()
                         .padding(.top, 6)
                         .padding(.leading, 4)
@@ -275,6 +282,7 @@ struct OverviewPage: View {
         // CI screenshots: "-OpenGymWatchScroll end" shows the bottom of the Overview (Finish, note, Discard).
         .onAppear { if SessionStore.argument("-OpenGymWatchScroll") == "end" { proxy.scrollTo("overview-end", anchor: .bottom) } }
         }
+        .sheet(item: $motionOwner) { owner in AppleRepMotionPage(owner: owner).environmentObject(store) }
         .confirmationDialog(Text("Discard workout?"), isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard workout", role: .destructive) { store.discard() }
             Button("Cancel", role: .cancel) {}

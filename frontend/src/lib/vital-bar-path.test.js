@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barTemplate, findBar, addBarPoint, calibrationScale, barSummary, validBarVideo, validBarDuration, BAR_VIDEO_MAX_BYTES } from './vital-bar-path.js'
+import { barTemplate, findBar, addBarPoint, calibrationScale, barSummary, equipmentStroke, guidedStrokeSummary, validBarVideo, validBarDuration, BAR_VIDEO_MAX_BYTES } from './vital-bar-path.js'
 function frame(points = []) {
   const width = 150, height = 120, data = new Uint8ClampedArray(width * height * 4)
   for (let i = 0; i < width * height; i++) { data[i*4+3] = 255; data.fill(15, i*4, i*4+3) }
@@ -73,5 +73,49 @@ describe('closed repetition cycles and velocity gates',()=>{
     expect(barSummary(gap,0.01).cycles).toHaveLength(0)
     expect(barSummary(gap,0.01).peakWindowSpeed).toBeNull()
     expect(barSummary(timed(exact),null).peakWindowSpeed).toBeNull()
+  })
+})
+
+
+describe('guided straight equipment stroke',()=>{
+  const guide=equipmentStroke({x:40,y:80},{x:100,y:20})
+  const series=(levels,offset=()=>0,exact=true)=>levels.map((n,i)=>({
+    x:40+guide.ux*n+guide.uy*offset(i),
+    y:80+guide.uy*n-guide.ux*offset(i),
+    t:i*.125,exact,score:.95,margin:.2
+  }))
+  const L=guide.length, full=[0,.25,.5,.75,1,.75,.5,.25,0,.25,.5,.75,1,.75,.5,.25,0].map(v=>v*L)
+  it('counts calibrated diagonal rail excursions, preserving screen-space metrics and projected speed',()=>{
+    const r=guidedStrokeSummary(series(full),.005,guide)
+    expect(r.strokeValid).toBe(true)
+    expect(r.cycles).toHaveLength(2)
+    expect(r.metric.motion).toBeCloseTo(L*.005)
+    expect(r.metric.horizontal).toBeCloseTo(.3)
+    expect(r.metric.vertical).toBeCloseTo(.3)
+    expect(r.peakWindowSpeed).toBeCloseTo(L*.005/.5)
+    expect(r.cycles.every(c=>c.exact)).toBe(true)
+  })
+  it('supports horizontal travel even when screen vertical motion is zero',()=>{
+    const g=equipmentStroke({x:10,y:80},{x:90,y:80})
+    const levels=[0,20,40,60,80,60,40,20,0]
+    const r=guidedStrokeSummary(levels.map((n,i)=>({x:10+n,y:80,t:i*.125,exact:true})),.005,g)
+    expect(r.metric.vertical).toBe(0)
+    expect(r.metric.motion).toBeCloseTo(.4)
+    expect(r.cycles).toHaveLength(1)
+  })
+  it('rejects truncated stroke, cross-axis movement, midstroke start, overshoot, gaps, and absent axis',()=>{
+    expect(guidedStrokeSummary(series(full.map(x=>x*.5)),.005,guide).cycles).toHaveLength(0)
+    for(const points of [
+      series(full,i=>i===3?30:0),series(full.slice(2)),series(full.map(v=>v*1.4)),
+      series(full).map((p,i)=>({...p,t:p.t+(i>3?1:0)}))
+    ]){
+      const r=guidedStrokeSummary(points,.005,guide)
+      expect(r.strokeValid).toBe(false)
+      expect(r.cycles).toHaveLength(0)
+      expect(r.peakWindowSpeed).toBeNull()
+    }
+    expect(equipmentStroke({x:40,y:80},{x:40,y:82})).toBeNull()
+    expect(guidedStrokeSummary(series(full),.005,null)).toBeNull()
+    expect(guidedStrokeSummary(series(full,()=>0,false),.005,guide).peakWindowSpeed).toBeNull()
   })
 })

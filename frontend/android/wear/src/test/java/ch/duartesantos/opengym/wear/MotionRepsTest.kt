@@ -104,6 +104,12 @@ class MotionRepsTest {
         assertNull(MotionRepCalibration.fit(noise))
     }
 
+    @Test fun calibrationRejectsDiscontinuousSamplesEvenWhenThreeCyclesOtherwiseFit() {
+        val captured=cycles(3)
+        val gap=captured.map { if(it.ms>=1650) it.copy(ms=it.ms+700L) else it }
+        assertNull(MotionRepCalibration.fit(gap))
+    }
+
     @Test fun reuseIsExerciseAndWorkoutScopedAndExpires() {
         val cache=RepCalibrationCache(ttlMs=2000)
         val cal=MotionRepCalibration.fit(cycles(3))!!

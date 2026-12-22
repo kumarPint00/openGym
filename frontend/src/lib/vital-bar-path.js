@@ -147,3 +147,40 @@ export function barSummary(points, scale = null) {
     pairs: Math.floor(phases.length / 2), cycles, contiguous, peakWindowSpeed, matchQuality,
     metric: scale > 0 ? { horizontal: horizontal * scale, vertical: vertical * scale } : null }
 }
+
+// Project a tracked point onto a manually marked straight equipment stroke. The
+// guide marks are NOT a distance calibration: a separate fixed reference is still
+// required for physical speed and active-set prefill. The full path must remain
+// in the corridor and return to the chosen start, not merely reverse anywhere.
+export function equipmentStroke(start, turn) {
+  if(!start||!turn||![start.x,start.y,turn.x,turn.y].every(finite))return null
+  const dx=turn.x-start.x,dy=turn.y-start.y,length=Math.hypot(dx,dy)
+  return length>=30?{x:start.x,y:start.y,ux:dx/length,uy:dy/length,length}:null
+}
+export function projectStrokePoint(p, stroke) {
+  const dx=p.x-stroke.x,dy=p.y-stroke.y
+  return {along:dx*stroke.ux+dy*stroke.uy,across:dx*stroke.uy-dy*stroke.ux}
+}
+export function guidedStrokeSummary(points,scale,stroke) {
+  if(!stroke)return null
+  const raw=barSummary(points,scale)
+  if(!raw)return null
+  const L=stroke.length, startTolerance=Math.max(4,L*.15), corridor=Math.max(5,L*.16)
+  const coords=points.map(p=>projectStrokePoint(p,stroke))
+  const projected=points.map((p,i)=>({...p,x:coords[i].across,y:-coords[i].along}))
+  const phase=barSummary(projected,scale)
+  if(!phase)return null
+  const strokeValid=raw.contiguous&&
+    Math.abs(coords[0].along)<=startTolerance&&
+    coords.every(({along,across})=>Math.abs(across)<=corridor&&along>=-startTolerance&&along<=L*1.18)
+  const cycles=strokeValid?phase.cycles.filter(c=>{
+    const indices=points.map((p,i)=>i).filter(i=>points[i].t>=c.start-1e-6&&points[i].t<=c.end+1e-6)
+    if(indices.length<3)return false
+    const motion=indices.map(i=>coords[i].along)
+    return Math.abs(motion[0])<=startTolerance&&Math.abs(motion.at(-1))<=startTolerance&&
+      Math.max(...motion)>=L*.8
+  }):[]
+  return {...raw,guided:true,strokeValid,
+    motion:phase.vertical,metric:raw.metric?{...raw.metric,motion:phase.vertical*scale}:null,
+    cycles,phases:strokeValid?phase.phases:[],peakWindowSpeed:strokeValid?phase.peakWindowSpeed:null}
+}

@@ -5,11 +5,13 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const {spawnSync}=require('node:child_process')
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
 const W=320,H=240,FPS=24,SEC=18
+const guided=process.env.VITAL_QA_GUIDED==='1'
+const ID=guided?'2224':'0025'
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vital-camera-reps-')),fixture=path.join(tmp,'camera.y4m')
 const frames=Buffer.alloc(W*H*3*FPS*SEC)
 function pos(t){const active=t-6;return active<0||active>=6?160:160-90*(1-Math.abs((active%3)/1.5-1))}
 for(let f=0;f<FPS*SEC;f++){
-  const y=Math.round(pos(f/FPS)),x=170,base=f*W*H*3
+  const v=160-pos(f/FPS),y=guided?Math.round(160-v*8/9):Math.round(pos(f/FPS)),x=guided?Math.round(170+v*8/9):170,base=f*W*H*3
   frames.fill(15,base,base+W*H*3)
   function fill(x0,y0,x1,y1,v){for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)frames.fill(v,base+(j*W+i)*3,base+(j*W+i)*3+3)}
   fill(21,30,23,130,180);fill(17,28,27,32,220);fill(17,128,27,132,220)
@@ -22,16 +24,17 @@ assert.equal(ff.status,0,String(ff.stderr))
     for(const width of [390,1440]){
       const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-video-capture='+fixture]})
       const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',permissions:['camera']})
-      await context.addInitScript(()=>{
+      await context.addInitScript(id=>{
         localStorage.setItem('gym_tour_v1','{"offered":1,"done":1}')
         localStorage.setItem('gym_guest','1')
-        if(!localStorage.getItem('gym_state_v1'))localStorage.setItem('gym_state_v1',JSON.stringify({unit:'kg',week:{},workouts:[],routines:[],active:{id:'qa-camera-reps',d:'2026-12-22',name:'Synthetic barbell workout',start:Date.now(),cur:0,entries:[{id:'0025',target:{sets:2,reps:8,weight:60},sets:[{w:60,r:8,done:false},{w:60,r:8,done:false}]}]}}))
-      })
+        if(!localStorage.getItem('gym_state_v1'))localStorage.setItem('gym_state_v1',JSON.stringify({unit:'kg',week:{},workouts:[],routines:[],active:{id:'qa-camera-reps',d:'2026-12-22',name:'Synthetic marker workout',start:Date.now(),cur:0,entries:[{id,target:{sets:2,reps:8,weight:60},sets:[{w:60,r:8,done:false},{w:60,r:8,done:false}]}]}}))
+      },ID)
       const page=await context.newPage();page.setDefaultTimeout(15000)
       const writes=[];page.on('request',r=>{if(!['GET','HEAD'].includes(r.method()))writes.push(r.url())})
       try{
         await page.goto((process.env.VITAL_QA_URL||'http://127.0.0.1:4492/')+'#/library')
-        await page.getByRole('button',{name:/^barbell bench press/i}).first().click()
+        if(guided)await page.getByPlaceholder('Search…').fill('sled 45 degrees leg press')
+        await page.getByRole('button',{name:guided?/^sled 45 degrees leg press/i:/^barbell bench press/i}).first().click()
         await page.getByRole('button',{name:'Analyze bar path & tempo',exact:true}).click()
         const dialog=page.getByRole('dialog').last()
         await dialog.getByRole('button',{name:'Live camera tracking',exact:true}).click()
@@ -47,6 +50,11 @@ assert.equal(ff.status,0,String(ff.stderr))
         const area=dialog.getByRole('button',{name:/Frozen camera frame/})
         await area.waitFor()
         const mark=async(x,y)=>{await area.scrollIntoViewIfNeeded();const b=await area.boundingBox();await area.click({position:{x:x/W*b.width,y:y/H*b.height}})}
+        if(guided){
+          await dialog.getByLabel('Stroke start',{exact:true}).check()
+          await mark(170,160);await mark(250,80)
+          await dialog.getByLabel('I marked the expected full straight stroke from start to turn.').check()
+        }
         await dialog.getByLabel('Reference point A',{exact:true}).check()
         await mark(22,30);await mark(22,130)
         await dialog.getByText('Optional distance calibration',{exact:true}).click()
@@ -62,9 +70,9 @@ assert.equal(ff.status,0,String(ff.stderr))
         await dialog.getByLabel('I checked that the recorded points follow the same bar marker.').check()
         let result=await dialog.locator('.vbp-results').innerText()
         assert.match(result,/2 candidate reps/)
-        assert.match(result,/Peak sampled vertical speed/)
-        const cm=Number(result.match(/Vertical range: [\d.]+ px \(([\d.]+) cm\)/)[1]);assert(cm>=43&&cm<=47,result)
-        const peak=Number(result.match(/Peak sampled vertical speed: ([\d.]+) m\/s/)[1]);assert(peak>=0.24&&peak<=0.37,result)
+        assert.match(result,guided?/Peak sampled stroke speed/:/Peak sampled vertical speed/)
+        const cm=Number(result.match(guided?/Projected stroke range: [\d.]+ px \(([\d.]+) cm\)/:/Vertical range: [\d.]+ px \(([\d.]+) cm\)/)[1]);assert(guided?cm>=54&&cm<=59:cm>=43&&cm<=47,result)
+        const peak=Number(result.match(guided?/Peak sampled stroke speed: ([\d.]+) m\/s/:/Peak sampled vertical speed: ([\d.]+) m\/s/)[1]);assert(guided?peak>=0.3&&peak<=0.47:peak>=0.24&&peak<=0.37,result)
         const rows=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gym_state_v1')).active.entries[0].sets)
         assert.deepEqual((await rows()).map(r=>[r.w,r.r,r.done]),[[60,8,false],[60,8,false]])
         assert.equal(await dialog.getByLabel('Reviewed repetitions').inputValue(),'2')
@@ -77,7 +85,7 @@ assert.equal(ff.status,0,String(ff.stderr))
         assert.equal(writes.length,0)
         await context.setOffline(false);await page.reload();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')).active.entries[0].sets[0].r===2)
         assert.deepEqual((await rows()).map(r=>[r.w,r.r,r.done]),[[60,2,false],[60,8,false]])
-        console.log('PASS '+width+'px live calibrated camera: two candidate reps safely prefilled matching first row only, no completion or network writes, durable reload')
+        console.log('PASS '+width+'px '+(guided?'guided diagonal rail':'vertical barbell')+' live calibrated camera: two candidate reps safely prefilled matching first row only, no completion or network writes, durable reload')
       }catch(e){console.error(await page.locator('body').innerText().catch(()=>''));throw e}
       finally{await context.close();await browser.close()}
     }

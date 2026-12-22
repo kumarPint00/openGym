@@ -119,7 +119,8 @@ object MotionRepCalibration {
      * Reject weak/noisy or excessively variable motion rather than invent calibration. */
     fun fit(input: List<MotionSample>): RepCalibration? {
         val samples=input.filter { it.valid }.distinctBy { it.ms }.sortedBy { it.ms }
-        if (samples.size<40 || samples.last().ms-samples.first().ms !in 1200L..MAX_CALIBRATION_MS) return null
+        if (samples.size<40 || samples.last().ms-samples.first().ms !in 1200L..MAX_CALIBRATION_MS ||
+            samples.zipWithNext().any { (a,b) -> b.ms-a.ms>500L }) return null
         data class Candidate(val cal: RepCalibration,val score: Double)
         val candidates=mutableListOf<Candidate>()
         // Include axis candidates and a learned projection across all axes. This is useful

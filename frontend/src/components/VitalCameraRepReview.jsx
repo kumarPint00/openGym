@@ -7,7 +7,7 @@ import { Button } from './ui.jsx'
 import { t } from '../lib/i18n.js'
 
 export default function VitalCameraRepReview({target,exerciseName,summary,reviewed,guard,timing,reason,close}) {
-  const candidate=reviewedCameraRepCount({summary,reviewed,guard,timing,reason})
+  const candidate=reviewedCameraRepCount({summary,reviewed,guard,timing,reason,target})
   return candidate==null
     ? <p className="small muted">{t('To fill a workout set, review a continuous calibrated live capture with verified reference markers and complete repetitions.')}</p>
     : <ReviewedCount key={candidate} target={target} exerciseName={exerciseName} candidate={candidate} close={close}/>

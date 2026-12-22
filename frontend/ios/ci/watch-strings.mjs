@@ -387,6 +387,29 @@ for (const [k, v] of Object.entries({"NSHealthShareUsageDescription": "openGym v
 for (const [k, v] of Object.entries({"No workout running":"Ei treeniä käynnissä","Not synced yet":"Ei vielä synkronoitu","Open openGym on your iPhone once and your routines show up here.":"Avaa openGym kerran iPhonella, niin ohjelmasi näkyvät täällä.","Start one on your iPhone and it shows up here.":"Aloita treeni iPhonella, niin se näkyy täällä.","All sets done":"Kaikki sarjat tehty","measuring":"mitataan","%@, set %lld":"%@, sarja %lld","Calories":"Kalorit","Heart rate":"Syke","Hold":"Pidä","Stop":"Pysäytä","Start hold":"Aloita pito","Workout saved":"Treeni tallennettu","Ended on your iPhone":"Lopetettu iPhonella","Log this one on your iPhone.":"Kirjaa tämä iPhonella.","All done?":"Kaikki valmista?","Lock":"Lukitse","Skip this set?":"Ohitetaanko tämä sarja?","Turn the Digital Crown to change it.":"Muuta kääntämällä Digital Crownia.","%lld avg · %lld max":"ka. %lld · max %lld","Set %lld of %lld":"Sarja %lld / %lld","%lld of %lld sets":"%lld / %lld sarjaa","Tap to change it.":"Muuta napauttamalla.","Added weight":"Lisäpaino","Your rest, your next set, or today's workout.":"Taukosi, seuraava sarja tai päivän treeni.","Opens openGym.":"Avaa openGymin.","Hold to finish":"Lopeta pitämällä","iPhone out of reach":"iPhone liian kaukana","No set for %lld min. Still at it?":"Ei sarjaa %lld min. Vieläkö jatkat?","A skipped set is still waiting.":"Ohitettu sarja odottaa vielä.","Active\nkcal":"Aktiiv.\nkcal","Metrics":"Mittarit","Zones":"Alueet","avg":"ka.","No effort rated yet":"Rasitusta ei vielä arvioitu","max":"max","min":"min","Turn on Apple Health on your iPhone and openGym stays on screen through rests and holds.":"Ota Apple Terveys käyttöön iPhonella, niin openGym pysyy näytöllä taukojen ja pitojen ajan.","No sets yet":"Ei vielä sarjoja","+%lld more":"+%lld lisää","%@ sets":"%@ sarjaa"})) OWN[k].fi = v
 for (const [k, v] of Object.entries({"NSHealthShareUsageDescription":"openGym näyttää sykkeesi treenin aikana ja sarjojen vieressä sekä määrittää sykealueesi syntymäaikasi avulla.","NSHealthUpdateUsageDescription":"openGym tallentaa treenisi Apple Terveyteen, kun otat sen käyttöön."})) PLIST[k].fi = v
 
+// New VITAL motion-capture copy. Hindi is explicitly translated; the other
+// supported packs retain a visible English fallback until fluent review.
+const MOTION_HI = {
+  'Motion rep count': 'मोशन रेप गिनती',
+  'Accelerometer unavailable. Enter reps manually.': 'एक्सेलेरोमीटर उपलब्ध नहीं है। रेप्स खुद दर्ज करें।',
+  'Could not calibrate three consistent cycles. Try again or log manually.': 'तीन एकसमान रेप्स से कैलिब्रेशन नहीं हुआ। फिर कोशिश करें या खुद दर्ज करें।',
+  'No full repetitions detected. Enter reps manually.': 'पूरे रेप्स नहीं मिले। रेप्स खुद दर्ज करें।',
+  'Motion capture stopped. Enter reps manually.': 'मोशन कैप्चर रुक गया। रेप्स खुद दर्ज करें।',
+  'Workout or set changed. Nothing was filled.': 'वर्कआउट या सेट बदल गया। कुछ भी नहीं भरा गया।',
+  'Wrist-motion estimate only. Move without load for calibration. Nothing is logged until Done.': 'केवल कलाई की गतिविधि का अनुमान। कैलिब्रेशन बिना भार के करें। Done दबाने तक कोई रेप दर्ज नहीं होगा।',
+  'Calibrate three reps': 'तीन रेप्स कैलिब्रेट करें',
+  'Perform exactly three unloaded cycles, finishing at the starting wrist position.': 'बिना भार के ठीक तीन पूरे रेप्स करें और कलाई को शुरुआती स्थिति में लौटाएँ।',
+  'Finish calibration': 'कैलिब्रेशन पूरा करें',
+  'Return to the same position and wrist orientation.': 'कलाई को उसी स्थिति और दिशा में रखें।',
+  'Start counting': 'गिनती शुरू करें',
+  'Estimated repetitions': 'अनुमानित रेप्स',
+  'Pause': 'रोकें',
+  'Resume': 'फिर शुरू करें',
+  'Review estimate': 'अनुमान जाँचें',
+  'Review the estimate. Change it if needed; then log the set normally.': 'अनुमान जाँचें। जरूरत पर बदलें और फिर सामान्य तरीके से सेट दर्ज करें।',
+  'Use reviewed reps': 'जाँचे गए रेप्स भरें',
+  'Set %lld': 'सेट %lld',
+}
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')
 let problems = 0
 for (const [pack, lproj] of Object.entries(LANGS)) {
@@ -400,6 +423,7 @@ for (const [pack, lproj] of Object.entries(LANGS)) {
   for (const [k, appKey] of Object.entries(FROM_APP)) put(k, SHORTER[k]?.[lproj] || dict[appKey])
   for (const [k, [appKey, f]] of Object.entries(COMPOSED)) put(k, dict[appKey] && f(dict[appKey]))
   for (const [k, tr] of Object.entries(OWN)) put(k, tr[lproj])
+  for (const [k, hi] of Object.entries(MOTION_HI)) put(k, k in dict ? dict[k] : lproj === 'hi' ? hi : k)
   mkdirSync(join(out, `${lproj}.lproj`), { recursive: true })
   writeFileSync(join(out, `${lproj}.lproj`, 'Localizable.strings'), lines.join('\n') + '\n')
   // The widget says a few of the same words (Rest, Start workout).
@@ -415,7 +439,7 @@ for (const [pack, lproj] of Object.entries(LANGS)) {
 // English: every key as itself. Without an en.lproj a watch set to another language could show
 // that language's words to an app in English.
 {
-  const keys = [...Object.keys(FROM_APP), ...Object.keys(COMPOSED), ...Object.keys(OWN)]
+  const keys = [...Object.keys(FROM_APP), ...Object.keys(COMPOSED), ...Object.keys(OWN), ...Object.keys(MOTION_HI)]
   const lines = ['/* openGym on the Apple Watch, en. Written by ios/ci/watch-strings.mjs: change that, not this. */', '']
   // A borrowed word says the app's English ("min (minutes)" → "min"); every other key is its own English.
   for (const k of keys) lines.push(`"${esc(k)}" = "${esc(FROM_APP[k] || k)}";`)
