@@ -34,7 +34,7 @@ describe('Android progress widgets',()=>{
    const f=data.frames['2026-12-22']
    expect(f.weekly[0]).toMatchObject({value:'2',delta:'+1'})
    expect(f.weekly[1].value).toContain('*')
-   expect(f.weekly[1].delta).toBe('—')
+   expect(f.weekly[1].delta).toBe('–')
    expect(f.weeklyPartial).toBe(true)
    expect(JSON.stringify(data)).not.toContain('0025')
  })

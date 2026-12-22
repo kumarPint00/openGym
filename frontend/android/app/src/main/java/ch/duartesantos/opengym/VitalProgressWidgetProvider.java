@@ -128,11 +128,11 @@ public abstract class VitalProgressWidgetProvider extends AppWidgetProvider {
         final int[] delta={R.id.vital_metric_delta_0,R.id.vital_metric_delta_1,R.id.vital_metric_delta_2};
         for(int i=0;i<3;i++){
             JSONObject r=rows==null?null:rows.optJSONObject(i);
-            v.setTextViewText(value[i],word(r,"value","—"));
+            v.setTextViewText(value[i],word(r,"value","–"));
             v.setTextViewText(label[i],word(r,"label",""));
-            v.setTextViewText(delta[i],word(r,"delta","—"));
+            v.setTextViewText(delta[i],word(r,"delta","–"));
             v.setTextColor(delta[i],muted);
-            v.setContentDescription(value[i],word(r,"label","")+": "+word(r,"value","—")+", "+word(r,"delta","—"));
+            v.setContentDescription(value[i],word(r,"label","")+": "+word(r,"value","–")+", "+word(r,"delta","–"));
         }
     }
 

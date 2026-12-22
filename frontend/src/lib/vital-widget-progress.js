@@ -25,7 +25,7 @@ function minutes(ms) {
 }
 const volumeText=(n,unit)=>fmtNum(Math.round(n))+' '+unit
 function delta(a,b,format,comparable=true) {
-  if(!comparable) return '—'
+  if(!comparable) return '–'
   const n=a-b
   return (n>0?'+':n<0?'−':'')+format(Math.abs(n))
 }
@@ -34,7 +34,7 @@ function metricRows(a,b,unit) {
   // an apparent comparison when either side lacks coverage.
   const timed=a.timed===a.count, priorTimed=b.timed===b.count
   const measured=a.measured===a.count, priorMeasured=b.measured===b.count
-  const partial=(value,full,seen)=>full?value:seen?value+'*':'—'
+  const partial=(value,full,seen)=>full?value:seen?value+'*':'–'
   return [
     {label:t('Workouts'),value:fmtNum(a.count),delta:delta(a.count,b.count,fmtNum)},
     {label:t('Duration'),value:partial(minutes(a.duration),timed,a.timed),delta:delta(a.duration,b.duration,minutes,timed&&priorTimed)},
