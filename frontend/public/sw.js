@@ -41,7 +41,7 @@ const isMediaPath = p => p.includes('/exercise-media/') || p.includes('/img/') |
 const LAZY = '__LAZY__'
 // Small bundled OCR engine and English model, staged best-effort for an installed app's first
 // offline scan. A missing optional asset cannot break an otherwise healthy shell upgrade.
-const LOCAL_OCR = ['tesseract.esm.min.js', 'worker.min.js', 'tesseract-core-lstm.wasm.js', 'eng.traineddata.gz']
+const LOCAL_OCR = CACHE.endsWith('__' + 'BUILD__') ? [] : ['tesseract.esm.min.js', 'worker.min.js', 'tesseract-core-lstm.wasm.js', 'eng.traineddata.gz']
   .map(name => 'ocr/v1/' + name)
 const lazyAssets = () => { try { const a = JSON.parse(LAZY); return Array.isArray(a) ? a : [] } catch { return [] } }
 

@@ -34,7 +34,7 @@ describe('the worker keeps the on-demand code too', () => {
     const asked = []
     const cache = await install(sw, async u => { asked.push(String(u)); return String(u) === 'index.html' ? ok(shell) : ok('') })
     expect(asked.filter(u => u === './assets/index-new.js')).toHaveLength(1)
-    expect([...cache.keys()]).toEqual(expect.arrayContaining(['./assets/media-ingest-x.js', './assets/jsQR-y.js', 'index.html']))
+    expect([...cache.keys()]).toEqual(expect.arrayContaining(['./assets/media-ingest-x.js', './assets/jsQR-y.js', 'index.html', 'ocr/v1/tesseract.esm.min.js', 'ocr/v1/worker.min.js', 'ocr/v1/tesseract-core-lstm.wasm.js', 'ocr/v1/eng.traineddata.gz']))
   })
 
   it('a chunk that will not come is no reason to fail the install', async () => {

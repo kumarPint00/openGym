@@ -34,6 +34,11 @@ describe('web Content-Security-Policy', () => {
     const conf = read('web/nginx.conf.template')
     const sets = conf.split('\n').filter(l => /^\s*add_header X-Frame-Options/.test(l)).length
     const csp = conf.split('\n').filter(l => /^\s*add_header Content-Security-Policy "\$\{CONTENT_SECURITY_POLICY\}" always;/.test(l)).length
-    expect(csp).toBe(sets)
+    const worker = conf.match(/location = \${BASE_PATH}\/ocr\/v1\/worker\.min\.js \{([\s\S]*?)\n    \}/)?.[1] || ''
+    expect(worker).toContain('add_header X-Frame-Options "DENY" always;')
+    expect(worker).toContain('add_header X-Content-Type-Options "nosniff" always;')
+    expect(worker).toContain(`add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'" always;`)
+    expect(conf.match(/wasm-unsafe-eval/g)).toHaveLength(2) // worker policy and explanatory comment only
+    expect(csp + 1).toBe(sets)
   })
 })
