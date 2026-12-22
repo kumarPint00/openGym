@@ -134,10 +134,12 @@ export default function VitalTrainingDesk({ S, onFreestyle, children }) {
     <VitalWeeklySummary S={S} today={today} action={<Button size="sm" variant="ghost" onClick={() => nav('/you')}>{t('See progress')}</Button>} />
     <section className="card vth-insights" aria-label={t('Training insights')}>
       {isOn(S,'health') && <div><h2>{t('Muscle recovery')}</h2><VitalRecoveryOverview S={S} today={today} /></div>}
-      <Button icon="figureStrength" onClick={() => nav('/muscles', { state: { from: '/stats' } })}>{t('Muscle map & recovery')}</Button>
-      {isOn(S, 'motivation') && <Button icon="calendar" onClick={() => nav('/stats')}>{tn('{0}-week streak', '{0}-week streak', streakWeeks(S, today))}</Button>}
-      {lastLogged && <Button icon="chartLine" onClick={()=>workoutReviewSheet(lastLogged.id)}>{t('Workout analysis')}</Button>}
-      {isOn(S, 'coach') && <Button icon="sparkles" onClick={() => nav('/coach')}>{t('AI Coach')}</Button>}
+      <div className="vth-insight-links">
+      <Button icon="figureStrength" variant="tinted" onClick={() => nav('/muscles', { state: { from: '/stats' } })}>{t('Muscle map & recovery')}</Button>
+      {isOn(S, 'motivation') && <Button icon="calendar" variant="tinted" onClick={() => nav('/stats')}>{tn('{0}-week streak', '{0}-week streak', streakWeeks(S, today))}</Button>}
+      {lastLogged && <Button icon="chartLine" variant="tinted" onClick={()=>workoutReviewSheet(lastLogged.id)}>{t('Workout analysis')}</Button>}
+      {isOn(S, 'coach') && <Button icon="sparkles" variant="tinted" onClick={() => nav('/coach')}>{t('AI Coach')}</Button>}
+      </div>
     </section>
     {children}
   </div>

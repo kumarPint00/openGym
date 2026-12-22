@@ -33,4 +33,4 @@
 .vital-fit3-actions{display:grid;gap:.65rem;margin:1rem 0}
 .vital-fit3-trend{list-style:none;padding:0;display:grid;gap:.5rem}
 .vital-fit3-trend li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .5rem;align-items:center}
-.vital-fit3-trend progress{grid-column:1/-1;width:100%;height:.5rem;accent-color:var(--accent)}
+.vital-fit3-trend progress{grid-column:1/-1;width:100%;height:.5rem;accent-color:var(--acc)}

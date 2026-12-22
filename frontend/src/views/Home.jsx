@@ -277,7 +277,7 @@ export default function Home() {
       onSettings={() => nav('/settings')} trouble={trouble} decoration={decorative ? <SeasonDeco spot="header-bats" /> : null} />
     <TrainerNotice />
     <div className="vth-insights">
-      <Button size="sm" variant="ghost" icon="search" onClick={() => nav('/explore')}>{t('Explore')}</Button>
+      <Button size="sm" variant="ghost" icon="magnifier" onClick={() => nav('/explore')}>{t('Explore')}</Button>
       <Button size="sm" variant="ghost" icon="chart" onClick={() => nav('/you')}>{t('You')}</Button>
       <Button size="sm" variant="ghost" icon="folder" onClick={() => nav('/saved')}>{t('Your library')}</Button>
     </div>

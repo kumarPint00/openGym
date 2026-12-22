@@ -38,6 +38,13 @@ afterEach(() => {
 const tabs = () => [...host.querySelectorAll('#tabbar button')]
 
 describe('the tab bar across a store write', () => {
+  it('renders all five product navigation glyphs, including Explore', () => {
+    act(() => { root.render(<TabBar productNav onStart={() => {}} />) })
+    expect(tabs().map(b => b.textContent)).toEqual(['Home','Explore','Workout','Library','You'])
+    for (const tab of tabs()) expect(tab.querySelector('svg path, svg circle, svg rect')).not.toBeNull()
+    expect(tabs()[0].getAttribute('aria-current')).toBe('page')
+  })
+
   it('keeps the very same buttons instead of rebuilding them every tick', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
     const before = tabs()

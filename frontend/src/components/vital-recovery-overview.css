@@ -1,0 +1,16 @@
+/* Shared recovery preview: compact, semantic status rows rather than a prose bullet wall. */
+.vital-recovery-overview{display:grid;gap:8px;min-width:0}
+.vital-recovery-details{list-style:none;margin:0;padding:0;display:grid;gap:0;min-width:0}
+.vital-recovery-details li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 0;min-height:44px;border-bottom:1px solid var(--sep);min-width:0}
+.vital-recovery-dot{width:8px;height:8px;border-radius:50%;background:var(--orange)}
+.vital-recovery-details li[data-state="recovering"] .vital-recovery-dot{background:var(--yellow,var(--gold-ink))}
+.vital-recovery-name{display:grid;gap:3px;min-width:0;overflow-wrap:break-word}
+.vital-recovery-name strong{font-size:var(--fs-subhead);font-weight:650;color:var(--label);line-height:1.25}
+.vital-recovery-name small{font-size:var(--fs-caption);color:var(--label-2);line-height:1.2}
+.vital-recovery-eta{font-weight:650;font-size:var(--fs-subhead);font-variant-numeric:tabular-nums;color:var(--label);padding:5px 8px;border-radius:8px;background:var(--surface-3);white-space:nowrap}
+.vital-recovery-overview p{margin:0;line-height:1.4;overflow-wrap:break-word}
+.vital-recovery-focus,.vital-recovery-empty{font-size:var(--fs-footnote);color:var(--label)}
+.vital-recovery-note{font-size:var(--fs-caption);color:var(--label-2)}
+.vital-recovery-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:2px 0;color:var(--acc-ink);font-size:var(--fs-subhead);font-weight:650;text-decoration:none}
+.vital-recovery-link span{min-width:0;overflow-wrap:break-word}
+.vital-recovery-link .icn{flex:none}

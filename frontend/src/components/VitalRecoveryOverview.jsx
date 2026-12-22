@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import Icon from './Icon.jsx'
+import './vital-recovery-overview.css'
 import { t } from '../lib/i18n.js'
 import { weekKey, weekStartOf } from '../lib/format.ts'
 import { workoutDay } from '../lib/history.ts'
@@ -26,14 +28,21 @@ export default function VitalRecoveryOverview({ S, today }) {
       focus:Object.entries(week).filter(([m,v])=>v>0 && MUSCLE_NAME[m]).sort((a,b)=>b[1]-a[1]).slice(0,3),
     }
   },[S,today,hour])
-  return <>
+  return <div className="vital-recovery-overview">
     {overview.hasEvidence ? overview.etas.length ? <ul className="vital-recovery-details">
       {overview.etas.slice(0,4).map(({slug,ms,state})=>
-        <li key={slug}><strong>{t(MUSCLE_NAME[slug]||slug)}</strong> · {state==='fatigued'?t('Higher estimated fatigue'):t('Recovering')} · {t('{0} to lower estimated fatigue',fmtRecoveryShort(ms))}</li>)}
-    </ul> : <p>{t('No elevated fatigue estimated from recent entries.')}</p>
-      : <p>{t('Not enough recent training data for a muscle recovery summary.')}</p>}
-    {overview.focus.length>0 && <p>{t('Most trained this week: {0}',overview.focus.map(([m])=>t(MUSCLE_NAME[m])).join(', '))}</p>}
-    <p className="small dim">{t('Estimated from logged training and time since activity, not a health measurement or advice to train.')}</p>
-    <Link className="btn ghost" to="/stats?section=lifts">{t('Muscle recovery in Stats')}</Link>
-  </>
+        <li key={slug} data-state={state}>
+          <span className="vital-recovery-dot" aria-hidden="true" />
+          <span className="vital-recovery-name">
+            <strong>{t(MUSCLE_NAME[slug]||slug)}</strong>
+            <small>{state==='fatigued'?t('Higher estimated fatigue'):t('Recovering')}</small>
+          </span>
+          <span className="vital-recovery-eta" aria-label={t('{0} to lower estimated fatigue',fmtRecoveryShort(ms))}>{fmtRecoveryShort(ms)}</span>
+        </li>)}
+    </ul> : <p className="vital-recovery-empty">{t('No elevated fatigue estimated from recent entries.')}</p>
+      : <p className="vital-recovery-empty">{t('Not enough recent training data for a muscle recovery summary.')}</p>}
+    {overview.focus.length>0 && <p className="vital-recovery-focus">{t('Most trained this week: {0}',overview.focus.map(([m])=>t(MUSCLE_NAME[m])).join(', '))}</p>}
+    <p className="vital-recovery-note">{t('Estimated from logged training and time since activity, not a health measurement or advice to train.')}</p>
+    <Link className="vital-recovery-link" to="/stats?section=lifts"><span>{t('Muscle recovery in Stats')}</span><Icon name="chevronRight"/></Link>
+  </div>
 }

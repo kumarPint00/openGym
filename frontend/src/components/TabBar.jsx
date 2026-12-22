@@ -17,7 +17,7 @@ import { retapTab } from '../lib/scroll-top.js'
 // state it took with it is the DOM node itself: focus, the :active tint, any in-flight transition.
 function Tab({ active, icon, label, onClick, dot, tour }) {
   return (
-    <button className={active ? 'on' : ''} onClick={onClick} data-tour={tour} aria-label={dot ? label + ', ' + t('Connection problem') : undefined}>
+    <button className={active ? 'on' : ''} aria-current={active ? 'page' : undefined} onClick={onClick} data-tour={tour} aria-label={dot ? label + ', ' + t('Connection problem') : undefined}>
       <span className="tab-ic"><Icon name={icon} />{dot && <span className="tab-dot" aria-hidden="true" />}</span><span>{label}</span>
     </button>
   )
@@ -89,9 +89,9 @@ export default function TabBar({ onStart, onPick, productNav = false }) {
   const holdEnd = () => { if (hold.current !== 'fired') { clearTimeout(hold.current); hold.current = null } }
 
   return (
-    <nav id="tabbar">
+    <nav id="tabbar" className={productNav ? 'vital-product-nav' : undefined}>
       <Tab active={productNav ? home : on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
-      {productNav ? <Tab active={explore} icon="search" label={t('Explore')} onClick={() => switchTab('/explore')} />
+      {productNav ? <Tab active={explore} icon="magnifier" label={t('Explore')} onClick={() => switchTab('/explore')} />
         : <Tab active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />}
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
           tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
@@ -103,7 +103,7 @@ export default function TabBar({ onStart, onPick, productNav = false }) {
       <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + ((S.active || productNav) && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
         onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
         onContextMenu={e => { if (!S.active && onPick) e.preventDefault() }}
-        aria-label={running ? t('Resume') : undefined}>
+        aria-label={running ? t('Resume') : undefined} aria-current={cur === 'workout' ? 'page' : undefined}>
         <span className="cir"><Icon name="play" /></span>
         {running ? <span className="tab-time"><Elapsed start={S.active.start} pausedAt={S.active.pausedAt} /></span>
           : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : productNav ? t('Workout') : t('Start')}</span>}

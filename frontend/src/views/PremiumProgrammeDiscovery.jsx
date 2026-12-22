@@ -26,8 +26,8 @@ function ProgrammeCover({option, label, S}) {
   const [broken,setBroken]=useState(null)
   return <div aria-hidden="true" className={'vital-programme-art goal-'+option.goal}>
     <div className="vital-programme-art-lines" />
+    <span className="vital-programme-mark">VITAL <span> / </span> {label}</span>
     <div className="vital-programme-art-copy">
-      <span className="vital-programme-mark">VITAL <span> / </span> {label}</span>
       <b>{option.days}</b>
       <span className="vital-programme-day-label">{t('Days / week')}</span>
       <span className="vital-programme-art-foot">{tn('{0} week','{0} weeks',option.weeks)}</span>

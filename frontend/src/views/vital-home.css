@@ -78,3 +78,27 @@
 /* The generic upstream .card h2 is a muted footnote; these primary sections are titles. */
 .vital-home-page .vth-summary .vth-title h2,
 .vital-home-page .vital-home-activity .vital-home-section-head h2 { color: var(--label); font-size: var(--fs-body, 1rem); font-weight: 700; letter-spacing: -.015em; line-height: 1.3; margin: 0; }
+
+
+.vital-home-page .vital-overview{background:var(--surface);background-image:none;border-color:var(--sep);color:var(--label)}
+.vital-home-page .vital-overview .vital-wordmark span{background:var(--acc)}
+.vital-home-page .vital-overview .today-row{background:var(--surface-2);color:var(--label);border-color:var(--sep)}
+.vital-home-page .vital-overview .today-row .lbl2,.vital-home-page .vital-overview .today-row .ss{color:var(--label-2)}
+.vital-home-page .vital-overview .today-row .tag.acc{color:var(--on-acc);background:var(--acc)}
+.vital-home-page .vital-overview .today-row .today-done-tag{color:var(--acc-ink);background:var(--acc-soft)}
+.vital-home-page .vital-primary-workout{background:var(--acc);color:var(--on-acc)}
+.vital-home-page .vital-overview .vital-plan-action{background:var(--surface-2);border-color:var(--sep);color:var(--label)}
+.vital-home-page .vth-insights>.btn{background:var(--surface);color:var(--label);font-weight:600;line-height:1.25}
+.vital-home-page .vth-insights>.btn .icn{color:var(--acc-ink);flex:none}
+.vital-home-page .vth-insights>.btn>span{min-width:0;overflow-wrap:break-word}
+.vital-home-page .vth-summary .vth-title>button{min-height:44px;padding:6px 0}
+.vital-home-page .vital-overview .vital-settings{color:var(--label);background:var(--surface-2)}
+.vital-home-page .vital-overview .vital-overview-heading p,.vital-home-page .vital-overview .vital-week-label,.vital-home-page .vital-overview .vital-week-number span{color:var(--label-2)}
+.vital-home-page .vital-overview .vital-overview-week{border-color:var(--sep)}
+.vital-home-page .vital-overview .vital-week-progress{background:var(--surface-3);accent-color:var(--acc)}
+.vital-home-page .vital-overview .vital-week-progress::-webkit-progress-bar{background:var(--surface-3)}
+.vital-home-page .vital-overview .vital-week-progress::-webkit-progress-value{background:var(--acc)}
+.vital-home-page .vital-overview .vital-week-progress::-moz-progress-bar{background:var(--acc)}
+.vital-home-page .vital-overview button:focus-visible,.vital-home-page .vital-overview .today-row:focus-visible{outline-color:var(--acc-ink)}
+.text-big .vital-home-page .vth-insights{grid-template-columns:1fr}
+.text-big .vital-home-page .vth-metrics,.text-big .vital-training-desk .vth-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}

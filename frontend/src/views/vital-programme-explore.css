@@ -45,7 +45,7 @@
 .vital-programme-shelf-header h3 { font-size:var(--fs-title3); min-width:0; margin:0 0 .65rem; }
 .vital-programme-shelf-header > span { text-align:end; flex:none; max-width:48%; }
 .vital-shelf-sub { margin:-.15rem 0 .75rem; line-height:1.4; }
-.vital-programme-rail { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, min(77%, 15.4rem)); gap:.8rem; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; padding:.15rem .15rem .7rem; margin:0; list-style:none; scrollbar-width:thin; }
+.vital-programme-rail { display:flex; align-items:stretch; gap:.8rem; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; padding:.15rem .15rem .7rem; margin:0; list-style:none; scrollbar-width:thin; }
 .vital-programme-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap:.8rem; padding:0; margin:1rem 0; list-style:none; }
 .vital-programme-tile { min-width:0; display:flex; scroll-snap-align:start; }
 .vital-programme-card { width:100%; min-width:0; display:flex; flex-direction:column; align-items:stretch; text-align:start; border-radius:1rem; padding:0; background:var(--bg-el); border:1px solid var(--sep); overflow:hidden; }
@@ -83,7 +83,50 @@
 @media(max-width:380px) {
   .vital-programme-premium .vital-explore-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .vital-programme-premium .vital-explore-filters label:last-child { grid-column:1/-1; }
-  .vital-programme-rail { grid-auto-columns:minmax(0,min(84%,14rem)); }
+
   .vital-programme-art-copy { padding:.6rem .45rem .6rem .6rem; }
 }
 @media(prefers-reduced-motion:reduce){ .vital-programme-rail { scroll-behavior:auto; } }
+
+/* Each shelf scrolls horizontally. A zero-minimum implicit grid track let every card
+   shrink until all four/six fitted a phone. A fixed non-shrinking flex basis prevents it. */
+.vital-programme-rail>.vital-programme-tile{flex:0 0 min(100%,max(10.75rem,48%));max-width:100%;min-width:0}
+.vital-programme-rail .vital-programme-card{min-width:0}
+.vital-programme-art{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;gap:5px;padding:10px;aspect-ratio:auto;min-height:124px}
+.vital-programme-art-copy{width:auto;padding:0;min-width:0;justify-content:center;gap:3px}
+.vital-programme-mark{font-size:var(--fs-caption2);line-height:1.2;overflow-wrap:break-word}
+.vital-programme-art-copy b{font-size:clamp(2rem,9vw,3rem);margin:0;line-height:1}
+.vital-programme-day-label,.vital-programme-art-foot{font-size:var(--fs-caption2);overflow-wrap:break-word;line-height:1.2}
+.vital-programme-art-foot{margin:3px 0 0;padding:3px 5px}
+.vital-programme-art-image,.vital-programme-art-fallback{position:static;inset:auto;width:100%;max-width:100%;min-width:0;aspect-ratio:1;object-fit:contain;box-shadow:none;border-radius:10px}
+.vital-programme-tile-meta{min-width:0;padding:11px 12px;gap:6px}
+.vital-programme-tile-meta h3,.vital-programme-kind{overflow-wrap:break-word;word-break:normal}
+.vital-programme-tile-meta h3{font-size:var(--fs-subhead);font-weight:700;line-height:1.3}
+.vital-programme-preview-link .icn{flex:none}
+.vital-programme-shelf{margin-block:1.2rem}
+.vital-programme-shelf-header{align-items:baseline}
+.vital-programme-shelf-header>span{flex:0 1 auto;min-width:0}
+@media(min-width:760px){.vital-programme-rail>.vital-programme-tile{flex-basis:15rem}}
+
+
+/* At larger text sizes the rail gives each card more space instead of breaking words.
+   The filtered grid likewise becomes one column when its minimum no longer fits. */
+.vital-programme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,10.75rem),1fr))}
+.vital-programme-art-copy .vital-programme-mark{word-break:normal;overflow-wrap:normal}
+.vital-programme-art-copy{overflow-wrap:normal}
+.text-big .vital-programme-art{grid-template-columns:minmax(0,1fr);align-items:start}
+.text-big .vital-programme-art-copy{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 8px}
+.text-big .vital-programme-mark{grid-column:1/-1}
+.text-big .vital-programme-art-foot{grid-column:1/-1;justify-self:start}
+.text-big .vital-programme-art-image,.text-big .vital-programme-art-fallback{max-width:72px;justify-self:end;align-self:end}
+
+
+/* The editorial mark spans both image and number columns. Long goal names never
+   run behind the anatomy thumbnail, even in translated copy. */
+.vital-programme-art{grid-template-rows:auto 1fr;align-items:center;gap:7px 6px;align-content:start}
+.vital-programme-art>.vital-programme-mark{grid-column:1/-1;min-width:0;overflow-wrap:break-word;word-break:normal;position:relative;z-index:1;align-self:start}
+.vital-programme-art-copy{grid-row:2}
+.vital-programme-art-image,.vital-programme-art-fallback{grid-row:2}
+.text-big .vital-programme-art{grid-template-columns:minmax(0,1fr) minmax(0,.7fr);grid-template-rows:auto 1fr;align-items:start}
+.text-big .vital-programme-art-copy{display:flex;flex-direction:column;gap:4px;align-items:start}
+.text-big .vital-programme-art-image,.text-big .vital-programme-art-fallback{align-self:center;justify-self:end}
