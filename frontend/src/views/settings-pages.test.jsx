@@ -688,7 +688,7 @@ describe('translations', () => {
   })
   it('keeps new VITAL settings searchable in English or Hindi while other packs use English fallback',()=>{
     const added=SEARCH.filter(e=>e.vitalFallback)
-    expect(added).toHaveLength(5)
+    expect(added).toHaveLength(6)
     for(const e of added) expect(packs['../locales/hi.js'][e.title]).toBeTruthy()
     expect(searchSettings('private training sync',guestWeb,s=>s).some(h=>h.title==='Private training sync')).toBe(true)
     expect(searchSettings('restore training',guestWeb,s=>s).some(h=>h.title==='Restore training + wellness')).toBe(true)

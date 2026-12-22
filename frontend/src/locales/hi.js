@@ -3360,6 +3360,7 @@ export default {
   "COROS": "COROS",
   "Polar": "Polar",
   "Fitbit": "Fitbit",
+  "Garmin Connect": "Garmin Connect",
   "Samsung Health": "Samsung Health",
   "Oura": "Oura",
   "Withings": "Withings",

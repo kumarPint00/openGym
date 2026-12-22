@@ -109,12 +109,12 @@ async function pass({request,owner,base,allowed,storage,busyDate,limit}){
       // A newer local save while PUT was outstanding is still owed; record only the
       // confirmed common remote copy, never replace that new local value.
       if(busyDate(day)||!eq(canonical(readJournal(owner,storage)[day]),local)){pending=true;continue}
-      meta.base[day]={rev:confirmed.rev,entry:canonical(confirmed.entry)}
       if(!eq(local,result.entry)){
         if(result.entry===null)removeDay(owner,day,storage)
         else saveDay(owner,result.entry,storage)
         changed++;emit(day)
       }
+      meta.base[day]={rev:confirmed.rev,entry:canonical(confirmed.entry)}
       conflicts.delete(day)
       meta.conflicts=[...conflicts];put(owner,base,meta,storage)
     }

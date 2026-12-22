@@ -56,3 +56,11 @@ it('does not overwrite an unsaved edit or continue after account scope changes',
  expect((await f.sync(f.b,{busyDate:()=>true})).status).toBe('queued');expect(readJournal(owner,f.b)).toEqual({})
  f.revoke();expect((await f.sync(f.b)).status).toBe('off')
 })
+
+it('a device write failure cannot turn a stale journal into an edit overwriting remote data',async()=>{
+ const f=fixture();f.enable(f.a);f.enable(f.b);saveDay(owner,make(),f.a);await f.sync(f.a);await f.sync(f.b);
+ saveDay(owner,make({water:900}),f.a);await f.sync(f.a);const rev=f.server.get(day).rev;
+ const write=f.b.setItem; f.b.setItem=(k,v)=>{if(k.startsWith('vital.wellness.v1:'))throw Error('quota');write(k,v)};
+ expect((await f.sync(f.b)).status).toBe('offline');expect(readJournal(owner,f.b)[day].water).toBe(100);
+ f.b.setItem=write;expect((await f.sync(f.b)).status).toBe('synced');expect(readJournal(owner,f.b)[day].water).toBe(900);expect(f.server.get(day).rev).toBe(rev);
+})
