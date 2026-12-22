@@ -10,6 +10,7 @@ import {
   buildProfileDraft, estimateProfileSession, saveProfileDraft, swapProfileMove, changeProfileSets,
   PROFILE_GROUPS, PROFILE_DURATIONS, PROFILE_MAX_DAYS,
 } from '../lib/vital-profile-planner.js'
+import { profileTextPrefill } from '../lib/vital-profile-text.js'
 import './vital-profile-planner.css'
 
 const groupNames = () => ({
@@ -33,6 +34,8 @@ export default function VitalProfilePlanner() {
   const update = useStore(s => s.update)
   const [profile, setProfile] = useState({ goal: '', level: '', equipment: '', days: [], minutes: '', avoid: [] })
   const [draft, setDraft] = useState(null)
+  const [description, setDescription] = useState('')
+  const [prefillStatus,setPrefillStatus] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
@@ -82,6 +85,17 @@ export default function VitalProfilePlanner() {
     </div>
     {!draft ? <form className="vp-form" onSubmit={generate}>
       <p className="vp-lead">{t('Start with your goal, your equipment and the days you can actually train. Preview your plan before saving anything.')}</p>
+      <section className="card vp-text-prefill" aria-label={t('Describe your training preferences')}>
+        <h2>{t('Describe your plan (optional)')}</h2>
+        <p className="small muted">{t('Quick offline prefill using English phrases, not a cloud AI service. You still choose and review every field.')}</p>
+        <label className="vp-field">{t('Training preferences')}<textarea className="input" rows={3} maxLength={500} value={description} onChange={e=>{setDescription(e.target.value);setPrefillStatus('')}} placeholder={t('Beginner, build muscle, dumbbells only, 30 minutes, Monday and Thursday')} /></label>
+        <Button type="button" variant="tinted" disabled={!description.trim()} onClick={()=>{
+          const result=profileTextPrefill(description)
+          setProfile(p=>({...p,...result.values})); setError('')
+          setPrefillStatus(result.medical?t('A health or injury concern needs individual advice. No fields were filled.'):Object.keys(result.values).length?t('Recognized preferences filled. Review every field and select any missing values.'):t('No unambiguous preferences recognized. Fill the form manually.'))
+        }}>{t('Fill recognized preferences')}</Button>
+        {prefillStatus&&<p className="small muted" role="status">{prefillStatus}</p>}
+      </section>
       <div className="card vp-grid">
         <ProfileSelect label={t('What’s your goal?')} value={profile.goal} onChange={v => set('goal', v)} options={Object.entries(goals)} />
         <ProfileSelect label={t('Training experience')} value={profile.level} onChange={v => set('level', v)} options={Object.entries(experience)} />

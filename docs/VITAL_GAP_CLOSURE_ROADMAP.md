@@ -1,0 +1,13 @@
+# VITAL 20069 follow-on: 43-feature requirement audit
+
+The owner requested proceeding on shortcomings after 16 covered / 22 partial / 4 missing / 1 intentionally excluded. This branch is staged; do not release individual APKs or deploy production before integrated validation. Continue with zero mandatory paid services, existing signer and backwards-compatible state. No forced public social services or monetization. Physical device/account-dependent claims need real testing.
+
+## Portability and assistant access
+- Explicit local CSV column mapping at Settings → Data → Map workout CSV columns. User selects distinct date/exercise/metric columns, date order and weight/distance units, reviews existing import preview and confirms. Existing days are preserved; repeated import cannot duplicate. Explicit same-day session ID grouping supported for new dates. CSV only, ≤5 MB and 50,000 rows; numeric/date data that cannot be read is skipped with count. 33 focused tests passed including existing Lyfta, repeat, hostile CSV tests; real Chromium settings→mapping→preview→import→reload passed at 390px and 1280px. No external processing.
+- Explicit enforced `OPENGYM_MCP_READ_ONLY=1` for local stdio or optional existing self-hosted HTTP service; allowlist intersects token scopes, write tools unregistered. Existing configured write mode unchanged. Eight MCP protocol/ignored-fields tests passed. This is a connector configuration capability, not an automatic ChatGPT or public remote connection.
+- Free offline text prefill of explicit English goal, experience, equipment, time and weekdays in the existing plan questionnaire. It uses deterministic supported phrases, not an LLM. It does not infer injuries or negative preferences and never creates a plan until reviewed; 11 planner/prefill tests and typecheck passed; 390px browser generated a preview without saving. Existing optional AI coach remains available only when configured.
+
+## Integration and external-validation gates
+- Build/verify all independent training, voice, catalogue, analytics, camera, connected worktrees before signing and distributing one integrated release. Run full frontend/API/native regression, native OCR retention/upgrade, and browser acceptance. 
+- Native OS speech, real camera calibration, wearable/Apple Watch interoperability and health-platform sync require compatible hardware/data and user-authorized permissions; do not claim full validation from a simulated test. Galaxy Fit3 cannot install a Wear OS app. Avoid paid cloud AI or health services. 
+- Public social feed and any broad messaging require separate privacy/moderation and deployment decisions; private self-hosted opt-in is the current design. Paid marketplace and monetization deliberately excluded.

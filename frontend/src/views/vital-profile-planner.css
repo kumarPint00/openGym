@@ -23,3 +23,7 @@
 .vp-move + .vp-move { border-top: 1px solid var(--surface-3); }
 .vp-move .small { margin-top: 4px; }
 @media (max-width: 525px) { .vp-grid { grid-template-columns: minmax(0,1fr); } }
+
+.vp-text-prefill {display:grid;gap:12px;}
+.vp-text-prefill textarea {width:100%;min-width:0;resize:vertical;font:inherit;padding:12px;line-height:1.4;}
+.vp-text-prefill p {margin:0;}

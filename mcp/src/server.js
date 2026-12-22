@@ -61,10 +61,17 @@ export const INSTRUCTIONS = [
 
 /** A McpServer with the tools `scopes` allow. `around(fn)` runs each call (the HTTP server puts
  *  the request's profile around it). */
-export function buildServer({ scopes = null, around = fn => fn() } = {}) {
+export function buildServer({ scopes = null, readOnly = false, around = fn => fn() } = {}) {
+  const instructions = readOnly
+    ? 'This VITAL connection is read-only. Query only the profile data the user authorized. It cannot log workouts, update routines, change body weight, or delete records. Offer suggestions without writing.'
+    : INSTRUCTIONS
   // `name` is the id clients key tools by (mcp__opengym__…); `title` is what a client shows.
-  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions: INSTRUCTIONS })
+  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions })
   for (const t of ALL_TOOLS) {
+    // Deny by default in a read-only connection, even when the backing session has write scopes.
+    const need = TOOL_NEEDS[t.name]
+    const alternatives = need && (Array.isArray(need[0]) ? need : [need])
+    if (readOnly && (WRITES.has(t.name) || !alternatives?.every(([, lv]) => lv === 'view'))) continue
     if (!toolAllowed(t.name, scopes)) continue
     const annotations = WRITES.has(t.name)
       ? { readOnlyHint: false, destructiveHint: t.name === 'delete_routine', idempotentHint: t.name === 'log_workout', openWorldHint: false }

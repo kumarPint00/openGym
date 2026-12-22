@@ -17,6 +17,7 @@ import { apiConfig, isScoped } from './api-client.js'
 import { createRemoteProfile } from './remote.js'
 
 const env = process.env
+const readOnly = env.OPENGYM_MCP_READ_ONLY === '1'
 const viaApi = env.OPENGYM_SOURCE === 'api' || (env.OPENGYM_SOURCE !== 'data' && !env.OPENGYM_DATA && !!env.OPENGYM_URL && !!env.OPENGYM_TOKEN)
 
 let server
@@ -32,7 +33,7 @@ if (viaApi) {
     console.error(`[opengym-mcp] ${e.message}`)
   }
   server = buildServer({
-    scopes,
+    scopes, readOnly,
     around: async fn => {
       if (!remote) remote = createRemoteProfile(apiConfig(env))
       await remote.refresh()
@@ -50,7 +51,7 @@ if (viaApi) {
   } catch (e) {
     console.error(`[opengym-mcp] ${e.message}`)
   }
-  server = buildServer()
+  server = buildServer({ readOnly })
 }
 
 const transport = new StdioServerTransport()

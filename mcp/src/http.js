@@ -45,6 +45,7 @@ export function createMcpHandler({
   path = process.env.MCP_PATH || '/mcp',
   allowedOrigins = (process.env.MCP_ALLOWED_ORIGINS || process.env.ORIGIN || '').split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean),
   fetchImpl,
+  readOnly = process.env.OPENGYM_MCP_READ_ONLY === '1',
   now = Date.now,
   // The app's public address, for the OAuth discovery pointer on a 401 (api/oauth.js): Claude
   // and ChatGPT start their sign-in from it. Without one the 401 says only how to make a token.
@@ -143,7 +144,7 @@ export function createMcpHandler({
     }
 
     const server = buildServer({
-      scopes: me.scopes || {},
+      scopes: me.scopes || {}, readOnly,
       around: async fn => {
         await remote.refresh()
         return withProfile(remote.snapshot(), fn)

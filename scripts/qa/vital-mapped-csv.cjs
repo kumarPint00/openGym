@@ -1,0 +1,21 @@
+// Use a locally served production-style VITAL build. No real training history or external service.
+const assert = require('node:assert/strict')
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const base=process.env.VITAL_QA_URL||'http://127.0.0.1:4490/'
+;(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME_BIN});try{for(const width of [390,1280]){const p=await b.newPage({viewport:{width,height:844}});try{
+ await p.addInitScript(()=>localStorage.setItem('gym_tour_v1','{"offered":1,"done":1}'))
+ await p.goto(base+'#/settings/data')
+ await p.getByText('Map workout CSV columns',{exact:true}).waitFor()
+ await p.getByLabel('Choose workout CSV to map').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from('Date,Exercise,Weight,Reps\n2026-12-01,Barbell Bench Press,110,10\n2026-12-02,Barbell Bench Press,120,9')})
+ await p.getByRole('heading',{name:'Map workout CSV columns'}).waitFor()
+ assert(await p.getByRole('button',{name:'Preview import'}).isDisabled())
+ await p.getByText('Date format',{exact:true}).click(); await p.getByText('YYYY-MM-DD',{exact:true}).click()
+ await p.getByText('Weight unit in file',{exact:true}).click(); await p.getByText('lb',{exact:true}).last().click()
+ await p.getByRole('button',{name:'Preview import'}).click()
+ assert(await p.getByRole('dialog').last().getByText('The file is in lb and your profile is in kg, so weights get converted.').isVisible())
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length||0),0)
+ await p.getByRole('button',{name:'Import',exact:true}).click()
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length===2)
+ await p.reload(); await p.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')||'{}').workouts?.length===2)
+ console.log('PASS '+width+'px: Settings, explicit mapping, preview without write, import and reload')
+ }finally{await p.close()}}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

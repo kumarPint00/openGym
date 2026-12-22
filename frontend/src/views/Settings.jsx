@@ -76,7 +76,7 @@ import { bugReportUrl, environmentOf } from '../lib/bug-report.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import { coachAvailable } from '../lib/coach.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
-import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
+import { starterPlanSheet, confirmSheet, importFromApp, importMappedCsv, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
@@ -201,6 +201,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const vitalBackupRef = useRef(null)
   const fileRef = useRef(null)
   const importRef = useRef(null)
+  const mappedCsvRef = useRef(null)
   const body = useRef(null)
   const wakeOK = wakeLockSupported()
   // Per device (lib/orientation.js), so local state and not S.
@@ -1375,6 +1376,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         <Row icon="download" iconTint="var(--teal)" title={t('Import from another app')}
           subtitle={t('Strong, Hevy, Lyfta, FitNotes, Liftosaur, Fitbod, StrongLifts, JEFIT and more, or body weight from Apple Health')}
           accessory="chevron" onClick={() => importRef.current.click()} tour="data-apps" />
+        <Row icon="download" iconTint="var(--teal)" title={t('Map workout CSV columns')}
+          subtitle={t('Choose columns and units for a custom spreadsheet')}
+          accessory="chevron" onClick={() => mappedCsvRef.current.click()} />
         {!offline && <Row icon="key" iconTint="var(--teal)" title={t('Import from Hevy')}
           subtitle={t('Pull your history with a Hevy Pro API key')}
           accessory="chevron" onClick={importFromHevy} />}
@@ -1390,6 +1394,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       {!DEMO && !user && <input ref={vitalBackupRef} type="file" aria-label="Choose combined VITAL backup"
         accept=".zip,.json,application/zip,application/json" hidden onChange={importVital} />}
       {/* Reset after reading so picking the same file twice still fires onChange. */}
+      <input ref={mappedCsvRef} type="file" accept=".csv,text/csv" aria-label="Choose workout CSV to map" hidden
+        onChange={ev => { const f=ev.target.files[0]; if(f) importMappedCsv(f); ev.target.value='' }} />
       <input ref={importRef} type="file" accept=".csv,.xml,.json,text/csv,text/xml,application/json" style={{ display: 'none' }}
         onChange={ev => { const f = ev.target.files[0]; if (f) importFromApp(f); ev.target.value = '' }} />
     </>,

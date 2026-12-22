@@ -79,6 +79,8 @@ import { parseImportFile, mergeImportedRoutines, freshRoutines } from './lib/imp
 import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevySummaryCounts } from './lib/import-hevy.js'
 import { aliasMatches, choiceOpts, combineNames, rememberPicks } from './lib/import-choices.js'
 import ImportChoices, { freshChoices, choicesChanged } from './components/ImportChoices.jsx'
+import VitalCsvMapper from './components/VitalCsvMapper.jsx'
+import { readMappedCsv, parseMappedCsv, MAX_MAPPED_CSV_BYTES } from './lib/vital-csv-map.js'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './lib/plan-share.js'
 import PrintPlanSheet from './components/PrintPlanSheet.jsx'
 import { printWorkout } from './lib/report-print.js'
@@ -616,18 +618,18 @@ const effortLine = (effort, n, scale) => effort === 'none'
 // the one action where "just try it" is expensive — it's someone's entire training
 // history — so the numbers, the unit conversion and the exercises we couldn't recognise
 // are all on screen before the confirm button.
-function ImportSummary({ parsed: initial, text, close }) {
+function ImportSummary({ parsed: initial, text, reparse, close, onImported }) {
   const st = useStore(s => s.S)
   // What you chose under "Check and choose" (#931, #849): the file is read again with it, so the
   // tiles and lines below show what Import will do. Nothing is written before Import.
   const [choices, setChoices] = useState(freshChoices)
   const parsed = useMemo(() => {
-    if (text == null || !choicesChanged(choices)) return initial
+    if ((text == null && !reparse) || !choicesChanged(choices)) return initial
     try {
-      const p = parseImportFile(text, choiceOpts(S(), choices))
+      const p = reparse ? reparse(choiceOpts(S(), choices)) : parseImportFile(text, choiceOpts(S(), choices))
       return p && !p.error ? p : initial
     } catch { return initial }
-  }, [text, choices, initial])
+  }, [text, choices, initial, reparse])
   const isBW = parsed.kind === 'bodyweight'
   // Our own body CSV brings measurement check-ins along (#718); a day that has one keeps its
   // values, and only one the file cannot add anything to counts as already here (#1206).
@@ -655,6 +657,7 @@ function ImportSummary({ parsed: initial, text, close }) {
       rememberPicks(s, choices.picks)
     })
     close()
+    onImported?.()
     const measured = res.measurements ? tn('{0} measurement check-in imported', '{0} measurement check-ins imported', res.measurements) : ''
     const routinesLine = planRes?.added ? tn('{0} routine imported', '{0} routines imported', planRes.added) : ''
     // Runs and matches (lib/activities.js): the export's workouts, or sessions that were only sport.
@@ -743,6 +746,28 @@ function ImportChoicesFor({ parsed, plans, bounds, choices, setChoices, st, extr
     notesSeen={parsed.notesSeen || 0} effortSeen={parsed.effortSeen || 0}
     onMenu={menuSheet}
     onLibrary={cb => { const picker = exercisePicker(ex => { picker.close(); cb(ex) }, { title: t('Pick from the library'), actionIcon: 'check' }) }} />
+}
+
+function openCsvMapper(text) {
+  const rows = readMappedCsv(text)
+  if (!rows) { toast(t('This is not a supported workout CSV (up to 5 MB and 50,000 rows).')); return false }
+  ui().openSheet(close => <VitalCsvMapper rows={rows} close={close} onPreview={(mapping, settings) => {
+    const reparse = opts => parseMappedCsv(rows, mapping, settings, opts)
+    try {
+      const parsed = reparse(choiceOpts(S(), freshChoices()))
+      if (parsed.error || !parsed.workouts?.length) return false
+      ui().openSheet(done => <ImportSummary parsed={parsed} reparse={reparse} close={done} onImported={close} />)
+      return true
+    } catch { return false }
+  }} />)
+  return true
+}
+export function importMappedCsv(file) {
+  if (!file || file.size > MAX_MAPPED_CSV_BYTES) { toast(t('Choose a workout CSV up to 5 MB.')); return }
+  const reader = new FileReader()
+  reader.onload = () => openCsvMapper(String(reader.result))
+  reader.onerror = () => toast(t('Could not read that file'))
+  reader.readAsText(file)
 }
 
 /** Read a CSV/XML/JSON export, then show what it would do. */

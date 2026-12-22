@@ -259,3 +259,6 @@ a laptop and fails under `CI`). The workout it builds is tested in
 ## License
 
 AGPL-3.0-or-later, same as openGym.
+
+## VITAL read-only mode
+Set `OPENGYM_MCP_READ_ONLY=1` in the local stdio connector's environment (or the optional self-hosted MCP HTTP service). This exposes only read tools already allowed by the chosen token's scopes; even a write-capable token cannot register or invoke a mutation through this bridge. Prefer a dedicated view-only token anyway. For local files the connector reads only the configured profile. Nothing is connected automatically, and no cloud AI or subscription is required. An external assistant receives a tool's result only if the user connects it and requests that read. Native Android data must first be deliberately backed up/synced to a compatible server; the static hosted app alone is not an MCP server.
