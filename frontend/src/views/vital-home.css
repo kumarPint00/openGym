@@ -102,3 +102,8 @@
 .vital-home-page .vital-overview button:focus-visible,.vital-home-page .vital-overview .today-row:focus-visible{outline-color:var(--acc-ink)}
 .text-big .vital-home-page .vth-insights{grid-template-columns:1fr}
 .text-big .vital-home-page .vth-metrics,.text-big .vital-training-desk .vth-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+
+/* Keep the large Today card in normal WebView paint order. A clipped isolated
+   surface on the signed Android build produced repeated raster tiles. The
+   card has no decorative content that needs a separate clipping layer. */
+.vital-home-page .vital-overview{isolation:auto;overflow:visible}

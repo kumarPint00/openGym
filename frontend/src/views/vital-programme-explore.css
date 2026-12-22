@@ -130,3 +130,11 @@
 .text-big .vital-programme-art{grid-template-columns:minmax(0,1fr) minmax(0,.7fr);grid-template-rows:auto 1fr;align-items:start}
 .text-big .vital-programme-art-copy{display:flex;flex-direction:column;gap:4px;align-items:start}
 .text-big .vital-programme-art-image,.text-big .vital-programme-art-fallback{align-self:center;justify-self:end}
+
+/* Native select labels must fit, including Android's larger system text. */
+.vital-programme-search{padding-inline:0;gap:0}
+@media(max-width:480px){
+  .vital-programme-premium .vital-explore-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vital-programme-premium .vital-explore-filters label:last-child{grid-column:1/-1}
+}
+.text-big .vital-programme-premium .vital-explore-filters{grid-template-columns:1fr}
