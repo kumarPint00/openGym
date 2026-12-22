@@ -25,7 +25,7 @@ const canSee=(s,a,b)=>a===b||!blocked(s,a,b)&&(s.profiles.some(x=>x.user===b&&x.
 const peer=(x,u)=>x.from===u?x.to:x.from;
 const member=(g,u)=>g.members.find(m=>m.user===u);
 const joined=(g,u)=>member(g,u)?.accepted;
-const groupFields=['groupCreate','groupInvite','groupAccept','groupLeave','groupRemove','groupEnd','groupProgress','groupClear','groupCheer','groupScore'];
+const groupFields=['groupAutoStart','groupAutoProgress','groupAutoStop','groupCreate','groupInvite','groupAccept','groupLeave','groupRemove','groupEnd','groupProgress','groupClear','groupCheer','groupScore'];
 
 // Profile IDs are random social IDs, separate from account IDs; the file contains internal IDs
 // but responses project only opted-in profile fields and scoped social data. One process owns it.
@@ -47,7 +47,6 @@ export function createSocialStore(dir, write, userById, now=Date.now, enabled=fa
     for(const g of s.groups)g.members=g.members.filter(m=>m.user!==u);
   };
   const prune=(s,at)=>{
-    if(!enabled)return empty(); // server opt-out clears social records at startup
     for(const p of [...s.profiles])if(!active(p.user))remove(s,p.user);
     s.blocks=s.blocks.filter(b=>active(b.from)&&active(b.to));
     const exists=u=>!!profile(s,u);
@@ -63,7 +62,10 @@ export function createSocialStore(dir, write, userById, now=Date.now, enabled=fa
       const kept=[];
       for(const m of g.members){if(!kept.some(k=>blocked(s,k.user,m.user)))kept.push(m)}
       g.members=kept;
-      for(const m of g.members)if(m.progress&&m.progress.expires<=at)delete m.progress;
+      for(const m of g.members){
+        if(m.auto&&(!enabled||m.auto.expires<=at)){delete m.auto;if(m.progress?.auto)delete m.progress}
+        if(m.progress&&m.progress.expires<=at)delete m.progress;
+      }
     }
     return s;
   };
@@ -80,7 +82,7 @@ export function createSocialStore(dir, write, userById, now=Date.now, enabled=fa
       return {id:g.id,kind:g.kind,title:g.title,host:card(s,g.host,false),mine:isHost,accepted:show,expires:g.expires,
         ...(g.kind==='challenge'?{goal:g.goal,start:dayOf(g.start),through:dayOf(Math.min(at,g.expires-1)),end:dayOf(g.expires-1)}:{}),
         members:show?g.members.filter(x=>x.accepted||isHost).map(x=>({person:card(s,x.user,false),accepted:!!x.accepted,own:x.user===u,
-          ...(x.progress?{progress:x.progress}:{}),...(x.cheer?{cheer:x.cheer}:{}),
+          ...(x.progress?{progress:{done:x.progress.done,total:x.progress.total,expires:x.progress.expires}}:{}),...(x.user===u&&x.auto?{auto:true}:{}),...(x.cheer?{cheer:x.cheer}:{}),
           ...(x.score!=null?{score:x.score,badge:x.score>=g.goal}:{} )})):[]};
     };
     return {profile:{...card(s,u),code:me.code||null},directory,relationships:rel,
@@ -91,7 +93,7 @@ export function createSocialStore(dir, write, userById, now=Date.now, enabled=fa
   return {
     sweep(){const before=read(),str=JSON.stringify(before),s=prune(before,now());if(str!==JSON.stringify(s))save(s)},
     remove(u){const s=read();remove(s,u);save(s)},
-    isBlocked(a,b){if(!enabled)return false;try{return blocked(read(),a,b)}catch{return true}},
+    isBlocked(a,b){try{return blocked(read(),a,b)}catch{return true}},
     run(u,input){
       if(!enabled)return no();
       const at=now(),s=prune(read(),at);
@@ -166,7 +168,7 @@ function groupAction(s,u,x,at,byId){
     s.groups.push({id:token(),host:u,kind:x.kind,title:x.title.trim(),start,expires:challenge?start+x.days*DAY:at+2*HOUR,...(challenge?{goal:x.goal}:{}),members:[{user:u,accepted:true}]});
     return;
   }
-  const extra=a==='groupInvite'||a==='groupRemove'?['person']:a==='groupProgress'?['done','total']:a==='groupCheer'?['cheer']:a==='groupScore'?['days']:[];
+  const extra=a==='groupInvite'||a==='groupRemove'?['person']:['groupAutoStart','groupAutoProgress'].includes(a)?['lease','done','total']:a==='groupAutoStop'?['lease']:a==='groupProgress'?['done','total']:a==='groupCheer'?['cheer']:a==='groupScore'?['days']:[];
   if(!exact(x,['action','group',...extra])||!isToken(x.group))return no(400,'Invalid group action.');
   const g=s.groups.find(g=>g.id===x.group), m=g&&member(g,u);
   if(!g||!m)return no();
@@ -183,10 +185,21 @@ function groupAction(s,u,x,at,byId){
     if(!mutual(s,u,target)||member(g,target)||g.members.some(n=>blocked(s,target,n.user)))return no();
     if(g.members.length>=12)return no(429,'Group full (12 participants).');
     g.members.push({user:target,accepted:false,expires:Math.min(g.expires,at+(g.kind==='room'?15*60000:DAY))});
-  } else if(a==='groupProgress'&&g.kind==='room'&&int(x.total,1,200)&&int(x.done,0,x.total))m.progress={done:x.done,total:x.total,expires:Math.min(g.expires,at+5*60000)};
+  } else if(a==='groupAutoStart'&&g.kind==='room'&&isToken(x.lease)&&int(x.total,1,200)&&int(x.done,0,x.total)){
+    m.auto={lease:x.lease,expires:Math.min(g.expires,at+35_000),last:at};
+    m.progress={done:x.done,total:x.total,expires:m.auto.expires,auto:true};
+  } else if(a==='groupAutoProgress'&&g.kind==='room'&&isToken(x.lease)&&int(x.total,1,200)&&int(x.done,0,x.total)){
+    if(!m.auto||m.auto.lease!==x.lease)return no(409,'Live sharing is no longer active.');
+    if(at-m.auto.last<5000)return no(429,'Wait before refreshing live progress.');
+    m.auto={lease:x.lease,expires:Math.min(g.expires,at+35_000),last:at};
+    m.progress={done:x.done,total:x.total,expires:m.auto.expires,auto:true};
+  } else if(a==='groupAutoStop'&&g.kind==='room'&&isToken(x.lease)){
+    if(!m.auto||m.auto.lease!==x.lease)return no(409,'Live sharing is no longer active.');
+    delete m.auto;if(m.progress?.auto)delete m.progress;
+  } else if(a==='groupProgress'&&g.kind==='room'&&int(x.total,1,200)&&int(x.done,0,x.total)){delete m.auto;m.progress={done:x.done,total:x.total,expires:Math.min(g.expires,at+5*60000)};}
   else if(a==='groupCheer'&&g.kind==='room'&&CHEERS.includes(x.cheer))m.cheer=x.cheer;
   else if(a==='groupScore'&&g.kind==='challenge'&&int(x.days,0,Math.floor((midnight(at)-g.start)/DAY)+1))m.score=x.days;
-  else if(a==='groupClear'){delete m.progress;delete m.cheer;delete m.score}
+  else if(a==='groupClear'){delete m.auto;delete m.progress;delete m.cheer;delete m.score}
   else return no(400,'Invalid group update.');
 }
 

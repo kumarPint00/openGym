@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { api, remoteAuth } from '../lib/api.js'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { countTrainingDays, countTrainingDaysInWindow, roomProgress } from '../lib/vital-accountability.js'
+import { startLiveRoom, stopLiveRoom, subscribeLiveRoom, liveRoomState } from '../lib/vital-live-room.js'
+import { isPaused } from '../lib/workout-pause.js'
 import { Button } from '../components/ui.jsx'
 import { isOn } from '../lib/modules.js'
 import './vital-social.css'
@@ -61,18 +63,24 @@ const Messages=({state,busy,act})=>{
   </section>
 }
 function Group({g,state,busy,act,active,workouts}) {
+  const live=useSyncExternalStore(subscribeLiveRoom,liveRoomState,liveRoomState),[liveError,setLiveError]=useState('')
   const progress=roomProgress(active),eligible=mutual(state).filter(p=>!g.members.some(m=>m.person.id===p.id))
   const call=(action,extra={})=>act({action,group:g.id,...extra})
   const score=g.kind==='challenge'?countTrainingDaysInWindow(workouts,g.start,g.through):0
   const ranking=g.members.filter(m=>m.score!=null).sort((a,b)=>b.score-a.score)
   return <article className="card" aria-label={g.title}><h3>{g.title}</h3><p>{g.kind==='room'?t('Group workout room'):t('Group challenge')} · {t('Host: {0}',g.host.name)}</p>
     <p>{t('Ends {0}',new Date(g.expires).toLocaleString())}</p>
-    {!g.accepted?<><p>{t('Accepting shares your display name with the members of this group. Progress or scores are never shared automatically.')}</p><Button disabled={busy} onClick={()=>call('groupAccept')}>{t('Accept group invitation')}</Button>{' '}<Button disabled={busy} onClick={()=>call('groupLeave')}>{t('Decline invitation')}</Button></>:<>
+    {!g.accepted?<><p>{t('Accepting shares your display name with group members. Progress or scores remain private unless you explicitly share them.')}</p><Button disabled={busy} onClick={()=>call('groupAccept')}>{t('Accept group invitation')}</Button>{' '}<Button disabled={busy} onClick={()=>call('groupLeave')}>{t('Decline invitation')}</Button></>:<>
       <ul>{g.members.map(m=><li key={m.person.id}>{m.own?t('You'):m.person.name} · {m.accepted?t('Joined'):t('Invited')}{m.progress&&<span> · {t('{0}/{1} set rows',m.progress.done,m.progress.total)}</span>}{m.cheer&&<span> · {cheers()[m.cheer]}</span>}{!m.own&&m.accepted&&<Button disabled={busy} onClick={()=>act({action:'block',person:m.person.id})}>{t('Block')}</Button>}{g.mine&&!m.own&&<Button disabled={busy} onClick={()=>call('groupRemove',{person:m.person.id})}>{t('Remove participant')}</Button>}</li>)}</ul>
       {g.mine&&<div><h4>{t('Invite mutual connections')}</h4>{eligible.map(p=><p key={p.id}>{p.name}{' '}<Button disabled={busy} onClick={()=>call('groupInvite',{person:p.id})}>{t('Invite {0}',p.name)}</Button></p>)}</div>}
       {g.kind==='room'?<>
-        <p>{t('A share sends only the current set-row totals and expires after five minutes. Keep this page open to see foreground updates.')}</p>
-        {progress?<Button disabled={busy} onClick={()=>{const fresh=roomProgress(useStore.getState().S.active);if(fresh&&fresh.done===progress.done&&fresh.total===progress.total)call('groupProgress',fresh)}}>{t('Share {0}/{1} set rows',progress.done,progress.total)}</Button>:<p>{t('Start a workout to share set totals.')}</p>}
+        <p>{t('Manual sharing sends only current completed/total set rows and expires after five minutes.')}</p>
+        <p>{t('Optional live sharing updates only these totals every 12 seconds while you train in the foreground. Pause, finish, go offline, close or background the app to stop. No weights, exercise names, health or profile details are sent.')}</p>
+        {live?.group===g.id?<><p role="status">{t('Live set totals sharing is on for this room.')}</p><Button disabled={busy} onClick={async()=>{await stopLiveRoom(g.id);await call('groupClear')}}>{t('Stop live sharing')}</Button></>:<Button disabled={busy||!!live||!progress||isPaused(active)||!!active?.backfill} onClick={async()=>{setLiveError('');if(!await startLiveRoom(g.id))setLiveError(t('Could not enable live sharing. Check your connection and active workout.'))}}>{t('Enable live set totals for this workout')}</Button>}
+        {liveError&&<p role="alert">{liveError}</p>}
+        {live&&live.group!==g.id&&<p>{t('Stop sharing in the other room before enabling this one.')}</p>}
+        {g.members.some(m=>m.own&&m.auto)&&live?.group!==g.id&&<Button disabled={busy} onClick={()=>{void stopLiveRoom(g.id);call('groupClear')}}>{t('Stop live sharing from another device')}</Button>}
+        {progress?<Button disabled={busy} onClick={()=>{const fresh=roomProgress(useStore.getState().S.active);if(fresh&&fresh.done===progress.done&&fresh.total===progress.total){void stopLiveRoom(g.id);call('groupProgress',fresh)}}}>{t('Share {0}/{1} set rows',progress.done,progress.total)}</Button>:<p>{t('Start a workout to share set totals.')}</p>}
         <div role="group" aria-label={t('Encouragement')}>{Object.entries(cheers()).map(([cheer,label])=><Button key={cheer} disabled={busy} onClick={()=>call('groupCheer',{cheer})}>{label}</Button>)}</div>
       </>:<>
         <p>{t('Dates {0} – {1}, fixed UTC day labels. Goal: {2} distinct training days.',g.start,g.end,g.goal)}</p>
@@ -80,7 +88,7 @@ function Group({g,state,busy,act,active,workouts}) {
         <h4>{t('Private leaderboard')}</h4>{ranking.length?<ul>{ranking.map(m=><li key={m.person.id}>#{1+ranking.filter(x=>x.score>m.score).length} · {m.own?t('You'):m.person.name}: {m.score}{m.badge&&<> · {t('Goal reached badge')}</>}</li>)}</ul>:<p>{t('No shared scores yet.')}</p>}
         <p>{t('Rankings use explicit self-reported counts. Equal scores share the same standing. Badges appear when the shared goal is reached; they expire with this challenge.')}</p>
       </>}
-      <p><Button disabled={busy} onClick={()=>call('groupClear')}>{t('Withdraw my shared updates')}</Button>{' '}<Button disabled={busy} onClick={()=>call(g.mine?'groupEnd':'groupLeave')}>{g.mine?t('End group'):t('Leave group')}</Button></p>
+      <p><Button disabled={busy} onClick={()=>{void stopLiveRoom(g.id);call('groupClear')}}>{t('Withdraw my shared updates')}</Button>{' '}<Button disabled={busy} onClick={()=>{void stopLiveRoom(g.id);call(g.mine?'groupEnd':'groupLeave')}}>{g.mine?t('End group'):t('Leave group')}</Button></p>
     </>}
   </article>
 }
@@ -131,6 +139,7 @@ function Social({uid,base}){
     }catch(e){if(current()){setError(e.message);try{const next=await get();if(current())setState(next)}catch{if(current())setState(null)}}return false}
     finally{writing.current=false;setBusy(false)}
   }
+  useEffect(()=>{const x=liveRoomState();if(x&&state&&!state.groups?.some(g=>g.id===x.group&&g.accepted))void stopLiveRoom(x.group)},[state])
   if(!state)return <p role={error?'alert':'status'}>{error||t('Loading social community…')}</p>
   return <>{error&&<p role="alert">{error}</p>}{!state.profile?<section className="card"><h2>{t('Opt in to social features')}</h2><p>{t('Default private. Nothing from your training history is automatically shared. Create a private profile before using following, group rooms, messages or challenges.')}</p><Button disabled={busy} onClick={()=>act({action:'profile',visibility:'private',bio:''})}>{t('Create private social profile')}</Button></section>:<>
     <nav className="vital-social-tabs" aria-label={t('Social sections')}>{[['feed',t('Feed')],['people',t('People')],['messages',t('Messages')],['room',t('Live rooms')],['challenge',t('Challenges')],['profile',t('Profile')]].map(([key,label])=><button key={key} type="button" className={'chip'+(tab===key?' on':'')} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</nav>

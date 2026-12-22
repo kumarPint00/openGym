@@ -2549,6 +2549,7 @@ paths:
     post:
       tags: [data]
       summary: Explicitly change private social state
+      description: Live progress requires an explicit accepted-room groupAutoStart with a new random 32-character lowercase hex lease and current done/total counts. groupAutoProgress renews that exact lease no more than once per 5 seconds; groupAutoStop withdraws it. Lease and progress expire after 35 seconds. No health, exercise identifiers or weight fields are accepted.
       requestBody:
         required: true
         content:
@@ -2559,10 +2560,11 @@ paths:
               properties:
                 action:
                   type: string
-                  enum: [profile, disable, code, closeCode, follow, followCode, acceptFollow, rejectFollow, unfollow, removeFollower, block, unblock, post, withdrawPost, message, withdrawMessage, groupCreate, groupInvite, groupAccept, groupLeave, groupRemove, groupEnd, groupProgress, groupClear, groupCheer, groupScore]
+                  enum: [profile, disable, code, closeCode, follow, followCode, acceptFollow, rejectFollow, unfollow, removeFollower, block, unblock, post, withdrawPost, message, withdrawMessage, groupCreate, groupInvite, groupAccept, groupLeave, groupRemove, groupEnd, groupProgress, groupAutoStart, groupAutoProgress, groupAutoStop, groupClear, groupCheer, groupScore]
                 person: { type: string }
                 id: { type: string }
                 group: { type: string }
+                lease: { type: string, pattern: '^[a-f0-9]{32}$' }
                 visibility: { type: string, enum: [private, public] }
                 bio: { type: string, maxLength: 240 }
                 text: { type: string, maxLength: 500 }

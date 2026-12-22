@@ -113,13 +113,15 @@ test('clock and privacy: opt-in scope, one-time codes, public→private revocati
   s.remove('a');assert.equal(act('a').profile,null);
 });
 
-test('social feature disabled by default; disabling clears old records, unauthenticated and stale requests rejected',async t=>{
+test('social feature disabled by default; disabling retains old records, unauthenticated and stale requests rejected',async t=>{
   const dir=await dirFor(t);let server=await boot(dir,'1');t.after(()=>server.stop());
   const user=(await server.send('/api/register/password',{name:'Off social test',password})).cookie;
   check(await server.send(route,{action:'profile',visibility:'private',bio:''},user));
   await server.stop();server=await boot(dir,'');
   check(await server.send(route,undefined,user),404);assert.equal(check(await server.send('/api/config',undefined,user)).vital_social,undefined);
-  assert.deepEqual(JSON.parse(await readFile(join(dir,'vital-social.json'),'utf8')).profiles,[]);
+  assert.equal(JSON.parse(await readFile(join(dir,'vital-social.json'),'utf8')).profiles.length,1);
+  await server.stop();server=await boot(dir,'1');
+  assert.equal(check(await server.send(route,undefined,user)).profile.visibility,'private');
 });
 
 test('block survives social leave and re-enrolment',async t=>{
@@ -131,4 +133,26 @@ test('block survives social leave and re-enrolment',async t=>{
  const newB=check(s.run('b',{action:'profile',visibility:'public',bio:''})).profile.id;
  assert.notEqual(newB,b);assert.deepEqual(check(s.run('b')).directory,[]);check(s.run('b',{action:'follow',person:a}),404);
  check(s.run('a',{action:'unblock',person:newB}));assert.equal(s.isBlocked('a','b'),false);
+});
+
+test('live consent lease, minimal payload, throttling, manual replacement and expiry; revoke stops stale clients',async t=>{
+ const d=await dirFor(t);let at=100_000;const s=createSocialStore(d,atomicWrite,id=>({id,name:id}),()=>at,true);
+ const a=check(s.run('a',{action:'profile',visibility:'public',bio:''})).profile.id;
+ const b=check(s.run('b',{action:'profile',visibility:'public',bio:''})).profile.id;
+ check(s.run('a',{action:'follow',person:b}));check(s.run('b',{action:'follow',person:a}));
+ const group=check(s.run('a',{action:'groupCreate',kind:'room',title:'Live'})).groups[0].id;
+ const lease='1'.repeat(32),other='2'.repeat(32);
+ check(s.run('a',{action:'groupInvite',person:b,group}));
+ const update={action:'groupAutoProgress',group,lease,done:1,total:5};
+ check(s.run('b',update),404);check(s.run('b',{action:'groupAccept',group}));
+ check(s.run('b',update),409);check(s.run('b',{...update,action:'groupAutoStart',weight:30}),400);
+ check(s.run('b',{...update,action:'groupAutoStart'}));
+ assert.deepEqual(check(s.run('a')).groups[0].members.find(m=>m.person.id===b).progress,{done:1,total:5,expires:at+35_000});
+ assert.equal(check(s.run('a')).groups[0].members.find(m=>m.person.id===b).auto,undefined);
+ check(s.run('b',update),429);at+=5000;check(s.run('b',{...update,done:2}));check(s.run('b',{...update,lease:other}),409);
+ check(s.run('b',{action:'groupAutoStop',group,lease}));assert.equal(check(s.run('a')).groups[0].members.find(m=>m.person.id===b).progress,undefined);
+ check(s.run('b',update),409);check(s.run('b',{...update,action:'groupAutoStart'}));at+=35_000;
+ assert.equal(check(s.run('a')).groups[0].members.find(m=>m.person.id===b).progress,undefined);check(s.run('b',update),409);
+ check(s.run('b',{...update,action:'groupAutoStart'}));check(s.run('b',{action:'groupProgress',group,done:3,total:5}));check(s.run('b',update),409);
+ check(s.run('b',{...update,action:'groupAutoStart'}));check(s.run('a',{action:'block',person:b}));check(s.run('b',update),404);
 });

@@ -23,6 +23,38 @@ assert.match(url,/^http:\/\/127\.0\.0\.1:\d+\/$/);
  await go(a,'Live rooms');await a.getByLabel('Group title').fill('Synthetic Group');await a.getByRole('button',{name:'Create room'}).click();await a.getByRole('button',{name:'Invite '+names[1],exact:true}).click();await a.getByRole('button',{name:'Invite '+names[2],exact:true}).click();
  for(const p of [b,c]){await go(p,'Live rooms');await p.getByRole('button',{name:'Accept group invitation'}).click();await p.getByRole('button',{name:'Nice work!',exact:true}).click();}
  await go(a,'Live rooms');await a.getByText(names[2]+' · Joined',{exact:false}).waitFor();
+
+ // Start and log from the actual workout page; ensure nothing publishes before consent.
+ const payload=[];a.on('request',r=>{if(r.url().endsWith('/api/vital/social')&&r.method()==='POST')payload.push(r.postDataJSON())});
+ await a.goto(url+'#/explore');
+ await a.getByRole('button',{name:'Programmes',exact:true}).click();await a.getByRole('button',{name:'Build my plan',exact:true}).first().click();
+ await a.getByLabel('What’s your goal?').selectOption('basics');await a.getByLabel('Training experience').selectOption('beginner');
+ await a.getByLabel('Equipment available').selectOption('bodyweight');await a.getByLabel('Time per workout').selectOption('20');
+ const weekday=await a.evaluate(()=>new Date().toLocaleDateString('en',{weekday:'long'}));await a.getByRole('button',{name:weekday,exact:true}).click();
+ await a.getByRole('button',{name:'Generate my plan',exact:true}).click();await a.getByLabel('Name your plan').fill('QA live workout');
+ await a.getByRole('button',{name:'Save to my programmes',exact:true}).click();await a.getByRole('button',{name:'Start programme',exact:true}).click();
+ await a.getByRole('dialog').getByRole('button',{name:'Start programme',exact:true}).click();
+ await a.goto(url+'#/workout');await a.getByRole('button',{name:'Start today’s workout',exact:true}).click();
+ const start=a.getByRole('dialog').getByRole('button',{name:/^Start( workout)?$/i});if(await start.count())await start.first().click();
+ await a.locator('.whdr-finish').waitFor();assert.equal(payload.filter(x=>x.action.startsWith('groupAuto')).length,0);
+ await a.goto(url+'#/social');await a.getByRole('button',{name:'Live rooms',exact:true}).click();
+ await a.getByRole('button',{name:'Enable live set totals for this workout',exact:true}).click();
+ await a.getByText('Live set totals sharing is on for this room.',{exact:true}).waitFor();
+ const peerProgress=async()=>{const r=await b.context().request.get(url+'api/vital/social');assert(r.ok(),await r.text());const d=await r.json();return d.groups.find(g=>g.title==='Synthetic Group')?.members.find(m=>m.person.name===names[0])?.progress};
+ assert.equal((await peerProgress()).done,0);
+ await a.goto(url+'#/workout');await a.locator('.whdr-finish').waitFor();
+ const layout=a.locator('button[data-layout="cards"]');if(await layout.count())await layout.click();
+ await a.locator('button[aria-label="Set 1 done"]').first().click();
+ await a.waitForFunction(()=>JSON.parse(localStorage.getItem('gym_state_v1')).active?.entries.flatMap(e=>e.sets).filter(s=>s.done).length===1);
+ await a.waitForTimeout(14_000);
+ assert.equal((await peerProgress()).done,1);
+ const updates=payload.filter(x=>x.action==='groupAutoProgress');assert(updates.length);assert.deepEqual(Object.keys(updates.at(-1)).sort(),['action','done','group','lease','total']);
+ await a.getByRole('button',{name:'Workout options',exact:true}).click();await a.getByText('Pause workout',{exact:true}).click();
+ await a.waitForFunction(()=>!!JSON.parse(localStorage.getItem('gym_state_v1')).active?.pausedAt);
+ for(let i=0;i<10&&await peerProgress();i++)await a.waitForTimeout(1000);
+ assert.equal(await peerProgress(),undefined);
+ assert(payload.some(x=>x.action==='groupAutoStop'));
+ console.log('Real workout live totals: opt-in, set logged on workout screen, minimal payload, pause withdrawal: PASS');
  await go(a,'Challenges');await a.getByLabel('Group title').fill('Synthetic Challenge');await a.getByLabel('Duration in calendar days').fill('14');await a.getByLabel('Training-days goal').fill('5');await a.getByRole('button',{name:'Create challenge'}).click();await a.getByRole('button',{name:'Invite '+names[1],exact:true}).click();
  await go(b,'Challenges');await b.getByRole('button',{name:'Accept group invitation'}).click();await b.getByRole('button',{name:'Confirm share 0 training days'}).click();await go(a,'Challenges');await a.getByText(/#1.*Bravo.*: 0/).waitFor();
  await go(b,'People');await directory(b).locator('article').filter({hasText:names[0]}).getByRole('button',{name:'Block',exact:true}).click();

@@ -256,7 +256,7 @@ const socialOn = /^(1|true|on)$/i.test(process.env.VITAL_SOCIAL || '');
 const social = createSocialStore(DATA, atomicWrite, id => db.users.find(u => u.id === id), Date.now, socialOn);
 const sweepSocial = () => { try { social.sweep(); } catch { console.error('social cleanup failed'); } };
 sweepSocial();
-if (socialOn) setInterval(sweepSocial, 60 * 60 * 1000).unref();
+setInterval(sweepSocial, 60 * 60 * 1000).unref();
 const accountability = createAccountabilityStore(DATA, atomicWrite, id => db.users.find(u => u.id === id), Date.now, connectedOn);
 // Clear private sessions at startup even when both flags have been switched off.
 const sweepAccountability = () => { try { accountability.sweep(); } catch { console.error('private accountability cleanup failed'); } };
