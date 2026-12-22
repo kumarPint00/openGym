@@ -3,8 +3,8 @@ package ch.duartesantos.opengym;
 /**
  * The battery side of the rest countdown, kept free of Android classes so it is unit tested.
  *
- * The clock in the countdown card is a Chronometer that the system draws itself, so the card is
- * reposted only for the bar, and only while someone can see it (screen on). With the screen off
+ * The older countdown card uses a system Chronometer; the standard Android 16 workout rest
+ * card has an explicit title instead. Both refresh only while the display is on. With the screen off
  * nothing is reposted, and turning the screen on brings the card up to date at once. With the app
  * itself in front the card is behind it (only a pulled-down shade shows it), so it moves in
  * coarse steps; the app draws its own clock.
@@ -132,6 +132,21 @@ final class RestCountdownPlan {
         long early = at - now;
         if (at <= 0 || early <= EARLY_SLACK_MS) return FIRE;
         return early <= WAIT_MAX_MS ? WAIT : REBOOK;
+    }
+
+    /** Explicit single text title avoids OEM chronometer/title collisions. */
+    static String notificationTitle(String restLabel, long leftMs) {
+        return restLabel + " · " + RestAlert.clock((int) clockSeconds(leftMs));
+    }
+
+    /** Keep the one progress track bounded, including when rest time is extended. */
+    static int notificationElapsed(int totalSeconds, long leftMs) {
+        return (int) Math.max(0, Math.min(totalSeconds, totalSeconds - clockSeconds(leftMs)));
+    }
+
+    /** Explicit-title notifications need the visible-second cadence even with the app in front. */
+    static long notificationTickMs(long leftMs, boolean interactive, boolean inFront, boolean explicitTitle) {
+        return nextTickMs(leftMs, interactive, inFront && !explicitTitle);
     }
 
     /** The in-app clock's seconds for `leftMs` (round up), what the card used to print. */

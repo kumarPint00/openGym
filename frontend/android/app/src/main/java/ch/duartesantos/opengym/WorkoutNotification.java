@@ -374,8 +374,8 @@ final class WorkoutNotification {
     }
 
     /**
-     * Android 16 and later, a rest while the card is up: the rest as the Live Update, with the set
-     * after it underneath. Custom layouts cannot be promoted, so this replaces the rest card there.
+     * Android 16 and later, a rest while the card is up: a standard ongoing notification with
+     * the next set underneath, avoiding the OEM-specific promoted progress layout.
      */
     static Notification rest(Context ctx, long leftMs, long totalMs, boolean paused, String pause, String resume, String plus, String skip) {
         JSONObject attrs = attributes(ctx), state = state(ctx);
@@ -385,24 +385,19 @@ final class WorkoutNotification {
         JSONObject cur = WorkoutCard.cur(state);
         long left = Math.max(0, leftMs);
         String restWord = WorkoutCard.label(attrs, "rest", "Rest");
-        if (paused) {
-            b.setContentTitle(restWord + " " + RestAlert.clock((int) RestCountdownPlan.clockSeconds(left))).setShowWhen(false);
-            chip(b, RestAlert.clock((int) RestCountdownPlan.clockSeconds(left)));
-        } else {
-            b.setContentTitle(restWord).setUsesChronometer(true).setShowWhen(true)
-                    .setWhen(System.currentTimeMillis() + left + 999);
-            if (Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true);
-        }
+        // Some Android 16 OEM shades join the system chronometer directly to the title and
+        // render ProgressStyle as two different-width rails. Use one explicit title and the
+        // ordinary continuous progress template for rests. The foreground service refreshes
+        // this title each visible second; the normal workout Live Update is unchanged.
+        Bundle extra = new Bundle();
+        extra.putBoolean(EXTRA_PROMOTE, false);
+        b.addExtras(extra);
+        b.setContentTitle(RestCountdownPlan.notificationTitle(restWord, left))
+                .setUsesChronometer(false).setShowWhen(false);
         if (cur != null) b.setContentText(upNextText(attrs, state, cur));
         int total = (int) Math.max(1, Math.round(totalMs / 1000.0));
-        int gone = (int) Math.max(0, total - RestCountdownPlan.clockSeconds(left));
-        if (Build.VERSION.SDK_INT >= 36) {
-            List<Notification.ProgressStyle.Segment> seg = new ArrayList<>();
-            seg.add(new Notification.ProgressStyle.Segment(total).setColor(accent));
-            b.setStyle(new Notification.ProgressStyle().setProgressSegments(seg).setProgress(Math.min(gone, total)).setStyledByProgress(true));
-        } else {
-            b.setProgress(total, Math.min(gone, total), false);
-        }
+        int gone = RestCountdownPlan.notificationElapsed(total, left);
+        b.setProgress(total, gone, false);
         b.addAction(new Notification.Action.Builder(null, paused ? resume : pause, RestAlert.control(ctx, RestAlert.ACTION_PAUSE, 51)).build());
         b.addAction(new Notification.Action.Builder(null, plus, RestAlert.control(ctx, RestAlert.ACTION_PLUS, 53)).build());
         b.addAction(new Notification.Action.Builder(null, skip, RestAlert.control(ctx, RestAlert.ACTION_SKIP, 54)).build());

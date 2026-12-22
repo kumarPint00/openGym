@@ -15,9 +15,9 @@ import android.os.PowerManager;
 
 /**
  * Foreground while a rest is running. Shows one clock and one bar, and applies the same controls
- * as the in-app timer: pause, −15s, +15s, skip. The clock is a Chronometer the system runs; the
- * card is reposted every second only while the screen is on and the app is not in front (for the
- * bar), see RestCountdownPlan.
+ * as the in-app timer. Older cards use a system Chronometer and coarser refreshes in front;
+ * the Android 16 workout rest card refreshes its explicit title and single bar each visible second.
+ * See RestCountdownPlan for sleep behavior.
  */
 public class RestTimerService extends Service {
     // Up between onCreate and onDestroy: the workout card (WorkoutNotification) shares this
@@ -48,11 +48,13 @@ public class RestTimerService extends Service {
                 reachEnd();
                 return;
             }
-            // Screen off: nobody sees the card, and the Chronometer keeps the clock right anyway.
+            // Screen off: nobody sees the card, and the notification is refreshed as soon as the display wakes.
             // Turning the screen on runs this loop at once (screenOn), so the bar catches up.
             boolean interactive = interactive();
             if (interactive) show();
-            handler.postDelayed(this, RestCountdownPlan.nextTickMs(left, interactive, RestAlertPlugin.appInFront()));
+            boolean explicitTitle = Build.VERSION.SDK_INT >= 36 && WorkoutNotification.active(RestTimerService.this);
+            handler.postDelayed(this, RestCountdownPlan.notificationTickMs(
+                    left, interactive, RestAlertPlugin.appInFront(), explicitTitle));
         }
     };
 
@@ -317,7 +319,7 @@ public class RestTimerService extends Service {
     private void show() {
         try {
             long left = paused ? pausedLeft : Math.max(0, endsAt - System.currentTimeMillis());
-            // A workout card is up: on Android 16 the rest is its Live Update, older phones keep
+            // A workout card is up: on Android 16 the rest uses a standard ongoing card, older phones keep
             // the rest card with the set after it on top.
             boolean card = WorkoutNotification.active(this);
             Notification n = card && Build.VERSION.SDK_INT >= 36

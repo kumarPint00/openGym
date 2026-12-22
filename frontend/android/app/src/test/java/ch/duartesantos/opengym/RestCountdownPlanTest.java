@@ -148,4 +148,28 @@ public class RestCountdownPlanTest {
         // the next rest is its own end
         assertTrue(thaw.claimPage(end + 90_000));
     }
+
+    @Test
+    public void explicitRestTitleHasSpaceAndMatchesRoundedTimer() {
+        assertEquals("Rest · 0:40", RestCountdownPlan.notificationTitle("Rest", 39_001));
+        assertEquals("Pause · 1:30", RestCountdownPlan.notificationTitle("Pause", 90_000));
+        assertEquals("Rest · 0:00", RestCountdownPlan.notificationTitle("Rest", -1));
+    }
+
+    @Test
+    public void continuousNotificationProgressStaysInBounds() {
+        assertEquals(0, RestCountdownPlan.notificationElapsed(90, 90_000));
+        assertEquals(50, RestCountdownPlan.notificationElapsed(90, 39_001));
+        assertEquals(0, RestCountdownPlan.notificationElapsed(90, 105_000));
+        assertEquals(90, RestCountdownPlan.notificationElapsed(90, -1));
+    }
+
+    @Test
+    public void explicitTitleUpdatesEveryVisibleSecondButNotDuringSleep() {
+        assertEquals(1_000, RestCountdownPlan.notificationTickMs(60_000, true, true, true));
+        assertEquals(250, RestCountdownPlan.notificationTickMs(59_250, true, true, true));
+        assertEquals(60_000, RestCountdownPlan.notificationTickMs(60_000, false, true, true));
+        assertEquals(5_000, RestCountdownPlan.notificationTickMs(60_000, true, true, false));
+    }
+
 }
