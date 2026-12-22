@@ -52,3 +52,26 @@ describe('private bar-path analysis', () => {
     expect(validBarDuration(26)).toBe(false)
   })
 })
+
+describe('closed repetition cycles and velocity gates',()=>{
+  const timed=(ys,exact=true)=>ys.map((y,i)=>({x:50,y,t:i*0.125,exact}))
+  it('counts full excursions, excludes partial end segments and initial wait, reports turn pause',()=>{
+    const r=barSummary(timed([80,80,80,70,60,50,50,50,60,70,80,80,80,70,60,50,60,70,80,70,60]),0.01)
+    expect(r.cycles).toHaveLength(2)
+    expect(r.cycles[0].up).toBeCloseTo(0.375)
+    expect(r.cycles[0].down).toBeCloseTo(0.375)
+    expect(r.cycles[0].pause).toBeCloseTo(0.25)
+    expect(r.cycles[0].seconds).toBeCloseTo(1)
+    expect(r.peakWindowSpeed).toBeCloseTo(0.8)
+  })
+  it('does not count incomplete excursions or gaps and withholds velocity without actual timestamps',()=>{
+    expect(barSummary(timed([80,70,60,50,60,66])).cycles).toHaveLength(0)
+    expect(barSummary(timed([80,79,80,78,80])).cycles).toHaveLength(0)
+    const exact=[80,70,60,50,60,70,80]
+    expect(barSummary(timed(exact,false),0.01).peakWindowSpeed).toBeNull()
+    const gap=timed(exact).map((p,i)=>({...p,t:p.t+(i>=4?1:0)}))
+    expect(barSummary(gap,0.01).cycles).toHaveLength(0)
+    expect(barSummary(gap,0.01).peakWindowSpeed).toBeNull()
+    expect(barSummary(timed(exact),null).peakWindowSpeed).toBeNull()
+  })
+})

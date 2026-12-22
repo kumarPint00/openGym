@@ -65,7 +65,7 @@ export function findBar(frame, previous, template, radius = 34) {
       second = Math.max(second, correlation(template, patch(frame, rival.x + dx, rival.y + dy)))
   }
   if (best.score - second < 0.055) return { ok: false, reason: 'ambiguous' }
-  return { ok: true, ...best }
+  return { ok: true, ...best, margin: best.score - second }
 }
 
 export function addBarPoint(points, p) {
@@ -101,14 +101,49 @@ export function barSummary(points, scale = null) {
   }
   if (peak > marks.at(-1) && Math.abs(p[peak].y - p[marks.at(-1)].y) >= threshold) marks.push(peak)
   const phases = marks.slice(1).map((end, i) => {
-    const start = marks[i], a = p[start], b = p[end], seconds = b.t - a.t, displacement = Math.abs(a.y - b.y)
+    const extremum = marks[i]
+    // Ignore waiting/holding at the starting extreme when measuring the moving phase.
+    let start=extremum
+    while(start+1<end && Math.abs(p[start+1].y-p[extremum].y)<=2) start++
+    const a=p[start], b=p[end], seconds=b.t-a.t, displacement=Math.abs(a.y-b.y)
+    const holdBefore=a.t-p[extremum].t
     const segment = p.slice(start, end + 1)
     const exact = segment.length >= 3 && segment.every((q, k) => q.exact === true && (!k || q.t - segment[k - 1].t <= 0.3))
-    return { direction: b.y < a.y ? 'up' : 'down', seconds, exact,
+    return { direction: b.y < a.y ? 'up' : 'down', seconds, exact, holdBefore, displacement, startY: p[extremum].y, endY: b.y,
       speed: exact && scale > 0 && seconds >= 0.24 ? displacement * scale / seconds : null,
       edge: i === 0 || end === marks.at(-1), start: a.t, end: b.t }
   })
+  const contiguous = p.every((q,k) => !k || q.t-p[k-1].t <= 0.3)
+  // A candidate repetition is a *closed* excursion, not just any adjacent up/down pair.
+  // Both legs must be substantial; the return must be within a small tolerance of its
+  // starting level. Starting midway through a rep or stopping short does not count it.
+  const cycles = []
+  const minimum = Math.max(12, vertical * 0.65)
+  if (contiguous) for (let i=0; i+1<phases.length;) {
+    const first=phases[i], second=phases[i+1]
+    const smaller=Math.min(first.displacement,second.displacement)
+    if (first.direction !== second.direction && smaller >= minimum &&
+      first.seconds >= 0.24 && second.seconds >= 0.24 &&
+      Math.abs(first.startY-second.endY) <= Math.max(3,smaller*0.12)) {
+      cycles.push({ start:first.start, end:second.end, seconds:second.end-first.start,
+        up: first.direction==='up'?first.seconds:second.seconds,
+        down: first.direction==='down'?first.seconds:second.seconds,
+        pause:second.holdBefore, exact:first.exact&&second.exact })
+      i+=2
+    } else i++
+  }
+  // Robust sampled peak: the largest absolute projected vertical displacement over at
+  // least three consecutive actual timestamped frames, 0.2–0.5s window; not instantaneous speed.
+  let peakWindowSpeed=null
+  if (scale>0 && contiguous) for (let i=2;i<p.length;i++) {
+    const a=p[i-2], b=p[i-1], c=p[i], dt=c.t-a.t
+    if ([a,b,c].every(q=>q.exact===true) && dt>=0.2 && dt<=0.5) {
+      peakWindowSpeed=Math.max(peakWindowSpeed||0,Math.abs(c.y-a.y)*scale/dt)
+    }
+  }
+  const accepted=p.filter(q=>finite(q.score)&&finite(q.margin))
+  const matchQuality=accepted.length?{samples:accepted.length,minScore:Math.min(...accepted.map(q=>q.score)),minMargin:Math.min(...accepted.map(q=>q.margin))}:null
   return { samples: p.length, horizontal, vertical, seconds: p.at(-1).t - p[0].t, phases,
-    // A complete up/down pair may include the clip boundaries; present as pairs, not a rep count.
-    pairs: Math.floor(phases.length / 2), metric: scale > 0 ? { horizontal: horizontal * scale, vertical: vertical * scale } : null }
+    pairs: Math.floor(phases.length / 2), cycles, contiguous, peakWindowSpeed, matchQuality,
+    metric: scale > 0 ? { horizontal: horizontal * scale, vertical: vertical * scale } : null }
 }

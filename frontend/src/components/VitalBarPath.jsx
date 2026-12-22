@@ -3,6 +3,8 @@ import { t } from '../lib/i18n.js'
 import { useUI } from '../store/useUI.js'
 import { Button } from './ui.jsx'
 import { BAR_SAMPLE_SECONDS, BAR_MAX_FRAMES, validBarVideo, validBarDuration, barTemplate, findBar, addBarPoint, calibrationScale, barSummary } from '../lib/vital-bar-path.js'
+import VitalLiveBarPath from './VitalLiveBarPath.jsx'
+import VitalBarMetrics from './VitalBarMetrics.jsx'
 import './VitalBarPath.css'
 
 const abortError = () => new DOMException('Cancelled', 'AbortError')
@@ -58,6 +60,11 @@ const num = (n, d = 2) => Number.isFinite(n) ? n.toFixed(d) : '–'
 export const vitalBarPathSheet = () => useUI.getState().openSheet(() => <VitalBarPath />)
 
 export default function VitalBarPath() {
+  const [live,setLive]=useState(false)
+  return live?<VitalLiveBarPath onBack={()=>setLive(false)}/>:<RecordedBarPath onLive={()=>setLive(true)}/>
+}
+
+function RecordedBarPath({onLive}) {
   const video = useRef(null), decoder = useRef(null), canvas = useRef(null)
   const job = useRef(null), urlRef = useRef(null), alive = useRef(true), loadingTimer = useRef(null)
   const fileInput = useRef(null), cameraInput = useRef(null)
@@ -158,7 +165,7 @@ export default function VitalBarPath() {
         if (f.t - previous.t > 0.3) { stop = 'gap'; break }
         const match = findBar(f.image, previous, anchor.template)
         if (!match.ok) { stop = match.reason; break }
-        const p = { x: match.x, y: match.y, t: f.t, exact: f.exact }
+        const p = { x: match.x, y: match.y, t: f.t, exact: f.exact, score:match.score, margin:match.margin }
         tracked.push(p); previous = p; latest = f
         if (alive.current && job.current === controller && tracked.length % 8 === 0) {
           setPoints([...tracked]); setFrame(f)
@@ -221,6 +228,7 @@ export default function VitalBarPath() {
     <h3>{t('Bar path & tempo')}</h3>
     <p className="small muted">{t('Use a fixed side-on video showing a distinctive plate or bar marker. Video stays on this device and is not saved or uploaded. Maximum 25 seconds, 40 MB. This is 2D motion tracking, not a form diagnosis or validated velocity sensor.')}</p>
     <div className="row wrap vbp-row">
+      <Button disabled={busy} variant="primary" onClick={onLive}>{t('Live camera tracking')}</Button>
       <Button disabled={busy} onClick={()=>fileInput.current?.click()}>{t('Choose training video')}</Button>
       <Button disabled={busy} onClick={()=>cameraInput.current?.click()}>{t('Record training video')}</Button>
       {src && <Button variant="ghost" onClick={clear}>{t('Clear video')}</Button>}
@@ -256,16 +264,6 @@ export default function VitalBarPath() {
       </details>
     </>}
     <p role="status" aria-live="polite" className="small muted">{status}</p>
-    {summary && <div className="vbp-results">
-      <h4>{t('Observed path')}</h4>
-      <label><input type="checkbox" disabled={busy} checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> {t('I checked that the recorded points follow the same bar marker.')}</label>
-      <p>{summary.samples} {t('points')} · {num(summary.seconds)} s<br/>{t('Horizontal range')}: {num(summary.horizontal,1)} px{summary.metric ? ' ('+num(summary.metric.horizontal*100,1)+' cm)' : ''}<br/>{t('Vertical range')}: {num(summary.vertical,1)} px{summary.metric ? ' ('+num(summary.metric.vertical*100,1)+' cm)' : ''}</p>
-      <h4>{t('Observed up/down movement phases')}</h4>
-      <p className="small muted">{t('Not a verified repetition count. Clip edges can be partial movements. Speed is average projected vertical displacement divided by actual frame time, only with reviewed points, known scale and adequate timestamps.')}</p>
-      {summary.phases.length ? <table className="vbp-table"><thead><tr><th>{t('Direction')}</th><th>{t('Time')}</th><th>{t('Avg vertical speed')}</th></tr></thead><tbody>
-        {summary.phases.map((p,i)=><tr key={i}><td>{t(p.direction==='up'?'Up':'Down')}{p.edge?' *':''}</td><td>{p.exact?'':'≈'}{num(p.seconds)} s</td><td>{p.speed==null?'–':num(p.speed)+' m/s'}</td></tr>)}
-      </tbody></table> : <p className="small muted">{t('Not enough vertical movement to identify phases.')}</p>}
-      <div className="small dim">{t('* May be a partial phase at the edge of the selected clip.')}</div>
-    </div>}
+    <VitalBarMetrics summary={summary} busy={busy} reviewed={reviewed} setReviewed={setReviewed}/>
   </section>
 }

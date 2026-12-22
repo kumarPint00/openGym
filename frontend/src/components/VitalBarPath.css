@@ -11,3 +11,4 @@
 .vital-bar-path .vbp-results{padding:12px;border-radius:10px;border:1px solid var(--line,#667)}
 .vital-bar-path .vbp-table{width:100%;font-size:.88em;table-layout:fixed;border-collapse:collapse}
 .vital-bar-path .vbp-table td,.vital-bar-path .vbp-table th{text-align:start;padding:7px 2px;border-bottom:1px solid var(--line,#667);overflow-wrap:anywhere}
+.vital-bar-path .vbp-live-preview{display:block;width:auto;max-width:100%;max-height:44vh;margin:0 auto 8px;border-radius:8px;background:#090909}
