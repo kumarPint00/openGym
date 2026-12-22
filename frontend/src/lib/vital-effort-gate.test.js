@@ -18,9 +18,45 @@ describe('effort gated progression',()=>{
     const S=state([{rir:3},{rir:3},{rir:1}]);const c={...base,prog:'steady',reps:12,repsMin:6}
     expect(nextPrescription(S,c)).toMatchObject({kind:'hold',reps:8,weight:50})
   })
-  it('does not offer the rule for advanced, assisted or failure configurations',()=>{
+  it('covers advanced weighted policies but excludes unsupported configurations',()=>{
     expect(effortGateAllowed({...base,lastToFailure:true},'linear')).toBe(false)
-    expect(effortGateAllowed(base,'wendler')).toBe(false)
+    for(const p of ['wendler','accumulation','greyskull','triple','density','undulating']) expect(effortGateAllowed(base,p)).toBe(true)
     expect(effortGateAllowed({...base,mode:'time'},'linear')).toBe(false)
+  })
+})
+describe('advanced weighted rules',()=>{
+  it('triple and density hold exact set and rest targets if effort is inadequate',()=>{
+    const c={...base,prog:'triple',reps:12,repsMin:8,setsMax:5}
+    const S=state([{rir:1},{rir:3},{rir:3}])
+    S.workouts[0].entries[0].target={...c,sets:3,reps:8,rowReps:[8,8,8]}
+    expect(nextPrescription(S,c)).toMatchObject({kind:'hold',sets:3,rowReps:[8,8,8]})
+    const d={...base,prog:'density',restSec:60}
+    S.workouts[0].entries[0].target=d
+    expect(nextPrescription(S,d)).toMatchObject({kind:'hold',rest:60})
+  })
+  it('Greyskull intentional last AMRAP does not block ordinary rated successful sets',()=>{
+    const c={...base,prog:'greyskull',lastToFailure:true}
+    const S=state([{rir:3},{rir:2},{rir:0,failure:true}])
+    S.workouts[0].entries[0].target=c
+    expect(nextPrescription(S,c)).toMatchObject({kind:'up',weight:52.5})
+    S.workouts[0].entries[0].sets[0].rir=1
+    expect(nextPrescription(S,c)).toMatchObject({kind:'hold',weight:50})
+  })
+  it('accumulation stays at same rep target on low reserve',()=>{
+    const c={...base,prog:'accumulation',tm:75,tmU:'kg',reps:12,repsMin:8}
+    const S=state([{rir:2},{rir:1},{rir:2}])
+    S.workouts[0].entries[0].target={...c,ph:'acc',reps:8,weight:50,rowWeights:[50,50,50],rowReps:[8,8,8]}
+    S.workouts[0].entries[0].planned={tm:75}
+    expect(nextPrescription(S,c)).toMatchObject({kind:'hold',reps:8,tm:75})
+  })
+})
+describe('training max cycle reserve gate',()=>{
+  it('checks the whole 5/3/1 cycle rather than blindly increasing after the deload',()=>{
+    const c={...base,prog:'wendler',tm:60,tmU:'kg'}
+    const S={unit:'kg',workouts:[0,1,2,3].map((wk,i)=>({id:'wk'+i,d:'2026-12-0'+(i+1),entries:[{id:base.id,planned:{tm:60},target:{...c,wk,reps:5,rowReps:[5,5,5],rowWeights:[30,35,40]},sets:[30,35,40].map((w,j)=>({done:true,w,r:5,rir:wk===1&&j===0?1:3}))}]}))}
+    expect(nextPrescription(S,c)).toMatchObject({kind:'hold',tm:60,wk:0})
+    S.workouts[1].entries[0].sets[0].rir=3
+    expect(nextPrescription(S,c)).toMatchObject({kind:'up',wk:0})
+    expect(nextPrescription(S,c).tm).toBeGreaterThan(60)
   })
 })

@@ -2646,6 +2646,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
         onChange={v => setC(x => ({ ...x, effortGateRir: Number(v) || undefined }))}
         options={[{ value: 0, label: t('Off — use rep targets') }, ...[1,2,3,4].map(n => ({ value: n, label: t('RIR {0}+ / RPE {1} or less', n, 10-n) }))]} />
       <div className="small dim" style={{ padding: '6px 12px' }}>{t('Opt in to require an explicit effort rating on every planned work set before increasing weight or reps. Missing ratings hold the target. Turn on Effort per set in Workout settings to log them. Missed reps still allow the existing deload rule.')}</div>
+      {['greyskull','wendler'].includes(active) && <div className="small dim" style={{padding:'6px 12px'}}>{t('Intentional final AMRAP sets are excluded from the reserve threshold; they still must be completed. The ordinary sets must meet the threshold. For 5/3/1 the entire four-week cycle is checked before increasing the training max.')}</div>}
     </div>}
     {/* Double progression on a weighted exercise fills this row with four steppers; `cfgrow-4`
         lets it wrap into two pairs on phones, where four abreast left the inputs a few px wide. */}

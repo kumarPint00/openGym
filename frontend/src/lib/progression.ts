@@ -73,13 +73,13 @@ export const POLICY_DESC: Record<ProgPolicy, string> = {
 
 // The Epley target is a soft objective mapped onto the exercise's real load grid. Keep the
 // default out of saved configs so plans written before this policy stays byte-for-byte compatible.
-// The optional effort gate is deliberately limited to ordinary rep-based linear and range
-// progressions. Failure/AMRAP, intensifiers, assisted and complex set schemes have their own
-// semantics, so the control cannot silently hold those programmes back.
+// Optional gate for externally loaded rep-based policies. Intentional final AMRAPs in
+// Greyskull and 5/3/1 have separate grading; arbitrary failure/intensifier/assisted schemes
+// still use their existing semantics.
 export function effortGateAllowed(cfg: ExerciseCfg, policy: string): boolean {
-  return ['linear','double','steady'].includes(policy) && modeOf(cfg) === 'reps'
+  return ['linear','double','steady','triple','density','greyskull','undulating','wendler','accumulation'].includes(policy) && modeOf(cfg) === 'reps'
     && !isBw(cfg) && !isAssisted(cfg) && !cfg.intensifier && !cfg.backoff && !cfg.bands
-    && !cfg.failureSets && !cfg.lastToFailure && !isPyramid(cfg) && !isPerSide(cfg)
+    && !cfg.failureSets && (!cfg.lastToFailure || policy === 'greyskull') && !isPyramid(cfg) && !isPerSide(cfg)
 }
 
 export function effortGateRir(value: unknown): number | null {
@@ -93,7 +93,12 @@ function ratedMinimum(entry: Entry, fallback: ExerciseCfg): number | null {
   if (!Number.isInteger(count) || count < 1) return null
   const rows = entry.sets.filter(s => !isWarmupRow(s)).slice(0, count)
   if (rows.length !== count) return null
-  const ratings = rows.map(s => {
+  // AMRAP is an intentional exception only in Greyskull/5-3-1: judge the
+  // preceding prescribed ordinary sets, not the intended final effort.
+  const rated = (fallback.prog === 'greyskull' || (fallback.prog === 'wendler' && target.wk !== 3))
+    ? rows.slice(0,-1) : rows
+  if (!rated.length || rows.some(s => !s.done)) return null
+  const ratings = rated.map(s => {
     if (!s.done || isSideSet(s) || s.failure === true || s.type === 'drop' || s.drops?.length || s.clusters?.length) return null
     const rir = typeof s.rir === 'number' ? s.rir : typeof s.rpe === 'number' && s.rpe >= 6 && s.rpe <= 10 ? 10 - s.rpe : null
     return rir != null && Number.isFinite(rir) && rir >= 0 && rir <= 10 ? rir : null
@@ -487,7 +492,7 @@ function sessionsIn(S: State, exId: string | undefined, fallback: ExerciseCfg | 
     if (entryExcluded(w, entry)) return
     if (!entry.sets.some(s => s.done && !isWarmupRow(s))) return
     const slot = entryRoutineId(w, entry)
-    out.push({ d: w.d, ...(slot ? { rid: slot } : {}), ...(entry.planned ? { planned: entry.planned } : {}), ...readSession(entry, fallback), ...(fallback && effortGateRir(fallback.effortGateRir) != null ? { ratedMinRir: ratedMinimum(entry, fallback) } : {}) })
+    out.push({ d: w.d, ...(slot ? { rid: slot } : {}), ...(entry.planned ? { planned: entry.planned } : {}), ...readSession(entry, fallback), ...(fallback && effortGateRir(fallback.effortGateRir) != null ? { ratedMinRir: ratedMinimum(entry, {...fallback,prog: typeof entry.target?.prog === 'string' ? entry.target.prog : fallback.prog}) } : {}) })
   })
   return out
 }
@@ -670,7 +675,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // of the TM itself starts them again.
   if (isTmPolicy(policy) && mode === 'reps') return tmPrescription(S, cfg, policy, { inc, unit, owned, assisted })
 
-  const sessions = sessionsFor(S, cfg.id, cfg, routine?.id).filter(s => s.mode === mode)
+  const sessions = sessionsFor(S, cfg.id, {...cfg,prog:policy}, routine?.id).filter(s => s.mode === mode)
   const last = sessions[sessions.length - 1]
   // Triple progression starts a cycle at the base sets and the bottom of the range, so its first
   // session does too; the weight is still the plan's.
@@ -764,7 +769,9 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
       : ['Effort gate: keep at least {0} reps in reserve on every work set before increasing.', gate]
     // Hold the logged target (not the top of a rep range). Missed reps still use the normal
     // deload rule above/below; a successful but demanding session is not a failure.
-    return { policy, kind: 'hold', weight: w, reps: last.goal || cfg.reps, why }
+    return { policy, kind: 'hold', weight: w, reps: last.goal || cfg.reps,
+      ...(Array.isArray(last.target?.rowReps) ? { rowReps: last.target.rowReps.map(Number), sets: last.target.rowReps.length } : {}),
+      ...(policy === 'density' && Number(last.target?.restSec) > 0 ? { rest: Number(last.target.restSec) } : {}), why }
   }
   // Bodyweight work carries no external load, so there is nothing to add or take away —
   // "deload your push-ups to 2.5 kg" is not advice. Progress in reps instead. This runs ahead
@@ -1096,6 +1103,17 @@ function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit,
   } else weight = Math.max(inc, snapWeight(ideal, inc))
   // Compared with the last session of the same kind of day: that is what "up" means here.
   const prev = [...all].reverse().find(s => s.target && s.target.dup === day && s.weight > 0)
+  const gate = effortGateRir(cfg.effortGateRir)
+  const latest = all.at(-1)
+  if (gate != null && effortGateAllowed(cfg,policy) && latest && (!latest.ok || latest.ratedMinRir == null || latest.ratedMinRir < gate)) {
+    // Preserve the scheduled light/heavy rotation but do not increase beyond a known
+    // comparable load; if absent, hold the previous day and its reps instead.
+    if (!prev || weight > prev.weight) {
+      const anchor = prev || latest
+      return {policy,kind:'hold',dup: Number(anchor.target.dup ?? day),weight:anchor.weight,reps:anchor.goal,
+        why:['Effort gate: keep at least {0} reps in reserve on every work set before increasing.',gate]}
+    }
+  }
   const kind = prev && weight > prev.weight + 1e-9 ? 'up' : 'hold'
   const why: Why = day === 1 ? ['Heavy day: {0} reps at {1} {2}, from your estimated max of {3} {2}.', reps, weight, unit, round1(max!)]
     : day === 2 ? ['Light day: {0} reps at {1} {2}, from your estimated max of {3} {2}.', reps, weight, unit, round1(max!)]
@@ -1131,7 +1149,8 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
   if (assisted) return { policy, kind: 'off' }
   const sessions = sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')
   const stride = repStep(cfg)
-  const input = { cfg, sessions, best1RM: cfg.id ? best1RM(S, cfg.id)?.est ?? null : null, step: inc, unit, owned, stride }
+  const effortGate = effortGateAllowed(cfg,policy) ? effortGateRir(cfg.effortGateRir) : null
+  const input = { cfg, sessions, effortGate, best1RM: cfg.id ? best1RM(S, cfg.id)?.est ?? null : null, step: inc, unit, owned, stride }
   const plan = policy === 'wendler'
     ? wendlerPrescription(input)
     : accumulationPrescription({ ...input, range: normalizeRepRange(cfg.reps || 12, cfg.repsMin, stride) })

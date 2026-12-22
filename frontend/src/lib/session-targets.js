@@ -79,8 +79,8 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
     // A user-approved volume review is deliberately stricter than a coach's ordinary target.
     // It only removes one ordinary work set from the exact slot that was previewed.
     if (target.vitalVolumeReview === true && (
-      !intIn(t.expectedSets, 2, TARGET_MAX_ROWS) || cfgSets(routine.ex[at]) !== t.expectedSets ||
-      !Array.isArray(t.rows) || t.rows.filter(r => r?.warmup !== true).length !== t.expectedSets - 1 ||
+      !intIn(t.expectedSets, target.vitalMesocycle === 'increase' ? 1 : 2, TARGET_MAX_ROWS) || cfgSets(routine.ex[at]) !== t.expectedSets ||
+      !Array.isArray(t.rows) || t.rows.filter(r => r?.warmup !== true).length !== t.expectedSets + (target.vitalMesocycle === 'increase' ? 1 : -1) ||
       JSON.stringify(routine.ex[at]) !== t.expectedSlot
     )) { errors.push('the reviewed routine changed'); return }
     if (slots.has(at)) { errors.push(`${t.id} is named twice`); return }
@@ -124,6 +124,14 @@ function rowOf(r, mode, from, to) {
 export function withSessionTarget(S, routine, entries, d, helpers) {
   const [target] = routine ? targetsFor(S, routine.id, d) : []
   if (!target) return entries
+  // An automatic increase is invalidated by any later pain/soreness rating,
+  // disabled/restarted block, or changed landmarks. Never force an extra set.
+  if (target.vitalMesocycle === 'increase') {
+    const p=S.dayForm?.['mesocycle-policy']?.mesocycle
+    if(!p?.enabled || p.start!==target.mesocycleStart || JSON.stringify(p)!==target.mesocyclePolicy || Object.entries(S.dayForm||{}).some(([k,v])=>
+      k.startsWith('volume-review:') && k.slice(14)>target.mesocycleEnd &&
+      v?.volumeFeedback && (v.volumeFeedback.jointPain>1 || v.volumeFeedback.sore>2))) return entries
+  }
   const checked = checkTarget(target, routine, helpers)
   if (!checked.ok) return entries
   const to = S?.unit === 'lb' ? 'lb' : 'kg'

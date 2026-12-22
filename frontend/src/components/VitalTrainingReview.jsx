@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import VitalMesocycle from './VitalMesocycle.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
@@ -65,7 +66,7 @@ export default function VitalTrainingReview({S,today}){
       }})
     }
   })
-  return <section className="card vital-you-overview" aria-labelledby="vital-volume-heading">
+  return <><section className="card vital-you-overview" aria-labelledby="vital-volume-heading">
     <h2 id="vital-volume-heading">{t('Weekly training review')}</h2>
     <p>{t('Optional post-workout feedback. No medical assessment; it never increases your workout automatically.')}</p>
     {chosen ? <>
@@ -96,5 +97,5 @@ export default function VitalTrainingReview({S,today}){
       <h3>{t('Plateau and deload review')}</h3>
       {hints.map((h,i)=><p key={i} className="small">{h.routine} · {exName(S,h.id)}: {t('{0} stalled sessions',h.stalls)} · {h.kind==='deload'?t('Existing progression proposes a deload.'):t('Consider reviewing the load and recovery.')}</p>)}
     </div>}
-  </section>
+  </section><VitalMesocycle S={S} today={today} key={owner}/></>
 }

@@ -79,7 +79,7 @@ export function loadAt(tm: number, pct: number, step: number, owned: number[] | 
   return Math.max(step > 0 ? step : 0, snap(ideal, step))
 }
 
-type Read = Pick<SessionRead, 'target' | 'ok'> & { low?: number; planned?: Planned }
+type Read = Pick<SessionRead, 'target' | 'ok' | 'ratedMinRir'> & { low?: number; planned?: Planned }
 
 const PHASES = ['acc', 'int']
 /** Whether a session was built and stamped under `prog`. A session an older app built carries no week or phase. */
@@ -125,7 +125,7 @@ export interface TmPlan {
   rowAmrap?: boolean[]
   why: Why
 }
-interface TmInput { cfg: ExerciseCfg; sessions: Read[]; best1RM?: number | null; step: number; unit: string; owned?: number[] | null; stride?: number }
+interface TmInput { cfg: ExerciseCfg; sessions: Read[]; best1RM?: number | null; step: number; unit: string; owned?: number[] | null; stride?: number; effortGate?: number | null }
 
 
 /**
@@ -142,7 +142,7 @@ export function wendlerWeekNext(cfg: ExerciseCfg, sessions: Read[]): number {
 }
 
 /** The next 5/3/1 session: the week after the last stamped one, the TM up a step when the cycle starts again. */
-export function wendlerPrescription({ cfg, sessions, best1RM, step, unit, owned = null, stride = 1 }: TmInput): TmPlan | null {
+export function wendlerPrescription({ cfg, sessions, best1RM, step, unit, owned = null, stride = 1, effortGate = null }: TmInput): TmPlan | null {
   const i = lastStamped(sessions, 'wendler')
   const last = i >= 0 ? sessions[i]! : null
   const start = startTm({ cfg, last, best1RM, step, unit })
@@ -155,9 +155,14 @@ export function wendlerPrescription({ cfg, sessions, best1RM, step, unit, owned 
     wk = ((last!.target.wk as number) + 1) % WENDLER_CYCLE.length
     if (wk === 0) {
       const by = tmIncOf(cfg, step, unit)
-      tm = round3(tm + by)
-      kind = 'up'
-      why = ['New 5/3/1 cycle: training max up {0} {1} to {2} {1}.', by, unit, tm]
+      const cycle = sessions.slice(0,i+1).filter(s => isStamped(s,'wendler')).slice(-4)
+      if (effortGate != null && (cycle.length !== 4 || cycle.some((s,j) => s.target.wk !== j || !s.ok || !(Number(s.ratedMinRir) >= effortGate)))) {
+        why = ['Effort gate: keep at least {0} reps in reserve on every work set before increasing.', effortGate]
+      } else {
+        tm = round3(tm + by)
+        kind = 'up'
+        why = ['New 5/3/1 cycle: training max up {0} {1} to {2} {1}.', by, unit, tm]
+      }
     } else why = wk === 3 ? ['5/3/1 deload week. Training max {0} {1}.', tm, unit] : ['5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.', wk + 1, tm, unit]
   } else {
     why = start.from === '1rm'
@@ -176,7 +181,7 @@ export function wendlerPrescription({ cfg, sessions, best1RM, step, unit, owned 
  * the range moves to intensification: `intSets` × `intReps` at `intPct`. After `intWins` good
  * sessions there (in total, not in a row) it is back to accumulation with the TM a step higher.
  */
-export function accumulationPrescription({ cfg, sessions, best1RM, step, unit, owned = null, stride = 1, range }: TmInput & { range: { reps: number; repsMin: number } }): TmPlan | null {
+export function accumulationPrescription({ cfg, sessions, best1RM, step, unit, owned = null, stride = 1, range, effortGate = null }: TmInput & { range: { reps: number; repsMin: number } }): TmPlan | null {
   const i = lastStamped(sessions, 'accumulation')
   const last = i >= 0 ? sessions[i]! : null
   const start = startTm({ cfg, last, best1RM, step, unit })
@@ -209,7 +214,7 @@ export function accumulationPrescription({ cfg, sessions, best1RM, step, unit, o
       const s = sessions[j]
       if (!isStamped(s, 'accumulation')) continue
       if (s!.target.ph !== 'int') break
-      if (s!.ok) wins++
+      if (s!.ok && (effortGate == null || Number(s!.ratedMinRir) >= effortGate)) wins++
     }
     if (wins >= p.intWins) {
       const by = tmIncOf(cfg, step, unit)
@@ -219,6 +224,8 @@ export function accumulationPrescription({ cfg, sessions, best1RM, step, unit, o
     return int(tm, 'hold', (w, reps) => ['Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).', reps, w, unit, wins, p.intWins])
   }
   const aim = Math.min(top, Math.max(bottom, Number(t.reps) || bottom))
+  if (last!.ok && effortGate != null && !(Number(last!.ratedMinRir) >= effortGate))
+    return acc(tm, aim, 'hold', ['Effort gate: keep at least {0} reps in reserve on every work set before increasing.', effortGate])
   if (last!.ok && (last!.low ?? 0) >= top) return int(tm, 'up', (w, reps) => ['Top of the range in every set. Intensification: {0} reps at {1} {2}.', reps, w, unit])
   if (last!.ok) {
     const next = Math.min(top, aim + stride)
