@@ -72,7 +72,7 @@ describe('the programme list', () => {
       filter.value = value
       filter.dispatchEvent(new Event('change', { bubbles: true }))
     })
-    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(10)
+    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(13)
     choose(filters[0], 'basics')
     choose(filters[1], 'beginner')
     choose(filters[2], 'bodyweight')
@@ -87,7 +87,7 @@ describe('the programme list', () => {
     choose(filters[2], 'dumbbells')
     expect(host.textContent).toContain('No programmes match these filters.')
     click(button('Clear filters'))
-    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(10)
+    expect(host.querySelectorAll('.vital-explore-results > li')).toHaveLength(13)
   })
 
   it('previews the specific days, exercises and weeks without mutating the plan', () => {

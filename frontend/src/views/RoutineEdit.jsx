@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
+import { equipmentAlternatives, reviewedReplacement } from '../lib/vital-equipment-review.js'
 import { uid, exerciseNameText } from '../lib/format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
@@ -523,6 +524,20 @@ export default function RoutineEdit() {
   const inSS = new Set(units.filter(grouped).flat())
   const profile = activeProfile(S)
   const missingCount = profile ? r.ex.filter(e => !exAvailable(S, exOr(e.id))).length : 0
+  const reviewMissing = (i, target) => {
+    const expected=JSON.stringify(r.ex[i])
+    const original=exerciseNameText(exOr(r.ex[i].id))
+    confirmSheet({title:t('Replace “{0}”?',original),
+      message:t('Use {0} instead. The replacement keeps compatible sets and rest but starts from its own load; review the range and technique. This updates this routine only. Past workouts are unchanged.',exerciseNameText(target)),
+      confirmText:t('Replace'), onConfirm:()=>{
+        const live=useStore.getState().S
+        const slot=live.routines.find(x=>x.id===id)?.ex[i]
+        const replacement=slot && JSON.stringify(slot)===expected ? reviewedReplacement(live,slot,target.id) : null
+        if(!replacement){toast(t('Routine or gym changed. Review the alternatives again.'));return}
+        edit(x=>{x[i]=replacement;cleanupSg(x)})
+        toast(t('Replaced with “{0}”',exerciseNameText(target)))
+      }})
+  }
   const swipe = workoutControls(S).swipeSets
 
   return <div className="narrow">
@@ -579,6 +594,17 @@ export default function RoutineEdit() {
         <Icon name="warning" style={{ color: 'var(--orange)' }} />
         <div className="small">{t('{0} of {1} exercises need equipment outside "{2}"', missingCount, r.ex.length, profile.name)}</div>
       </div>
+      <p className="small dim">{t('Review alternatives using your available equipment. Nothing changes until you confirm.')}</p>
+      {r.ex.map((slot,i)=>{
+        if(exAvailable(S,exOr(slot.id))) return null
+        const candidates=equipmentAlternatives(S,slot)
+        return <div key={i} className="card" style={{marginTop:8}}>
+          <strong>{exerciseNameText(exOr(slot.id))}</strong>
+          {candidates.map(ex=><Button key={ex.id} variant="tinted" size="sm" style={{marginTop:6}} onClick={()=>reviewMissing(i,ex)}>{t('Review {0}',exerciseNameText(ex))}</Button>)}
+          {!candidates.length && <p className="small dim">{t('No reviewed equivalent using this equipment.')}</p>}
+          <Button size="sm" variant="ghost" onClick={()=>replace(i)}>{t('Browse alternatives')}</Button>
+        </div>
+      })}
     </div>}
 
     {/* "Add exercise" heads the list (v1.3.11): with it under the last exercise, a long routine

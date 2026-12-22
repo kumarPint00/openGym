@@ -33,11 +33,19 @@ export function suggestedSubstitutes(list, exercise) {
 // Prefer the same type and primary muscle, then related muscles, then a labelled type change.
 export function relatedSubstitutes(list, exercise) {
   if (!exercise?.tg || !exercise.cat) return []
-  const candidates = list.filter(candidate => candidate.id !== exercise.id)
-  const sameType = candidates.filter(candidate => candidate.cat === exercise.cat)
-  const sameMuscle = sameType.filter(candidate => candidate.tg === exercise.tg)
-  if (sameMuscle.length) return sameMuscle.slice(0, 3)
+  // Preserve the original ordering/priority without materialising three catalogue-wide arrays
+  // per search. Three exact matches are final; otherwise keep strictly bounded fallback lists.
+  const exact=[], related=[], other=[]
   const muscles = new Set([exercise.tg, exercise.mg, ...(exercise.sm || [])].filter(Boolean))
-  const related = sameType.filter(candidate => [candidate.tg, candidate.mg, ...(candidate.sm || [])].some(muscle => muscle && muscles.has(muscle)))
-  return (related.length ? related : candidates.filter(candidate => candidate.tg === exercise.tg)).slice(0, 3)
+  for(const candidate of list){
+    if(candidate.id===exercise.id) continue
+    if(candidate.cat===exercise.cat && candidate.tg===exercise.tg){
+      exact.push(candidate)
+      if(exact.length===3) break
+    } else if(candidate.cat===exercise.cat && related.length<3 && [candidate.tg,candidate.mg,...(candidate.sm||[])].some(m=>m && muscles.has(m))){
+      related.push(candidate)
+    }
+    if(candidate.tg===exercise.tg && other.length<3) other.push(candidate)
+  }
+  return exact.length ? exact : related.length ? related : other
 }

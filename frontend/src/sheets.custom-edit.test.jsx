@@ -7,6 +7,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 
+import { pickedExerciseConfig } from './lib/history.ts'
 import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -135,4 +136,20 @@ describe('the store heals it', () => {
     expect(S().customEx[0]._ts).toBe(7)   // healing twice changes nothing
     expect(S().customEx[0]).toEqual(healed[0])
   })
+})
+
+it('edits a custom movement recording default without rewriting its historical sets or planned entries',()=>{
+  const ex={ id:'cx1',n:'My carry',bp:'upper legs',eq:'dumbbell',custom:true }
+  const routine={id:'r1',name:'A',ex:[{id:'cx1',sets:3,reps:8,weight:20}]}
+  const workout={d:'2026-12-01',entries:[{id:'cx1',sets:[{r:8,w:20,done:true}]}]}
+  seed(ex,{routines:[routine],workouts:[workout]})
+  customExSheet(ex)
+  const host=renderTop()
+  const select=host.querySelector('[aria-label="Default tracking metric"]')
+  act(()=>{select.value='distance';select.dispatchEvent(new Event('change',{bubbles:true}))})
+  click(host,'button','Save')
+  expect(S().customEx[0]).toMatchObject({trackingMode:'distance',ds:true})
+  expect(pickedExerciseConfig('cx1',undefined,S())).toMatchObject({mode:'distance',m:20,weight:0})
+  expect(S().routines[0]).toEqual(routine)
+  expect(S().workouts[0]).toEqual(workout)
 })

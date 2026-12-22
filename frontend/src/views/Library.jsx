@@ -26,6 +26,8 @@ import { libraryOn } from '../lib/shared-api.js'
 import { isOn } from '../lib/modules.js'
 import { featuredMovements } from '../lib/vital-exercise-guide.js'
 import './vital-exercises.css'
+import VitalCatalogueFilters from '../components/VitalCatalogueFilters.jsx'
+import { catalogueMatch, hasCatalogueFilters } from '../lib/vital-catalogue-filters.js'
 
 export default function Library() {
   const nav = useNavigate()
@@ -37,6 +39,7 @@ export default function Library() {
   // Several picks each (Discord): cables or dumbbells, strength or stretching.
   const [eq, setEq] = useState([])
   const [cat, setCat] = useState([])
+  const [advanced, setAdvanced] = useState({})
   const [scope, setScope] = useState('common')
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   const [shown, setShown] = useState(40)
@@ -57,8 +60,9 @@ export default function Library() {
   // What a search found that the gym leaves out, counted under the results.
   const gymHidden = q.trim() ? base.length - eqFiltered.length : 0
   // An equipment pick the search narrowed away is dropped for this view, so you never hit a dead end.
-  const { on: eqOn, list: narrowedList } = byEquipment(eqFiltered, eq)
-  const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length)
+  const { on: eqOn, list: gearList } = byEquipment(eqFiltered, eq)
+  const narrowedList = gearList.filter(e=>catalogueMatch(e,advanced))
+  const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length || hasCatalogueFilters(advanced))
   const browsingCommon = !narrowed && scope === 'common'
   // Search and filter the complete catalogue, regardless of the shelf selected for browsing.
   const common = browsingCommon ? featuredMovements(narrowedList, e => isFav(S, e.id) || (S.customEx || []).some(own => own?.id === e.id)) : []
@@ -86,7 +90,7 @@ export default function Library() {
   // Worked out a beat behind the typing (useDeferredValue): the list itself never waits for it.
   const qLate = useDeferredValue(q)
   const similar = q.trim() && qLate === q && f.length <= shown
-    ? similarExercises(allExercises(S).filter(e => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))), q, f, f.length ? 12 : 30)
+    ? similarExercises(allExercises(S).filter(e => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e)) && catalogueMatch(e,advanced)), q, f, f.length ? 12 : 30)
     : []
   const row = e => {
     const best = bestWeightFor(S, e.id)
@@ -145,10 +149,11 @@ export default function Library() {
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on ichip' : '')} aria-pressed={bp === b}
         onClick={() => { setBp(bp === b ? '' : b); setShown(40) }}>{capFirst(t(b))}{bp === b && <Icon name="xmark" />}</button>)}
     </div>
+    <VitalCatalogueFilters value={advanced} onChange={value=>{setAdvanced(value);setShown(40)}} />
     <section className="vital-library-scope" aria-label={t('Exercise collections')}>
       <div className="chips" aria-label={t('Browse exercises')}>
         <button type="button" className={'chip' + (scope === 'common' && !narrowed ? ' on' : '')} aria-pressed={scope === 'common' && !narrowed}
-          onClick={() => { setScope('common'); setQ(''); setBp(''); setEq([]); setCat([]); setShown(40) }}>{t('Common movements')}</button>
+          onClick={() => { setScope('common'); setQ(''); setBp(''); setEq([]); setCat([]); setAdvanced({}); setShown(40) }}>{t('Common movements')}</button>
         <button type="button" className={'chip' + (scope === 'all' || narrowed ? ' on' : '')} aria-pressed={scope === 'all' || narrowed}
           onClick={() => { setScope('all'); setShown(40) }}>{t('All exercises')}</button>
       </div>

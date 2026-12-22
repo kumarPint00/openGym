@@ -1919,6 +1919,8 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
   const [aliases, setAliases] = useState(() => normalizeAliases(existing?.aliases).join(', '))
   const [aliasesOpen, setAliasesOpen] = useState(false)
   const [bp, setBp] = useState(existing ? existing.bp : '')
+  const [tracking, setTracking] = useState(existing?.trackingMode || (existing?.hd ? 'time' : existing?.ds ? 'distance' : ''))
+  const [trackingTouched,setTrackingTouched]=useState(false)
   const [eq, setEq] = useState(existing ? (existing.eq || '') : '')
   // Your own kit it needs (#323): it then shows only at gyms whose profile has it.
   const [kit, setKit] = useState(() => kitOf(existing))
@@ -1994,6 +1996,14 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
     let id = existing && existing.id
     const extra = c => {
       c.aliases = normalizeAliases(aliases)
+      // Only new additions use the chosen logging mode. Stored workout/routine entries keep their own modes.
+      if(bp!=='cardio' && trackingTouched && ['reps','time','distance'].includes(tracking)){
+        c.trackingMode=tracking
+        if(tracking==='time') c.hd=true; else delete c.hd
+        if(tracking==='distance') c.ds=true; else delete c.ds
+      } else if((bp==='cardio' && existing?.bp!=='cardio') || trackingTouched){
+        delete c.trackingMode; delete c.hd; delete c.ds
+      }
       if (kit.length) c.kit = kit; else delete c.kit
       if (!keepMedia) { if (ref) c.media = ref; else delete c.media }
       if (link) c.url = link; else delete c.url
@@ -2030,6 +2040,12 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
           Hevy import). It stays a chip of its own, picked, so Save does not stop on "Pick equipment". */}
       {storedEq && <button key={storedEq} className={'chip' + (eq === storedEq ? ' on' : '')} onClick={() => setEq(storedEq)}>{capFirst(t(storedEq))}</button>}
     </div>
+    {bp && bp!=='cardio' && <label>{t('Default tracking metric')}
+      <select className="input" aria-label={t('Default tracking metric')} value={tracking} onChange={e=>{setTracking(e.target.value);setTrackingTouched(true)}}>
+        <option value="">{t('Automatic (exercise default)')}</option><option value="reps">{t('Weight and repetitions')}</option>
+        <option value="time">{t('Weight and time')}</option><option value="distance">{t('Weight and distance')}</option>
+      </select><p className="small dim">{t('Applies when adding this exercise to new workouts or routines. Bodyweight exercises can use no added weight. Existing entries are unchanged.')}</p>
+    </label>}
     <KitChips value={kit} onChange={setKit} known={knownKitList} label={t('Needs your own kit (optional)')} />
     {bp && <>
       {bp !== 'cardio' && <MultiSelectRow title={t('Primary muscle groups')} sheetTitle={t('Primary muscle groups')}

@@ -38,6 +38,9 @@ const STARTER_COPY = {
   'vital-floor-4': () => ({ name:t('Two-day floor training'), about:t('Two short full-body workouts using floor space only. No table, bench, or pull-up bar.') }),
   'vital-db-split-5': () => ({ name:t('Dumbbell upper / lower'), about:t('Four sessions per week with dumbbells and floor space, no bench. A lighter fifth week follows the block.') }),
   'vital-machine-4': () => ({ name:t('Machine strength foundations'), about:t('Three beginner gym sessions per week using leg press, chest press and cable pulls.') }),
+  'vital-powerlifting-6': () => ({ name:t('Powerlifting technique, 6 weeks'),about:t('Three submaximal practice sessions for lifters who already know squat, bench and deadlift. Use a rack, safeties or spotter, and a load you can control. No maximum attempts.') }),
+  'vital-weightlifting-technique-4': () => ({ name:t('Olympic lifting technique, 4 weeks'),about:t('For experienced lifters with a qualified coach, suitable platform and light technical loads. Clean pulls, power snatch and overhead squat practice. Do not start unfamiliar Olympic lifts from this template alone.') }),
+  'vital-functional-4': () => ({ name:t('Functional conditioning foundation'),about:t('Two bodyweight practice sessions a week, using floor space only. Move at a controlled pace, take rests as needed and stop any painful movement. No racing or scores.') }),
   'vital-full-body-4': () => ({ name: t('Gym foundations'), about: t('Train your full body three days a week. Begin at a comfortable effort while you learn the movement patterns.') }),
 }
 
@@ -235,8 +238,8 @@ export function ExploreProgrammes() {
   const [level, setLevel] = useState('')
   const [equipment, setEquipment] = useState('')
   const options = exploreProgrammeOptions({ goal, level, equipment })
-  const goalLabels = { strength: t('Gain strength'), muscle: t('Build muscle'), basics: t('Learn the basics') }
-  const levelLabels = { beginner: t('Beginner'), intermediate: t('Intermediate') }
+  const goalLabels = { strength: t('Gain strength'), muscle: t('Build muscle'), basics: t('Learn the basics'), powerlifting:t('Powerlifting'), weightlifting:t('Olympic weightlifting'), conditioning:t('Functional conditioning') }
+  const levelLabels = { beginner: t('Beginner'), intermediate: t('Intermediate'), advanced:t('Advanced') }
   const equipmentLabels = { gym: t('Gym equipment'), dumbbells: t('Dumbbells'), bodyweight: t('Bodyweight only'), bands: t('Resistance bands') }
   const addStarter = id => {
     const built = buildExploreProgramme(id, STARTER_COPY[id]().name)
@@ -278,8 +281,9 @@ export function ExploreProgrammes() {
           <div className="vital-explore-actions">
             <Button variant="plain" aria-label={t('Preview {0}', c.name)} aria-expanded={visiblePreview && selected === o.id}
               onClick={() => setSelected(cur => cur === o.id ? null : o.id)}>{t('Preview')}</Button>
-            <Button variant="tinted" icon="plus" aria-label={t('Add {0} to my programmes', c.name)} onClick={() => addStarter(o.id)}>{t('Add to my programmes')}</Button>
+            <Button variant="tinted" icon="plus" aria-label={t('Add {0} to my programmes', c.name)} disabled={o.requiresPreview && selected!==o.id} onClick={() => addStarter(o.id)}>{t('Add to my programmes')}</Button>
           </div>
+          {o.requiresPreview && selected!==o.id && <p className="small dim">{t('Review the training days and requirements before adding this programme.')}</p>}
           {visiblePreview && selected === o.id && <StarterPreview key={selected} templateId={selected} name={c.name} S={S} />}
         </li>
       })}</ul> : <EmptyState text={t('No programmes match these filters.')}>

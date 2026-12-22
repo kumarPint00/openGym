@@ -20,3 +20,16 @@ it('new no-table floor, dumbbell split and machine blocks have intact days and m
     }
   }
 })
+
+it('adds preview-gated specialist programmes with exact exercise IDs and no prescribed load',()=>{
+ for(const [id,days,weeks] of [['vital-powerlifting-6',3,6],['vital-weightlifting-technique-4',2,4],['vital-functional-4',2,4]]){
+   const option=exploreProgrammeOptions().find(o=>o.id===id)
+   expect(option).toMatchObject({days,weeks,requiresPreview:true})
+   const plan=buildExploreProgramme(id,'Specialist')
+   expect(plan.programme.weeks).toHaveLength(weeks)
+   expect(Object.keys(plan.programme.days)).toHaveLength(days)
+   expect(plan.routines.flatMap(r=>r.ex).every(ex=>EXIDX[ex.id] && ex.weight===0 && (ex.reps||ex.sec)>0)).toBe(true)
+ }
+ expect(exploreProgrammeOptions({goal:'weightlifting',level:'advanced'}).map(o=>o.id)).toEqual(['vital-weightlifting-technique-4'])
+ expect(exploreProgrammeOptions({goal:'conditioning',equipment:'bodyweight'}).map(o=>o.id)).toEqual(['vital-functional-4'])
+})

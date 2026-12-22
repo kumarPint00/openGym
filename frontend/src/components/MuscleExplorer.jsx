@@ -15,6 +15,8 @@ import Icon from './Icon.jsx'
 import ExerciseViewToggle from './ExerciseViewToggle.jsx'
 import { Button, Segmented } from './ui.jsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
+import VitalCatalogueFilters from './VitalCatalogueFilters.jsx'
+import { catalogueMatch, catalogueRoleMatch, hasCatalogueFilters } from '../lib/vital-catalogue-filters.js'
 import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.js'
 
 const FAV = '☆'
@@ -27,6 +29,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   // chip picks the whole group and opens its muscles in the strip below, to pick one instead.
   const [terms, setTerms] = useState(() => (initial ? [initial] : []))
   const [match, setMatch] = useState('all')
+  const [advanced,setAdvanced] = useState({})
   const [openGroup, setOpenGroup] = useState(null)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
@@ -68,11 +71,11 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const termName = term => { const g = groupOfTerm(term); return g ? t(g.name) : t(MUSCLE_NAME[term]) }
   const targeted = useMemo(() => {
     if (!terms.length) return []
-    const hits = catalog.filter(e => matchesTerms(musclesOf(e), terms, match))
+    const hits = catalog.filter(e => (advanced.role ? catalogueRoleMatch(e,terms,match,advanced.role) : matchesTerms(musclesOf(e), terms, match)) && catalogueMatch(e,advanced))
     // One muscle keeps the catalogue's order; a group or several rank by the most-worked of them.
     if (terms.length === 1 && !groupOfTerm(terms[0])) return hits
     return hits.map((e, i) => [e, termsWeight(musclesOf(e), terms), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0])
-  }, [catalog, terms, match])
+  }, [catalog, terms, match, advanced])
   // The picker's Favourites chip (#669), here for the chosen muscle: '☆' in place of a body part.
   const favOn = bp === FAV
   const favHere = targeted.filter(e => isFav(S, e.id)).length
@@ -83,7 +86,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const choose = ex => onPick ? onPick(ex) : onDetail(ex)
   // The live count and the × of the Library's search (#338): the count while a search or a
   // filter narrows the muscle's list, the × while there is text.
-  const narrowed = !!(q.trim() || bp || eqOn.length || terms.length > 1)
+  const narrowed = !!(q.trim() || bp || eqOn.length || terms.length > 1 || hasCatalogueFilters(advanced) || advanced.role)
 
   return <>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
@@ -123,6 +126,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
     {!selected && onPick && <div className="empty"><div className="ico"><Icon name="figureStrength" /></div>{t('Choose a muscle to see exercises that train it.')}</div>}
 
     {selected && <>
+      <VitalCatalogueFilters value={advanced} muscleTerms onChange={value=>{setAdvanced(value);setShown(40)}} />
       <div className="row between" style={{ margin: '2px 0 10px' }}>
         <h4 className="sec" style={{ margin: 0 }}>{t('Exercises for {0}', terms.map(termName).join(match === 'all' ? ' + ' : ' / '))}</h4>
         <Button size="sm" variant="ghost" onClick={clearAll}>{t('Clear selection')}</Button>
