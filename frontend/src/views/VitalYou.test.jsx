@@ -18,7 +18,7 @@ import { importPlanFile } from '../sheets.jsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host, root
 beforeEach(()=>{
-  fixture.state={unit:'kg',workouts:[]}; fixture.config=null; fixture.user=null
+  fixture.state={unit:'kg',workouts:[]}; fixture.config=null; fixture.user=null; localStorage.clear()
   host=document.createElement('div')
   document.body.appendChild(host)
   root=createRoot(host)
@@ -68,6 +68,25 @@ describe('VITAL You hub',()=>{
     expect(host.querySelector('a[href="/measurements"]')).not.toBeNull()
     act(()=>named('button','Log recovery').click())
     expect(recoverySheet).toHaveBeenCalledOnce()
+  })
+  it('navigates overview, exercise, measures and history without losing overview paths',()=>{
+    mount()
+    act(()=>named('button','Exercises').click())
+    expect(host.textContent).toContain('Log your first exercise')
+    act(()=>named('button','Measures').click())
+    expect(host.textContent).toContain('Current weight')
+    expect(host.textContent).toContain('Weigh-in')
+    act(()=>named('button','History').click())
+    expect(host.textContent).toContain('No workouts yet')
+    act(()=>named('button','Overview').click())
+    expect(host.textContent).toContain('Progress overview')
+  })
+  it('joins and leaves monthly goals locally, no guessed badges without logs',()=>{
+    mount();act(()=>named('button','All challenges').click())
+    const join=named('button','Join');expect(join).toBeTruthy();act(()=>join.click())
+    expect(localStorage.getItem('vital_personal_hub_v1:guest')).toContain('workouts-4')
+    act(()=>named('button','Joined challenges').click());expect(named('button','Leave challenge')).toBeTruthy()
+    act(()=>named('button','Leave challenge').click());expect(host.textContent).toContain('No joined challenges yet')
   })
   it('honours disabled Body and Health modules without hiding history',()=>{
     fixture.state.modules={body:false,health:false}

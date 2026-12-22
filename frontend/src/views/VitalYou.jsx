@@ -19,6 +19,8 @@ import VitalTrainingReview from '../components/VitalTrainingReview.jsx'
 import { vitalProgressSummary } from '../lib/vital-progress-summary.js'
 import { undoPicks } from '../lib/vital-week-preview.js'
 import { vitalPlanSuggestion, vitalPlanMove, applyVitalPlanMove } from '../lib/vital-plan-suggestions.js'
+import VitalPersonalHub, {useHubScope,usePersonalHub,VitalChallengeGallery} from '../components/VitalPersonalHub.jsx'
+import {VitalExerciseProgress,VitalMeasurePane,VitalHistoryPane,VitalMuscleSnapshot} from '../components/VitalYouPanels.jsx'
 import './vital-you.css'
 
 function Metric({ name, first, second, coverage }) {
@@ -70,7 +72,14 @@ function PlanSuggestion({ S, today }) {
 }
 
 export default function VitalYou() {
-  const S = useStore(state => state.S)
+  const S=useStore(state=>state.S)
+  const {scope,user}=useHubScope(S)
+  return <VitalYouScoped key={scope} S={S} scope={scope} user={user}/>
+}
+
+function VitalYouScoped({S,scope,user}) {
+  const [tab,setTab]=useState('overview')
+  const {profile,update,error}=usePersonalHub(scope)
   const [period, setPeriod] = useState(7)
   const today = todayISO()
   const {days,current,previous} = vitalProgressSummary(S, today, period)
@@ -95,7 +104,13 @@ export default function VitalYou() {
   ]
 
   return <main className="vital-you">
-    <header className="hdr"><div><h1>{t('You')}</h1><div className="sub">{t('Your training and progress in one place.')}</div></div><Link className="btn ghost" to="/settings">{t('Settings')}</Link></header>
+    <header className="hdr vital-you-header"><div><h1>{t('You')}</h1><div className="sub">{t('Your training and progress in one place.')}</div></div><Link className="btn ghost" to="/settings">{t('Settings')}</Link></header>
+    <nav className="vital-you-tabs" aria-label={t('You sections')}>
+      {[['overview','Overview'],['exercises','Exercises'],['measures','Measures'],['history','History']].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} className={tab===id?'on':''} onClick={()=>setTab(id)}>{t(label)}</button>)}
+    </nav>
+    {tab==='exercises'?<VitalExerciseProgress S={S}/>:tab==='measures'?<VitalMeasurePane S={S} today={today} owner={user?.id}/>:tab==='history'?<VitalHistoryPane S={S}/>:<>
+    <VitalPersonalHub {...{S,today,scope,user,profile,update}}/>
+    {error&&<p role="alert">{error}</p>}
     <section className="card vital-you-overview" aria-labelledby="vital-you-overview">
       <h2 id="vital-you-overview">{t('Progress overview')}</h2>
       <div className="vital-you-period" role="group" aria-label={t('Training period')}>
@@ -114,6 +129,10 @@ export default function VitalYou() {
       {current.count > 0 && <p className="small dim">{t('Duration and load use available workout records. Volume follows your training settings.')}</p>}
     </section>
     <VitalProgressTrend S={S} today={today} days={days} />
+    {isOn(S,'health')&&<VitalMuscleSnapshot S={S} today={today}/>}
+    <VitalExerciseProgress S={S} compact/>
+    <VitalHistoryPane S={S} compact/>
+    {isOn(S,'motivation')&&<VitalChallengeGallery {...{S,today,profile,update}}/>}
     <VitalAnalytics S={S} today={today} current={current} previous={previous} />
     <PlanSuggestion S={S} today={today} />
     {isOn(S,'health') && <VitalTrainingReview S={S} today={today} /> }
@@ -132,5 +151,6 @@ export default function VitalYou() {
       <VitalRecoveryOverview S={S} today={today} />
       <button type="button" className="btn ghost" onClick={() => recoverySheet()}>{t('Log recovery')}</button>
     </section>}
+    </>}
   </main>
 }
