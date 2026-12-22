@@ -73,6 +73,34 @@ export const POLICY_DESC: Record<ProgPolicy, string> = {
 
 // The Epley target is a soft objective mapped onto the exercise's real load grid. Keep the
 // default out of saved configs so plans written before this policy stays byte-for-byte compatible.
+// The optional effort gate is deliberately limited to ordinary rep-based linear and range
+// progressions. Failure/AMRAP, intensifiers, assisted and complex set schemes have their own
+// semantics, so the control cannot silently hold those programmes back.
+export function effortGateAllowed(cfg: ExerciseCfg, policy: string): boolean {
+  return ['linear','double','steady'].includes(policy) && modeOf(cfg) === 'reps'
+    && !isBw(cfg) && !isAssisted(cfg) && !cfg.intensifier && !cfg.backoff && !cfg.bands
+    && !cfg.failureSets && !cfg.lastToFailure && !isPyramid(cfg) && !isPerSide(cfg)
+}
+
+export function effortGateRir(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 4 ? value : null
+}
+
+// Explicit ratings only: estimated effort must never unlock a harder prescription.
+function ratedMinimum(entry: Entry, fallback: ExerciseCfg): number | null {
+  const target = entry.target || fallback
+  const count = Number(target.sets || fallback.sets || 0)
+  if (!Number.isInteger(count) || count < 1) return null
+  const rows = entry.sets.filter(s => !isWarmupRow(s)).slice(0, count)
+  if (rows.length !== count) return null
+  const ratings = rows.map(s => {
+    if (!s.done || isSideSet(s) || s.failure === true || s.type === 'drop' || s.drops?.length || s.clusters?.length) return null
+    const rir = typeof s.rir === 'number' ? s.rir : typeof s.rpe === 'number' && s.rpe >= 6 && s.rpe <= 10 ? 10 - s.rpe : null
+    return rir != null && Number.isFinite(rir) && rir >= 0 && rir <= 10 ? rir : null
+  })
+  return ratings.some(x => x == null) ? null : Math.min(...ratings as number[])
+}
+
 export const DELOAD_FACTOR = 0.9
 export const DELOAD_AFTER: Partial<Record<string, number>> = { linear: 3, greyskull: 1, double: 3, steady: 3, triple: 3, density: 3, time: 3 }
 export const DELOAD_FACTOR_MIN = 0.5
@@ -459,7 +487,7 @@ function sessionsIn(S: State, exId: string | undefined, fallback: ExerciseCfg | 
     if (entryExcluded(w, entry)) return
     if (!entry.sets.some(s => s.done && !isWarmupRow(s))) return
     const slot = entryRoutineId(w, entry)
-    out.push({ d: w.d, ...(slot ? { rid: slot } : {}), ...(entry.planned ? { planned: entry.planned } : {}), ...readSession(entry, fallback) })
+    out.push({ d: w.d, ...(slot ? { rid: slot } : {}), ...(entry.planned ? { planned: entry.planned } : {}), ...readSession(entry, fallback), ...(fallback && effortGateRir(fallback.effortGateRir) != null ? { ratedMinRir: ratedMinimum(entry, fallback) } : {}) })
   })
   return out
 }
@@ -728,6 +756,16 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   }
 
   const w = last.weight
+  const gate = effortGateRir(cfg.effortGateRir)
+  if (w > 0 && gate != null && effortGateAllowed(cfg, policy) && last.ok &&
+      (last.ratedMinRir == null || last.ratedMinRir < gate)) {
+    const why: Why = last.ratedMinRir == null
+      ? ['Effort gate: rate every planned work set before increasing the target.']
+      : ['Effort gate: keep at least {0} reps in reserve on every work set before increasing.', gate]
+    // Hold the logged target (not the top of a rep range). Missed reps still use the normal
+    // deload rule above/below; a successful but demanding session is not a failure.
+    return { policy, kind: 'hold', weight: w, reps: last.goal || cfg.reps, why }
+  }
   // Bodyweight work carries no external load, so there is nothing to add or take away —
   // "deload your push-ups to 2.5 kg" is not advice. Progress in reps instead. This runs ahead
   // of the individual policies because it is true for all of them. The trigger is work with no

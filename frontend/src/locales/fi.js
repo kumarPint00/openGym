@@ -1,5 +1,7 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "Arvioi kaikki työsarjat ennen tavoitteen nostamista.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Jätä vähintään {0} toistoa varastoon jokaisessa työsarjassa ennen nostoa.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

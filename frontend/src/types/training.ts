@@ -67,6 +67,8 @@ export interface ExerciseCfg {
   inc?: number
   prog?: string
   deloadFactor?: unknown
+  /** Opt-in minimum logged RIR before ordinary overload. */
+  effortGateRir?: number
   restSec?: number
   /** Shorter rests' floor. */
   restMin?: number
@@ -141,6 +143,7 @@ export interface SessionRead {
   count?: number
   low?: number
   amrap?: number
+  ratedMinRir?: number | null
 }
 
 /** A past session for an exercise (lib/progression.ts sessionsFor): its read, day and plan. */

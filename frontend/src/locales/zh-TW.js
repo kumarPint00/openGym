@@ -1,4 +1,6 @@
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "提高目標前，請評估所有正式組。",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "提高目標前，每個正式組至少保留 {0} 次重複的餘力。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

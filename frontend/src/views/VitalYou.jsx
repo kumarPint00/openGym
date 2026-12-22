@@ -15,6 +15,7 @@ import VitalProgressTrend from '../components/VitalProgressTrend.jsx'
 import VitalAnalytics from '../components/VitalAnalytics.jsx'
 import VitalChallenge from '../components/VitalChallenge.jsx'
 import VitalSharing from '../components/VitalSharing.jsx'
+import VitalTrainingReview from '../components/VitalTrainingReview.jsx'
 import { vitalProgressSummary } from '../lib/vital-progress-summary.js'
 import { undoPicks } from '../lib/vital-week-preview.js'
 import { vitalPlanSuggestion, vitalPlanMove, applyVitalPlanMove } from '../lib/vital-plan-suggestions.js'
@@ -114,6 +115,7 @@ export default function VitalYou() {
     <VitalProgressTrend S={S} today={today} days={days} />
     <VitalAnalytics S={S} today={today} current={current} previous={previous} />
     <PlanSuggestion S={S} today={today} />
+    {isOn(S,'health') && <VitalTrainingReview S={S} today={today} /> }
     {isOn(S,'motivation') && <section aria-label={t('Streak and training challenges')}>
       <StreakCard info={streakInfo(S,today)} onHelp={() => calendarSheet(undefined,{help:true})} />
       <button type="button" className="btn ghost" onClick={() => calendarSheet()}>{t('Open streak calendar')}</button>

@@ -141,6 +141,11 @@ describe('what survives a shared plan', () => {
     expect('deloadFactor' in roundTrip({ deloadFactor: 0.9 })).toBe(false)
   })
 
+  it('carries a valid effort gate through plan sharing and discards invalid values',()=>{
+    expect(roundTrip({effortGateRir:2}).effortGateRir).toBe(2)
+    expect(roundTrip({effortGateRir:99}).effortGateRir).toBeUndefined()
+  })
+
   it('carries progression exclusion on a routine through export and merge', () => {
     const source = stateWith({})
     source.routines[0].excludeFromProgression = true

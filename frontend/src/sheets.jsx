@@ -96,7 +96,7 @@ import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
-import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
+import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps, effortGateAllowed, effortGateRir } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
@@ -2622,6 +2622,12 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           {freestyle && !c.prog ? t('Freestyle keeps the numbers you set. A rule picked here applies to this workout only.') : t(POLICY_DESC[active])}
         </div>
       </>}
+    {routine && effortGateAllowed({ ...c, id: ex.id }, active) && <div className="sect-b" style={{ marginBottom: 12 }}>
+      <SelectRow title={t('Effort gate')} sheetTitle={t('Minimum effort reserve')} value={effortGateRir(c.effortGateRir) || 0}
+        onChange={v => setC(x => ({ ...x, effortGateRir: Number(v) || undefined }))}
+        options={[{ value: 0, label: t('Off — use rep targets') }, ...[1,2,3,4].map(n => ({ value: n, label: t('RIR {0}+ / RPE {1} or less', n, 10-n) }))]} />
+      <div className="small dim" style={{ padding: '6px 12px' }}>{t('Opt in to require an explicit effort rating on every planned work set before increasing weight or reps. Missing ratings hold the target. Turn on Effort per set in Workout settings to log them. Missed reps still allow the existing deload rule.')}</div>
+    </div>}
     {/* Double progression on a weighted exercise fills this row with four steppers; `cfgrow-4`
         lets it wrap into two pairs on phones, where four abreast left the inputs a few px wide. */}
     {weightless && active !== 'off' && <div className="small dim" style={{ marginBottom: 12 }}>{t('Nothing to add in weight here: it goes up in reps, then sets.')}</div>}
@@ -2954,6 +2960,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     const prog = {}
     if (c.prog) prog.prog = c.prog
     if (c.inc > 0) prog.inc = c.inc
+    if (routine && effortGateAllowed({ ...c, id: ex.id }, activePolicy) && effortGateRir(c.effortGateRir) != null) prog.effortGateRir = c.effortGateRir
     // Epley deloading is configurable per occurrence, but the default stays omitted so older
     // plans retain their compact shape and keep the existing 90% behaviour.
     if (mode === 'reps' && !bw && !isTmPolicy(activePolicy) && (activePolicy === 'linear' || climbsRange(activePolicy))) {

@@ -1,5 +1,7 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "목표를 높이기 전에 모든 본 세트의 노력도를 기록하세요.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "목표를 높이기 전에 모든 본 세트에 최소 {0}회 여유 반복을 남기세요.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

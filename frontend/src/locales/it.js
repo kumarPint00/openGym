@@ -2,6 +2,8 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "Valuta tutte le serie di lavoro prima di aumentare l’obiettivo.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Lascia almeno {0} ripetizioni in riserva in ogni serie prima di aumentare.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---

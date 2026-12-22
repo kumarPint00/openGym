@@ -1,5 +1,7 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "Оцени каждый рабочий подход перед повышением цели.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Перед повышением оставляй не менее {0} повторений в запасе в каждом рабочем подходе.",
   "Backup imported, but {0} media files could not be restored.": {"one": "Копия импортирована, но не удалось восстановить {0} медиафайл.", "few": "Копия импортирована, но не удалось восстановить {0} медиафайла.", "many": "Копия импортирована, но не удалось восстановить {0} медиафайлов."},
   "{0} programmes found": {"one": "Найдена {0} программа", "few": "Найдено {0} программы", "many": "Найдено {0} программ"},
   "{0}-week streak": {"one": "Серия: {0} неделя", "few": "Серия: {0} недели", "many": "Серия: {0} недель"},

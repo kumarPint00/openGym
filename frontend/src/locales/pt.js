@@ -1,5 +1,7 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "Avalia todas as séries de trabalho antes de aumentar o objetivo.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Deixa pelo menos {0} repetições em reserva em cada série antes de aumentar.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treina dentro dos teus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

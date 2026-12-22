@@ -50,6 +50,7 @@ export function targetsFor(S, rid, d) {
     .sort((a, b) => (b._ts || 0) - (a._ts || 0))
 }
 
+const cfgSets = cfg => Number(cfg?.sets)
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi
 const numIn = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
 
@@ -75,6 +76,13 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
       ? (intIn(t.slot, 0, exs.length - 1) && exs[t.slot]?.id === t.id ? t.slot : -1)
       : exs.findIndex(e => e && e.id === t.id)
     if (at < 0) { errors.push(`${t.id} is not in this routine${t.slot != null ? ' at that place' : ''}`); return }
+    // A user-approved volume review is deliberately stricter than a coach's ordinary target.
+    // It only removes one ordinary work set from the exact slot that was previewed.
+    if (target.vitalVolumeReview === true && (
+      !intIn(t.expectedSets, 2, TARGET_MAX_ROWS) || cfgSets(routine.ex[at]) !== t.expectedSets ||
+      !Array.isArray(t.rows) || t.rows.filter(r => r?.warmup !== true).length !== t.expectedSets - 1 ||
+      JSON.stringify(routine.ex[at]) !== t.expectedSlot
+    )) { errors.push('the reviewed routine changed'); return }
     if (slots.has(at)) { errors.push(`${t.id} is named twice`); return }
     const cfg = exs[at]
     const mode = modeOf(cfg)
@@ -125,7 +133,8 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
     const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
     const { carried: _carried, ...rest } = e
-    return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
+    const review = target.vitalVolumeReview === true ? { noProg: true, target: { ...rest.target, sets: work.length } } : {}
+    return { ...rest, ...review, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
   })
 }
 

@@ -1,5 +1,7 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "Oceń każdą serię roboczą przed zwiększeniem celu.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Przed zwiększeniem zostaw co najmniej {0} powtórzeń w zapasie w każdej serii roboczej.",
   "Backup imported, but {0} media files could not be restored.": {"one": "Kopia zaimportowana, ale nie udało się odzyskać {0} pliku multimedialnego.", "few": "Kopia zaimportowana, ale nie udało się odzyskać {0} plików multimedialnych.", "many": "Kopia zaimportowana, ale nie udało się odzyskać {0} plików multimedialnych."},
   "{0} programmes found": {"one": "Znaleziono {0} program", "few": "Znaleziono {0} programy", "many": "Znaleziono {0} programów"},
   "{0}-week streak": {"one": "Seria: {0} tydzień", "few": "Seria: {0} tygodnie", "many": "Seria: {0} tygodni"},

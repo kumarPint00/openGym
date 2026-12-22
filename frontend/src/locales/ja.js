@@ -1,5 +1,7 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "目標を上げる前に、全ワークセットの努力度を記録してください。",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "目標を上げる前に、各ワークセットで少なくとも{0}回の余力を残してください。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

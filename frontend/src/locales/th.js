@@ -1,5 +1,7 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "ให้คะแนนทุกเซ็ตทำงานก่อนเพิ่มเป้าหมาย",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "เหลือแรงทำได้อีกอย่างน้อย {0} ครั้งในทุกเซ็ตทำงานก่อนเพิ่มเป้าหมาย",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,7 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Effort gate: rate every planned work set before increasing the target.": "Đánh giá mọi hiệp tập chính trước khi tăng mục tiêu.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Giữ ít nhất {0} lần lặp dự trữ trong mỗi hiệp tập chính trước khi tăng.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

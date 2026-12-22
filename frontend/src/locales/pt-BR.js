@@ -4576,4 +4576,6 @@ export const PT_BR_OVERRIDES = {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
 }
 
-export default { ...pt, ...PT_BR_OVERRIDES }
+export default {
+  "Effort gate: rate every planned work set before increasing the target.": "Avalie todas as séries de trabalho antes de aumentar a meta.",
+  "Effort gate: keep at least {0} reps in reserve on every work set before increasing.": "Mantenha pelo menos {0} repetições na reserva em cada série antes de aumentar.", ...pt, ...PT_BR_OVERRIDES }

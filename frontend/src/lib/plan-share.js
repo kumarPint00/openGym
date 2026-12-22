@@ -23,7 +23,7 @@ import { isBackoff, backoffPctOf, backoffRepsOf } from './backoff.js'
 import { tmIn, tmParams } from './training-max.ts'
 import { failureSetsOf } from './failure-selection.ts'
 import { dbLoadOf } from './dumbbells.ts'
-import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
+import { MAX_TRIPLE_SETS, tmAtFor, effortGateRir } from './progression.ts'
 import { sequenceOf, REST } from './rotation.js'
 import { loopIds } from './queue.ts'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
@@ -177,6 +177,7 @@ function cleanEx(e, unit) {
   // Epley deload factor is a per-occurrence progression setting. Omit the default so older
   // exports remain compact and importing them preserves the default 90% behaviour.
   if (e.deloadFactor != null && Number(e.deloadFactor) !== 0.9) o.deloadFactor = e.deloadFactor
+  if (mode === 'reps' && effortGateRir(e.effortGateRir) != null) o.effortGateRir = e.effortGateRir
   // What a dumbbell weight means in this slot (lib/dumbbells.js): without it "20 each" arrives
   // as a bare 20 and the other end counts half the volume.
   if (dbLoadOf(e.dbLoad)) o.dbLoad = dbLoadOf(e.dbLoad)
