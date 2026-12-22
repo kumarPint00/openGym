@@ -4,6 +4,7 @@
  * those servers understands, except OpenAI's own reasoning models and Azure OpenAI, which want
  * the newer one (#869, openai.js wantsCompletionTokens). */
 import { httpAdapter } from './http.js';
+import { localOllamaUrl,invokeVitalOllama } from './vital-ollama.js';
 import { chatCompletionsSpec, wantsCompletionTokens, isReasoningModel } from './openai.js';
 
 // temperature 0: a plan diff wants determinism, and greedy decoding is also what grammar-
@@ -17,4 +18,10 @@ export const compatibleSpec = chatCompletionsSpec('compatible', {
   versionlessFallback: true,
   compatLadder: true
 });
-export default httpAdapter(compatibleSpec);
+const adapter=httpAdapter(compatibleSpec);
+const compatibleInvoke=adapter.invoke.bind(adapter);
+export default {...adapter,invoke(opts={}){
+  const base=adapter.baseUrl(opts.cfg);
+  const nativeUrl=opts.vitalPlan===true?localOllamaUrl(base,opts.model,opts.env?.OPENAI_COMPAT_API_KEY):null;
+  return nativeUrl?invokeVitalOllama(nativeUrl,opts):compatibleInvoke(opts)
+}};

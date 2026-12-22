@@ -29,5 +29,5 @@ export function toCoachIntake(profile,description=''){
   return {goal,experience,daysPerWeek:days.length,preferredDays:days,sessionMin:minutes,equipment:[...equipment],
     limitations:avoid.length?'Exclude '+avoid.join(', '):'',likes:'',dislikes:'',
     notes:[context,String(description).trim()].filter(Boolean).join('\n').slice(0,600),
-    vitalPlan:true,vitalReduced:limited}
+    vitalPlan:true,vitalReduced:limited,vitalGear:profile.equipment,vitalAvoid:avoid.map(x=>Object.keys(limits).find(k=>limits[k]===x)).filter(Boolean)}
 }

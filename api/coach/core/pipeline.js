@@ -33,7 +33,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
     cfg,
     prompt: split ? parts.user : parts.system + '\n\n---\n\n' + parts.user,
     ...(split ? { system: parts.system, schema: SCHEMAS[parts.task] || null } : {}),
-    model: model || null, timeoutMs, ...invokeOpts
+    model: model || null, timeoutMs, vitalPlan:kind==='create'&&payload.coachProfile?.vitalPlan===true, ...invokeOpts
   });
 
   if (r.timedOut) {

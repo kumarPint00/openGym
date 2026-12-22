@@ -224,7 +224,7 @@ function laneOrder(entries, muscles) {
    slots stay for exercises outside `keep` however much the plan and history pin, so a review has
    something to swap in (#829). It can take the slice past `max`, never past MAX_LIBRARY unless
    `keep` alone does. */
-export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus = [], fresh = 0 } = {}) {
+export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus = [], fresh = 0, allow = null } = {}) {
   const wanted = (equipment || []).map(x => String(x).toLowerCase());
   // A custom exercise's name and body part are whatever the person typed, and its id is
   // whatever the client wrote; all three ride into every prompt. Cut to the bounds payload.js
@@ -241,13 +241,13 @@ export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus
   const bench = benchKind(S);
   const filtered = (wanted.length ? LIBRARY.filter(e => equipmentAllows(wanted, e.id)) : LIBRARY)
     .filter(e => (!noDumbbells || !isDumbbellLift(e.id)) && machineAllows(machines, e.id) && benchAllows(bench, e.id));
-  const equipped = filtered.length ? filtered : LIBRARY;
+  const equipped = allow?filtered.filter(allow):filtered.length ? filtered : LIBRARY;
   // Same reasoning as the equipment fallback: a filter that removed everything is not a filter
   // worth honouring. Someone whose only kit reaches nothing but stretches gets the stretches.
   const lifts = equipped.filter(e => !isStretch(e));
   const base = lifts.length ? lifts : equipped;
 
-  const pinned = new Set(keep.filter(id => LIB_BY_ID.has(id)));
+  const pinned = new Set(keep.filter(id => LIB_BY_ID.has(id)&&(!allow||equipped.some(e=>e.id===id))));
   const out = [];
   const taken = new Set();
   const add = e => { if (!taken.has(e.id)) { taken.add(e.id); out.push(e); } };
@@ -295,7 +295,7 @@ export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus
   }
   // The type travels only on the exercises of a type the person asked about, so the Coach can tell
   // the yoga from the rest without every entry paying for a field it does not need.
-  return [...customs, ...out].map(e => (named.kinds.has(e.c) ? { ...slim(e), c: e.c } : slim(e)));
+  return [...(allow?[]:customs), ...out].map(e => (named.kinds.has(e.c) ? { ...slim(e), c: e.c } : slim(e)));
 }
 
 /* ---------- candidates for a swap in the middle of a workout (the `adapt` job) ----------
