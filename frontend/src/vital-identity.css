@@ -211,3 +211,11 @@ body { font-family:"Avenir Next","Inter","Segoe UI",system-ui,sans-serif; letter
 
 .vital-brand-lockup { display:inline-flex; align-items:center; gap:.27em; font-style:italic; font-weight:900; letter-spacing:-.055em; }
 .vital-brand-lockup .brand-lockup-open { font-weight:900; color:var(--label); }
+
+/* Distinct, readable anatomical silhouettes; actual training/recovery intensities still come from the original data. */
+.bodymap { --bm-base:#536d8c; }
+.bodymap .bm-sil { fill:#627c9d; }
+:root[data-theme="light"] .bodymap { --bm-base:#bfc8d4; }
+:root[data-theme="light"] .bodymap .bm-sil { fill:#a7b5c6; }
+.bodymap.bm-mini { --bm-base:#657f9e; }
+:root[data-theme="light"] .bodymap.bm-mini { --bm-base:#a7b5c6; }
