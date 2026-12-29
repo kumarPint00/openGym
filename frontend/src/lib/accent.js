@@ -16,7 +16,7 @@
 // A grey goes further, so it never looks like a switched-off button (THEMES below, accent.test.js).
 import { ACCENTS, ACCENT_INK } from './format.ts'
 
-// Two defaults since 1.4.5, when the app took on the logo's green:
+// Two defaults since 1.4.5, when the app took on VITAL's coral:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and
 //   restartedState, the demo). It is written into that copy, so it travels with it like a pick.
 // - DEFAULT_ACCENT is what every other copy draws when it carries no usable choice: one saved
@@ -107,8 +107,8 @@ export function inkOn(hex) {
 // --label-2 makes every button look switched off. A grey goes further: to text contrast (4.5:1)
 // on the theme, and at least 2:1 away from --label-2.
 export const THEMES = {
-  dark: { bgs: ['#000000', '#1c1c1e'], min: 3, toward: '#ffffff', label2: ['#8d8d93', '#98989f'] },
-  light: { bgs: ['#f2f2f7', '#ffffff'], min: 3, toward: '#000000', label2: ['#85858b', '#8a8a8e'] },
+  dark: { bgs: ['#101827', '#1c2940'], min: 3, toward: '#ffffff', label2: ['#9baac4', '#9baac4'] },
+  light: { bgs: ['#f1eee6', '#fffdf8'], min: 3, toward: '#000000', label2: ['#45566d', '#45566d'] },
 }
 // Below this HSL saturation a colour counts as a grey (white, black, #808080, near-whites).
 export const GREY_SAT = 0.25

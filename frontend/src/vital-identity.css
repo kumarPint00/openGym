@@ -1,0 +1,213 @@
+/* VITAL / KINETIC — original product identity.
+   The shared UI keeps its semantic classes, safe-area handling, touch targets and state logic.
+   This layer is loaded last; no profile data or route behavior is changed. */
+:root {
+  --vital-ink:#101827; --vital-paper:#f6f2e9; --vital-energy:#ff825c;
+  --vital-blue:#203857; --vital-blue-2:#2b4468;
+  --bg:#101827; --bg-el:#142135; --surface:#1c2940; --surface-2:#263750;
+  --surface-3:#30435e; --surface-raised:#263750; --raised-line:#465a76;
+  --label:#f7f6f2; --label-2:#9baac4; --label-3:#8295b2; --label-4:#586d8d;
+  --label-dim:#a8bbd5; --sep:#3a4d69; --sep-op:#314461; --hair:1px;
+  --r-sm:9px; --r:12px; --r-lg:16px; --r-xl:22px; --r-card:18px;
+  --pad:16px; --fs-large:2.25rem; --fs-title2:1.4rem; --fs-title3:1.2rem;
+  --lh-body:1.42; --lh-title:1.23; --ls-large:-.045em; --ls-title:-.032em;
+  --icon-stroke:1.9; --ease:cubic-bezier(.22,.8,.32,1);
+  --green:#6bd6ad; --green-ink:#9ce6c9; --on-green:#101827; --win-ink:#9ce6c9;
+  --vital-outline:inset 0 0 0 1px var(--sep);
+  --vital-shadow:0 9px 30px -22px #030915;
+}
+:root[data-theme="light"] {
+  --bg:#f1eee6; --bg-el:#fffdf6; --surface:#fffdf8; --surface-2:#eae7df;
+  --surface-3:#e2dfd7; --surface-raised:#fffdf8; --raised-line:#d7d2c7;
+  --label:#17253a; --label-2:#45566d; --label-3:#65768a; --label-4:#a9b3be;
+  --label-dim:#51647c; --sep:#d5d9df; --sep-op:#d5d9df;
+  --green:#177954; --green-ink:#177954; --on-green:#fff; --win-ink:#177954;
+  --vital-outline:inset 0 0 0 1px var(--sep); --vital-shadow:0 12px 30px -24px #354660;
+}
+:root[data-accent="brand"] {
+  --acc:#ff825c; --acc-2:#f46e43; --acc-ink:#ff9c80; --on-acc:#101827;
+  --green:#6bd6ad; --green-ink:#9ce6c9; --on-green:#101827; --win-ink:#9ce6c9;
+}
+:root[data-theme="light"][data-accent="brand"] {
+  --acc:#ff825c; --acc-2:#f46e43; --acc-ink:#b43b18; --on-acc:#101827;
+  --green:#177954; --green-ink:#177954; --on-green:#fff; --win-ink:#177954;
+}
+@media (prefers-contrast:more) {
+  :root:not([data-theme="light"]) { --label-2:#e0e8f5; --label-dim:#d2dfef; --sep:#7088aa; --sep-op:#7088aa; }
+  :root[data-theme="light"] { --label-2:#26354e; --label-dim:#26354e; --sep:#8292a3; --sep-op:#8292a3; }
+}
+body { font-family:"Avenir Next","Inter","Segoe UI",system-ui,sans-serif; letter-spacing:-.015em; }
+#app { max-width:600px; }
+#app .hdr { margin-block:10px 22px; align-items:center; }
+#app .hdr h1 { font-size:clamp(1.9rem,5.8vw,2.65rem); font-weight:800; line-height:1.05; letter-spacing:-.055em; }
+#app .hdr .sub { margin-top:6px; color:var(--label-2); line-height:1.45; }
+#app h4.sec, #app .sect-t { font-weight:700; letter-spacing:.01em; font-size:var(--fs-footnote); }
+#app .card, #modal-root .card { box-shadow:var(--vital-outline),var(--vital-shadow); }
+#app .card { margin-bottom:14px; }
+#app .card h2 { color:var(--label); font-weight:700; font-size:var(--fs-subhead); letter-spacing:-.022em; }
+#app .card-head-title { font-weight:750; }
+#app .card .big { font-weight:800; font-size:2rem; letter-spacing:-.055em; }
+#app .sect-b, #modal-root .sect-b { box-shadow:var(--vital-outline); }
+#app .list > .item, #modal-root .list > .item { box-shadow:var(--vital-outline); border-radius:13px; }
+#app .item .tt, #app .lrow-t { font-weight:600; }
+#app .lrow-i { border-radius:10px; }
+#app .thumb, #modal-root .thumb { border-radius:10px; }
+.btn { font-weight:750; letter-spacing:-.018em; }
+.btn.primary { box-shadow:0 6px 18px -11px var(--acc); }
+.btn.tinted { box-shadow:inset 0 0 0 1px var(--acc-line); }
+.btn.ghost,.btn.plain { font-weight:650; }
+.chip { border-radius:9px; box-shadow:inset 0 0 0 1px var(--sep); }
+.chip.on { box-shadow:none; font-weight:700; }
+.seg { border-radius:12px; box-shadow:inset 0 0 0 1px var(--sep); }
+.seg-sel { border-radius:9px; }
+.seg button { font-weight:650; }
+:focus-visible { outline-width:3px; outline-offset:3px; }
+.conn-bar.quiet .conn-a { border-radius:6px; }
+#app .week { gap:4px; }
+#app .wday { border-radius:10px; }
+#app .wday.today .num { border-radius:9px; font-weight:800; }
+#app .wday .lbl { font-weight:700; }
+#app .wday .num { font-weight:600; }
+#app .wday .dot { border-radius:2px; }
+#app .wday .dot.done { background:var(--green); }
+#app .wday .dot.ovr { background:var(--orange); }
+
+/* Five equal, low-profile dock targets instead of the inherited raised circular start button.
+   The rest timer stays above the dock at its existing offset. */
+#tabbar {
+  inset-inline:10px; bottom:calc(8px + var(--sab)); padding:6px;
+  width:auto; max-width:none; align-items:center; gap:2px; border:1px solid var(--sep);
+  border-radius:19px; background:var(--bg-el); box-shadow:0 12px 30px -14px #000a;
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+:root[data-theme="light"] #tabbar { background:var(--bg-el); box-shadow:0 12px 30px -14px #2d436d55; }
+#tabbar button { gap:3px; padding:4px 1px; min-height:56px; min-width:0; font-weight:700; border-radius:12px; }
+#tabbar button .tab-ic { width:38px; height:30px; align-items:center; justify-content:center; border-radius:10px; }
+#tabbar button .icn { font-size:1.35rem; color:var(--label-2); --icon-stroke:1.9; }
+#tabbar button.on { background:var(--acc-soft); color:var(--acc-ink); }
+#tabbar button.on .icn { color:var(--acc-ink); }
+#tabbar button.start { margin-top:0; }
+#tabbar button.start .cir { width:41px; height:30px; border-radius:9px; box-shadow:none; }
+#tabbar button.start .cir .icn { font-size:1.16rem; color:inherit; }
+#tabbar button.start.rec .cir { box-shadow:none; }
+#tabbar button.start.rec .cir::after { border-radius:9px; }
+#tabbar button span:last-child { max-width:100%; white-space:normal; overflow-wrap:anywhere; text-align:center; }
+#tabbar .tab-dot { top:4px; right:5px; }
+@media(min-width:760px) {
+  #app { max-width:1100px; }
+  #app .narrow { max-width:680px; }
+  #tabbar { left:50%; right:auto; transform:translateX(-50%); width:560px; bottom:16px; }
+}
+@media(max-width:350px) {
+  :root { --pad:12px; }
+  #tabbar { inset-inline:6px; gap:0; padding-inline:3px; }
+  #tabbar button { font-size:.65rem; }
+}
+
+/* Home: first an airy brand rail, then a paper-coloured training ticket and a separate weekly goal.
+   The ticket's type, action contrast and diagonal geometry are unique to VITAL. */
+#app .vital-overview {
+  padding:0; margin:0 0 18px; border:0; background:none; color:var(--label);
+  overflow:visible; isolation:auto; border-radius:0;
+}
+#app .vital-overview-top { min-height:48px; gap:10px; padding:0 1px; margin-bottom:14px; }
+#app .vital-wordmark { display:inline-flex; flex-direction:row-reverse; align-items:center; gap:9px; font-size:1.5rem; font-weight:900; letter-spacing:-.045em; font-style:italic; color:var(--label); }
+#app .vital-wordmark span { width:29px; height:29px; border-radius:8px; background:var(--vital-energy); transform:none; position:relative; flex:none; }
+#app .vital-wordmark span::after { content:""; position:absolute; inset:5px 6px; background:var(--vital-ink); clip-path:polygon(0 10%,30% 10%,45% 62%,72% 10%,100% 10%,49% 94%,28% 94%); }
+#app .vital-overview .vital-settings { color:var(--label); background:var(--surface); box-shadow:var(--vital-outline); min-width:44px; min-height:44px; border-radius:12px; }
+#app .vital-focus-panel {
+  position:relative; overflow:hidden; isolation:isolate; background:var(--vital-paper);
+  color:var(--vital-ink); border-radius:21px; padding:22px 20px 20px;
+  box-shadow:0 18px 36px -28px #000c;
+}
+#app .vital-focus-panel::before {
+  content:""; position:absolute; inset:-30% -17% auto auto; z-index:-1; width:52%; aspect-ratio:1;
+  border-radius:50%; border:20px solid #e0d8c7;
+  box-shadow:0 0 0 15px #eee7da,0 0 0 30px #e7e0d2; pointer-events:none;
+}
+#app .vital-overview-heading { margin:0 0 22px; }
+#app .vital-overview-heading p { font-size:var(--fs-footnote); font-weight:700; color:#46586e; letter-spacing:.005em; margin:0 0 10px; }
+#app .vital-overview-heading h1 { font-size:clamp(2.25rem,8vw,3.7rem); color:var(--vital-ink); font-weight:850; line-height:1; letter-spacing:-.065em; }
+#app .vital-overview-primary { margin:0; }
+#app .vital-primary-workout {
+  background:var(--vital-ink); color:var(--vital-paper); border:0; min-height:53px;
+  font-weight:800; border-radius:12px; box-shadow:0 8px 20px -12px #101827a0;
+}
+#app .vital-primary-workout .icn { color:var(--vital-energy); font-size:1.2em; }
+#app .vital-overview-sessions { margin:0; }
+#app .vital-overview .today-row { background:#fffdf8; color:var(--vital-ink); border:1px solid #d6d9df; border-radius:12px; }
+#app .vital-overview .today-row .lbl2,#app .vital-overview .today-row .ss { color:#52647a; }
+#app .vital-overview .today-row .tag.acc { background:#ffe2d6; color:#842c15; }
+#app .vital-overview .today-row .today-done-tag { color:#165538; background:#d9eee4; }
+#app .vital-overview .vital-focus-panel button:focus-visible { outline-color:#a33b15; }
+#app .vital-overview-week {
+  padding:16px 18px; margin-top:10px; border:0; background:var(--surface);
+  color:var(--label); box-shadow:var(--vital-outline); border-radius:16px;
+  gap:10px;
+}
+#app .vital-week-label { color:var(--label-2); font-weight:650; margin-bottom:4px; font-size:var(--fs-footnote); }
+#app .vital-week-number { font-size:2.25rem; font-weight:850; letter-spacing:-.065em; line-height:1; }
+#app .vital-week-number span { color:var(--label-2); font-size:1rem; font-weight:650; letter-spacing:-.03em; }
+#app .vital-week-progress { height:8px; border-radius:4px; accent-color:var(--acc); background:var(--surface-3); }
+#app .vital-week-progress::-webkit-progress-bar { background:var(--surface-3); }
+#app .vital-week-progress::-webkit-progress-value { background:var(--acc); }
+#app .vital-week-progress::-moz-progress-bar { background:var(--acc); }
+#app .vital-overview .vital-plan-action { color:var(--label); background:var(--surface-2); border:1px solid var(--sep); font-weight:750; border-radius:11px; }
+#app .vital-overview .vital-plan-action .icn { color:var(--acc-ink); }
+#app .vital-overview button:focus-visible { outline-color:var(--acc-ink); }
+#app .vital-home-wellness { color:var(--label); background:var(--surface); font-weight:750; border:1px solid var(--sep); border-radius:12px; min-height:52px; }
+#app .vital-home-wellness:focus-visible { outline-color:var(--acc-ink); }
+@media (max-width:380px) {
+  #app .vital-focus-panel { padding:18px 16px 16px; }
+  #app .vital-overview-week { padding:14px; }
+}
+
+/* Training dashboard, plan and progress: data-first modules with a larger numerical hierarchy. */
+#app .vth-insights { display:flex; gap:6px; margin:0 0 14px; flex-wrap:wrap; }
+#app .vth-insights .btn { background:var(--surface); color:var(--label); box-shadow:var(--vital-outline); min-height:44px; flex:1 1 auto; font-size:var(--fs-footnote); padding:8px 10px; }
+#app .vth-insights .btn .icn { color:var(--acc-ink); font-size:1rem; }
+#app .vth-summary { padding:17px; }
+#app .vth-title h2 { font-size:var(--fs-subhead); letter-spacing:-.02em; }
+#app .vth-summary .vth-metrics { gap:6px; margin-top:13px; }
+#app .vth-summary .vth-metric { background:var(--surface-2); padding:12px 9px; border-radius:11px; box-shadow:inset 0 3px 0 var(--sep); gap:4px; }
+#app .vth-summary .vth-metric:first-child { box-shadow:inset 0 3px 0 var(--acc); }
+#app .vth-summary .vth-metric strong { font-size:clamp(1.05rem,3.6vw,1.55rem); letter-spacing:-.05em; font-weight:850; line-height:1.15; }
+#app .vth-summary .vth-metric .small { font-size:var(--fs-caption); }
+#app .vth-dates button { border-radius:10px; min-height:61px; }
+#app .vth-dates button[aria-pressed=true] { background:var(--acc-soft); box-shadow:inset 0 0 0 1px var(--acc); color:var(--acc-ink); }
+#app .vital-training-desk .vth-kicker { color:var(--acc-ink); font-weight:850; letter-spacing:.05em; }
+#app .vital-you .vital-you-overview { padding:18px; }
+#app .vital-you .vital-you-metric { background:var(--surface-2); border:0; padding:13px; border-radius:11px; }
+#app .vital-you .vital-you-metric strong { font-weight:850; font-size:1.5rem; letter-spacing:-.045em; }
+#app .vital-you .vital-you-link { border-radius:13px; margin:0; background:var(--surface); }
+#app .vital-you .vital-you-link strong { font-weight:750; }
+#app .vital-progress-trend { border-radius:13px; background:var(--surface-2); border-color:var(--sep); }
+#app .vital-trend-columns span { background:var(--acc); border-radius:4px 4px 0 0; }
+
+/* Discovery: compact filter blocks and sculpted exercise media, with no new data queries. */
+#app .vital-discover .vital-discover-nav { background:var(--surface); border-radius:14px; padding:5px; box-shadow:var(--vital-outline); }
+#app .vital-discover .vital-discover-nav .btn { border-radius:9px; font-weight:750; }
+#app .vital-discover .vital-discover-intro { border-radius:18px; box-shadow:inset 0 0 0 1px var(--sep); }
+#app .vital-discover .vital-discover-intro h2 { font-size:1.15rem; font-weight:800; }
+#app .vital-library-scope { margin-block:10px 16px; }
+#app .vital-back { min-height:44px; color:var(--acc-ink); font-weight:750; }
+#app .vital-wellness .hdr { align-items:flex-start; }
+#app .vital-wellness .card h2 { font-size:1.2rem; }
+#app .vital-wellness .vital-primary { background:var(--acc); color:var(--on-acc); font-weight:750; }
+
+/* Workout logger: preserve grid column widths, swipe, set controls and skip/resume behavior. */
+#app .whdr-bar { border-bottom:1px solid var(--sep); padding-bottom:10px; margin-bottom:14px; }
+#app .setrow .n,#app .setrow-side>.n { border-radius:8px; }
+#app .setrow .stp .val { border-radius:8px; }
+#app .setrow.done .n { background:var(--green); color:var(--on-green); }
+#app .sethead { font-weight:750; }
+#timer { border:1px solid var(--sep); }
+#timer .t { font-weight:850; letter-spacing:-.06em; }
+#timer .bar { height:4px; }
+.sheet,.center { box-shadow:0 24px 80px -24px #000b; }
+@media (prefers-reduced-motion:reduce) {
+  #app .vital-primary-workout:active,#tabbar button.start:active .cir { transform:none; }
+}
+
+.vital-brand-lockup { display:inline-flex; align-items:center; gap:.27em; font-style:italic; font-weight:900; letter-spacing:-.055em; }
+.vital-brand-lockup .brand-lockup-open { font-weight:900; color:var(--label); }

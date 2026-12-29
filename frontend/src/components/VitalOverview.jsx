@@ -13,12 +13,14 @@ export default function VitalOverview({ title, date, weekLabel, workoutsLabel, d
         <Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}
       </button>
     </div>
-    <div className="vital-overview-heading">
+    <div className="vital-focus-panel">
+      <div className="vital-overview-heading">
       <p>{date}</p>
       <h1 id="vital-home-title">{title}</h1>
     </div>
     {mainAction && <div className="vital-overview-primary">{mainAction}</div>}
-    {sessionContent && <div className="vital-overview-sessions">{sessionContent}</div>}
+      {sessionContent && <div className="vital-overview-sessions">{sessionContent}</div>}
+    </div>
     <div className="vital-overview-week">
       <div>
         <p className="vital-week-label">{weekLabel} · {workoutsLabel}</p>
