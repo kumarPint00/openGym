@@ -19,6 +19,7 @@
 // start only starts routines the profile has, and still goes through the weigh-in step, a
 // weigh-in link only fills the sheet in, saved by a tap on Save, and Finish only opens its sheet.
 import { MOBILE } from './mobile.js'
+import { isProgrammeStartDate } from './programme-start-date.js'
 import { parseSpokenWeight, convertWeight, weightInRange } from './voice.js'
 
 export const WIDGET_SCHEME = 'opengym'
@@ -33,6 +34,11 @@ export function parseWidgetLink (url) {
   switch (what) {
     case 'home': return { to: '/' }
     case 'stats': return { to: '/stats' }
+    case 'programmes': return { to: '/plan/programmes' }
+    case 'schedule': {
+      const date = q.get('date')
+      return { to: isProgrammeStartDate(date) ? '/workout?date=' + date : '/workout' }
+    }
     case 'weigh-in': {
       const w = parseSpokenWeight(q.get('w') || '')
       if (!w) return { action: 'weigh-in' }

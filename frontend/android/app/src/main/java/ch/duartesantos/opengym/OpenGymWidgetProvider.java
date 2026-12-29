@@ -132,7 +132,8 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
         // A workout running today: the set to log, with its buttons (WidgetLogger), whatever the
         // widget shows otherwise. One from a day gone by is stale (the app ends it when it opens).
         JSONObject logger = WidgetLogger.loggerOf(snap);
-        if (logger != null && snap != null && today.equals(snap.optString("today", ""))) {
+        if (logger != null && snap != null && today.equals(snap.optString("today", ""))
+                && !WidgetContent.isProgrammeKind(first) && !(shape == Shape.WIDE && WidgetContent.isProgrammeKind(second))) {
             return logger(context, id, shape, logger, accent);
         }
 

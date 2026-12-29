@@ -61,6 +61,26 @@ struct WidgetSnapshot: Codable {
     struct ChallengeItem: Codable { var id: String; var title: String?; var count: String?; var pct: Int?; var done: Bool? }
     struct Challenges: Codable { var month: String?; var done: Int; var total: Int; var items: [ChallengeItem]?; var line: String?; var next: String? }
 
+    // Optional in v2, so a snapshot written by an older VITAL version still decodes.
+    struct ProgrammeCard: Codable {
+        var title: String?
+        var value: String?
+        var short: String?
+        var caption: String?
+        var fraction: Double?
+        var date: String?
+    }
+    struct ProgrammeWidgets: Codable {
+        var asOf: String
+        var stale: String?
+        var refresh: String?
+        var programme: ProgrammeCard?
+        var programmeAdherence: ProgrammeCard?
+        var programmeNext: ProgrammeCard?
+        var programmeActivity: ProgrammeCard?
+    }
+
+    var programmeWidgets: ProgrammeWidgets?
     var v: Int
     var today: String
     var weekFrom: String?
@@ -531,12 +551,27 @@ struct NextInlineView: View {
 /// What the configurable widget can show. The menu's words are in OpenGymWidgets.swift (AppEnum).
 enum GymWidgetKind: String, CaseIterable, Codable {
     case streak, weight, week, next, records, volume, challenges
+    case programme, programmeAdherence, programmeNext, programmeActivity
+
+    var isProgramme: Bool {
+        switch self {
+        case .programme, .programmeAdherence, .programmeNext, .programmeActivity: return true
+        default: return false
+        }
+    }
 }
 
 /// The links a tap opens (lib/widget-links.js reads them; Android builds the same ones).
 enum GymLink {
     static let home = URL(string: "opengym://home")!
     static let stats = URL(string: "opengym://stats")!
+    static let programmes = URL(string: "opengym://programmes")!
+    static func schedule(_ iso: String? = nil) -> URL {
+        guard let iso, iso.range(of: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", options: .regularExpression) != nil else {
+            return URL(string: "opengym://schedule")!
+        }
+        return URL(string: "opengym://schedule?date=" + iso) ?? programmes
+    }
     static let weighIn = URL(string: "opengym://weigh-in")!
     /// The workout already running (a start with no routines goes back to it).
     static let workout = URL(string: "opengym://start")!
@@ -560,6 +595,7 @@ struct KindContent {
     let url: URL
     var trend: [Double] = []
     var freezes = 0
+    var progress: Double? = nil
 }
 
 @available(iOS 17.0, *)
@@ -570,9 +606,34 @@ extension WidgetModel {
         return next
     }
 
+    private func programmeContent(_ kind: GymWidgetKind) -> KindContent {
+        let p = snap?.programmeWidgets
+        let card: WidgetSnapshot.ProgrammeCard?
+        let title: String
+        let symbol: String
+        switch kind {
+        case .programme: card = p?.programme; title = "Programme progress"; symbol = "calendar"
+        case .programmeAdherence: card = p?.programmeAdherence; title = "Programme adherence"; symbol = "checkmark.circle.fill"
+        case .programmeNext: card = p?.programmeNext; title = "Next programme session"; symbol = "dumbbell.fill"
+        default: card = p?.programmeActivity; title = "Programme activity"; symbol = "chart.bar.fill"
+        }
+        let fresh = p?.asOf == iso
+        let isNext = kind == .programmeNext
+        let date = fresh && (card?.date ?? "") >= iso ? card?.date : nil
+        let target = isNext ? GymLink.schedule(date) : GymLink.programmes
+        let caption = fresh ? card?.caption : (p?.stale ?? p?.refresh ?? "Open VITAL to refresh")
+        let value = isNext && !fresh ? "–" : (card?.value ?? "–")
+        return KindContent(kind: kind, symbol: symbol, title: card?.title ?? title, value: value,
+                           short: isNext && !fresh ? "–" : (card?.short ?? value),
+                           caption: caption ?? "", url: target,
+                           progress: fresh ? card?.fraction.map { min(1, max(0, $0)) } : nil)
+    }
+
     func content(_ kind: GymWidgetKind) -> KindContent {
         let l = labels
         switch kind {
+        case .programme, .programmeAdherence, .programmeNext, .programmeActivity:
+            return programmeContent(kind)
         case .streak:
             let s = snap?.streakInfo
             let n = s?.current ?? streak
@@ -682,10 +743,11 @@ struct KindBlock: View {
             Spacer(minLength: 2)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(c.value)
-                    .font(c.kind == .next ? .title3.weight(.bold) : .system(size: 34, weight: .bold, design: .rounded))
-                    .monospacedDigit().lineLimit(c.kind == .next ? 2 : 1).minimumScaleFactor(0.5)
+                    .font((c.kind == .next || c.kind == .programmeNext) ? .title3.weight(.bold) : .system(size: 34, weight: .bold, design: .rounded))
+                    .monospacedDigit().lineLimit((c.kind == .next || c.kind == .programmeNext) ? 2 : 1).minimumScaleFactor(0.5)
                 FreezeFlakes(n: c.freezes)
             }
+            if let progress = c.progress { ProgressView(value: progress).tint(model.accent).accessibilityLabel(Text(c.title)) }
             if c.trend.count >= 2 { Sparkline(values: c.trend, color: model.accent).frame(height: 20) }
             if !c.caption.isEmpty {
                 Text(c.caption).font(.caption).foregroundStyle(.secondary).lineLimit(2).minimumScaleFactor(0.8)
@@ -710,9 +772,9 @@ struct KindWidgetView: View {
                 WidgetEmpty()
             } else {
                 switch family {
-                case .systemSmall where model.logger != nil:
+                case .systemSmall where model.logger != nil && !kind.isProgramme:
                     LoggerView(model: model, shown: model.logger!)
-                case .systemMedium where model.logger != nil:
+                case .systemMedium where model.logger != nil && !kind.isProgramme && !second.isProgramme:
                     HStack(spacing: 14) {
                         LoggerView(model: model, shown: model.logger!)
                         Divider()
@@ -733,6 +795,42 @@ struct KindWidgetView: View {
             }
         }
         .widgetURL(c.url)
+        .privacySensitive(kind.isProgramme || second.isProgramme)
+    }
+}
+
+// Dedicated dashboard, shared with the CI image renderer and the WidgetKit extension.
+@available(iOS 17.0, *)
+struct ProgrammeWidgetDashboardView: View {
+    let model: WidgetModel
+    let large: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("VITAL").font(.caption.weight(.black)).tracking(1.2).accentText(model.accent)
+                Spacer()
+                Link(destination: GymLink.programmes) {
+                    Image(systemName: "arrow.up.right").font(.caption.weight(.semibold))
+                        .accessibilityLabel("Open programmes")
+                }
+            }
+            HStack(spacing: 12) {
+                Link(destination: GymLink.programmes) { KindBlock(model: model, c: model.content(.programme)) }
+                Divider()
+                Link(destination: GymLink.programmes) { KindBlock(model: model, c: model.content(.programmeAdherence)) }
+            }
+            if large {
+                Divider()
+                HStack(spacing: 12) {
+                    let next = model.content(.programmeNext)
+                    Link(destination: next.url) { KindBlock(model: model, c: next) }
+                    Divider()
+                    Link(destination: GymLink.programmes) { KindBlock(model: model, c: model.content(.programmeActivity)) }
+                }
+            }
+        }
+        .widgetURL(GymLink.programmes)
+        .privacySensitive()
     }
 }
 

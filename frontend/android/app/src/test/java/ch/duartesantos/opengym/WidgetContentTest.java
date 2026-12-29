@@ -75,6 +75,30 @@ public class WidgetContentTest {
     }
 
     @Test
+    public void programmeChoicesAndStaleDay() throws Exception {
+        JSONObject snap = snap();
+        JSONObject p = new JSONObject()
+                .put("asOf", TODAY)
+                .put("stale", "Updated 14 Oct · Open VITAL to refresh")
+                .put("programme", new JSONObject().put("value", "2/4").put("caption", "Strength · RPE 8"))
+                .put("programmeAdherence", new JSONObject().put("value", "1/3").put("caption", "2 remaining"))
+                .put("programmeNext", new JSONObject().put("value", "Legs").put("caption", "16 Oct").put("date", "2026-10-16"))
+                .put("programmeActivity", new JSONObject().put("value", "2").put("caption", "90 min · 1500 kg"));
+        snap.put("programmeWidgets", p);
+        assertEquals("2/4", WidgetContent.of("programme", snap, TODAY, "").value);
+        assertEquals("1/3", WidgetContent.of("programmeAdherence", snap, TODAY, "").value);
+        assertEquals("opengym://schedule?date=2026-10-16", WidgetContent.of("programmeNext", snap, TODAY, "").link);
+        assertEquals("2", WidgetContent.of("programmeActivity", snap, TODAY, "").value);
+        WidgetContent stale = WidgetContent.of("programmeAdherence", snap, "2026-10-16", "");
+        assertEquals("Updated 14 Oct · Open VITAL to refresh", stale.caption);
+        WidgetContent next = WidgetContent.of("programmeNext", snap, "2026-10-17", "");
+        assertEquals("–", next.value);
+        assertEquals("opengym://schedule", next.link);
+        assertEquals("programme", WidgetContent.of("programme", null, TODAY, "").kind);
+        assertEquals("programmeAdherence", WidgetContent.defaultSecond("programme"));
+    }
+
+    @Test
     public void noSnapshotAndUnknownKinds() throws Exception {
         WidgetContent c = WidgetContent.of("weight", null, TODAY, "Open openGym once");
         assertEquals("Open openGym once", c.caption);

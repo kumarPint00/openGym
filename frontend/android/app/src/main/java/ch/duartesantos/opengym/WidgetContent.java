@@ -13,7 +13,7 @@ import org.json.JSONObject;
  * start?r=<routine ids>. Keep the three in step.
  */
 final class WidgetContent {
-    static final String[] KINDS = {"streak", "weight", "week", "next", "records", "volume", "challenges"};
+    static final String[] KINDS = {"streak", "weight", "week", "next", "records", "volume", "challenges", "programme", "programmeAdherence", "programmeNext", "programmeActivity"};
     static final String DEFAULT_KIND = "streak";
 
     /** The drawable each kind shows (res/drawable/ic_widget_*). */
@@ -46,9 +46,13 @@ final class WidgetContent {
         return DEFAULT_KIND;
     }
 
+    static boolean isProgrammeKind(String kind) {
+        return "programme".equals(kind) || "programmeAdherence".equals(kind) || "programmeNext".equals(kind) || "programmeActivity".equals(kind);
+    }
+
     /** The second block's kind on a wide widget when none was chosen: something else than the first. */
     static String defaultSecond(String first) {
-        return "week".equals(first) ? "streak" : "week";
+        return "programme".equals(first) ? "programmeAdherence" : isProgrammeKind(first) ? "programme" : "week".equals(first) ? "streak" : "week";
     }
 
     private static String label(JSONObject labels, String key, String fallback) {
@@ -69,7 +73,8 @@ final class WidgetContent {
      */
     static WidgetContent of(String kindIn, JSONObject snap, String today, String emptyText) {
         String kind = validKind(kindIn);
-        if (snap == null) return new WidgetContent(kind, Icon.DUMBBELL, "openGym", "", emptyText, "opengym://home", null, 0);
+        if (isProgrammeKind(kind)) return programme(kind, snap, today);
+        if (snap == null) return new WidgetContent(kind, Icon.DUMBBELL, "VITAL", "", emptyText, "opengym://home", null, 0);
         JSONObject labels = snap.optJSONObject("labels");
         switch (kind) {
             case "weight": {
@@ -131,6 +136,31 @@ final class WidgetContent {
                 return new WidgetContent("streak", Icon.FLAME, label(labels, "weekStreak", "Week streak"), String.valueOf(current), caption, "opengym://stats", null, freezes);
             }
         }
+    }
+
+    /** No old workout figures are presented as fresh. Stale values are visibly dated; the
+     * next-session link becomes a plain schedule link until the app writes a fresh snapshot. */
+    private static WidgetContent programme(String kind, JSONObject snap, String today) {
+        String title = "Programme progress";
+        Icon icon = Icon.CALENDAR;
+        if ("programmeAdherence".equals(kind)) { title = "Programme adherence"; icon = Icon.TROPHY; }
+        if ("programmeNext".equals(kind)) { title = "Next programme session"; icon = Icon.DUMBBELL; }
+        if ("programmeActivity".equals(kind)) { title = "Programme activity"; icon = Icon.CHART; }
+        JSONObject group = snap == null ? null : snap.optJSONObject("programmeWidgets");
+        JSONObject b = group == null ? null : group.optJSONObject(kind);
+        String link = "programmeNext".equals(kind) ? "opengym://schedule" : "opengym://programmes";
+        if (b == null) return new WidgetContent(kind, icon, title, "–", "Open VITAL to refresh", link, null, 0);
+        title = label(b, "title", title);
+        boolean fresh = today.equals(str(group, "asOf"));
+        String value = label(b, "value", "–");
+        String caption = fresh ? str(b, "caption") : label(group, "stale", "Open VITAL to refresh");
+        if ("programmeNext".equals(kind)) {
+            if (!fresh) value = "–";
+            String date = str(b, "date");
+            if (fresh && date != null && date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") && date.compareTo(today) >= 0)
+                link += "?date=" + date;
+        }
+        return new WidgetContent(kind, icon, title, value, caption, link, null, 0);
     }
 
     /** Today's plan while it is not done, else the next day with one (as the iPhone widget reads it). */

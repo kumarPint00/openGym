@@ -18,6 +18,30 @@ const S = (over = {}) => ({
 })
 
 describe('buildWidgetSnapshot', () => {
+  it('shares four programme widgets and counts only eligible plan sessions', () => {
+    const workouts = [
+      { id:'w1', d:TODAY, start:1000, end:61000, routineIds:['r1'], entries:[] },
+      { id:'w2', d:TODAY, start:1000, end:61000, routineIds:['freestyle'], entries:[] },
+      { id:'w0', d:'2026-10-12', routineIds:['r1'], entries:[] },
+    ]
+    const state = S({ workouts, programmes: { p:{id:'p',name:'Strength block',weeks:[{rpe:7},{rpe:8},{}],days:{1:['r1'],3:['r1'],5:['r2']}} },
+      programme:{id:'p',startedOn:TODAY,cycle:1,bump:0,saved:{}},
+      week:{1:['r1'],3:['r1'],5:['r2']} })
+    const s = buildWidgetSnapshot(state,{today:TODAY})
+    const p = s.programmeWidgets
+    expect(p.asOf).toBe(TODAY)
+    expect(p.programme.value).toBe('1/3')
+    expect(p.programme.caption).toContain('Strength block')
+    expect(p.programmeAdherence.value).toBe('1/2')
+    expect(p.programmeAdherence.fraction).toBe(.5)
+    expect(p.programmeNext.date).toBe('2026-10-16')
+    expect(p.programmeNext.value).toBe('Legs')
+    expect(p.programmeActivity.value).toBe('1')
+    expect(s.labels.kinds.programme).toBeTruthy()
+    const paused = buildWidgetSnapshot({...state, programme:{...state.programme,pausedOn:TODAY}}, {today:TODAY}).programmeWidgets
+    expect(paused.programmeAdherence.value).toBe('–')
+    expect(paused.programmeNext.value).toBe('–')
+  })
   it('has the plan for today and the week after it, today with its exercises', () => {
     const snap = buildWidgetSnapshot(S(), { today: TODAY })
     expect(snap.v).toBe(2)

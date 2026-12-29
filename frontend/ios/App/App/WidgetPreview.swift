@@ -42,6 +42,11 @@ enum WidgetPreview {
          "records":{"month":3,"monthLine":"3 PRs this month","last":{"name":"Barbell Squat","value":"120 kg","d":"\(today)"}},
          "volume":{"now":12400,"prev":10300,"unit":"kg","pct":20,"nowText":"12.4k kg","prevText":"10.3k kg","line":"+20% vs last week"},"level":null,
          "challenges":{"month":"9999-12","done":1,"total":3,"line":"1 of 3 done","next":"14 workouts this month · 9 / 14"},
+         "programmeWidgets":{"asOf":"\(today)","stale":"Updated today · Open VITAL to refresh","refresh":"Open VITAL to refresh",
+           "programme":{"title":"Programme progress","value":"2/4","short":"2/4","caption":"Strength block · RPE 8","fraction":0.25},
+           "programmeAdherence":{"title":"Programme adherence","value":"2/3","short":"67%","caption":"This week · 1 remaining","fraction":0.67},
+           "programmeNext":{"title":"Next programme session","value":"Legs","short":"Fri","caption":"Friday","date":"9999-12-30"},
+           "programmeActivity":{"title":"Programme activity","value":"2","short":"2","caption":"2 workout logs · 90 min · 4.8k kg"}},
          "active":\(active),
          "labels":{"today":"Today","restDay":"Rest day","upNext":"Up next","thisWeek":"This week","weekStreak":"Week streak",
            "streak":"7 week streak","lastPR":"Last PR","done":"Done","running":"Workout running",
@@ -183,10 +188,12 @@ enum WidgetPreview {
         }
         // The configurable "openGym" widget (v1.4.4): every kind small, two pairs medium.
         for dark in [false, true] {
+            save("vital-programme-medium", CGSize(width: 360, height: 170), dark: dark) { ProgrammeWidgetDashboardView(model: plan, large: false) }
+            save("vital-programme-large", CGSize(width: 360, height: 360), dark: dark) { ProgrammeWidgetDashboardView(model: plan, large: true) }
             for kind in GymWidgetKind.allCases {
                 save("pick-small-\(kind.rawValue)", CGSize(width: 170, height: 170), dark: dark) { KindBlock(model: plan, c: plan.content(kind)) }
             }
-            for (a, b) in [(GymWidgetKind.streak, GymWidgetKind.weight), (.next, .volume)] {
+            for (a, b) in [(GymWidgetKind.streak, GymWidgetKind.weight), (.next, .volume), (.programme, .programmeAdherence), (.programmeNext, .programmeActivity)] {
                 save("pick-medium-\(a.rawValue)-\(b.rawValue)", CGSize(width: 364, height: 170), dark: dark) {
                     HStack(spacing: 14) { KindBlock(model: plan, c: plan.content(a)); Divider(); KindBlock(model: plan, c: plan.content(b)) }
                 }

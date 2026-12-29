@@ -40,12 +40,13 @@ import { speedUnitOf } from './speed.js'
 import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
+import { buildProgrammeWidgets, programmeWidgetLabels, PROGRAMME_WIDGET_KINDS } from './vital-native-programme.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
 export const WIDGET_TREND_POINTS = 7
 // What a configurable widget can show, in the order its menu lists them.
-export const WIDGET_KINDS = ['streak', 'weight', 'week', 'next', 'records', 'volume', 'challenges']
+export const WIDGET_KINDS = ['streak', 'weight', 'week', 'next', 'records', 'volume', 'challenges', ...PROGRAMME_WIDGET_KINDS]
 // Today and the week after it: enough for "next workout" to still be right a few days on.
 export const WIDGET_DAYS = 8
 // What the large widget lists of today's plan.
@@ -251,6 +252,8 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     records: recordsOf(st, today),
     volume: volumeOf(st, today),
     challenges: challengesOfWidget(st, today),
+    // Optional, backwards compatible block: old native versions ignore it.
+    programmeWidgets: buildProgrammeWidgets(st, today),
     // Your level (lib/levels.js, 1.4.5): { n, points, need, pct, text }, null with Motivation off.
     level: (() => { try { const lv = levelOf(st, streakInfo(st, today)); return lv ? { n: lv.n, points: lv.points, need: lv.need, pct: Math.round(lv.pct * 100) / 100, text: t('Level {0}', lv.n), sub: t('{0} points to level {1}', lv.need, lv.n + 1) } : null } catch { return null } })(),
     labels: {
@@ -275,7 +278,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
       // Android's "What to show" screen, in the app's language (OpenGymWidgetConfigure.java).
       whatToShow: t('What to show'),
       secondThing: t('And beside it'),
-      kinds: { streak: t('Week streak'), weight: t('Weight goal'), week: t('This week'), next: t('Next workout'), records: t('Records'), volume: t('Volume'), challenges: t('Challenges') },
+      kinds: { streak: t('Week streak'), weight: t('Weight goal'), week: t('This week'), next: t('Next workout'), records: t('Records'), volume: t('Volume'), challenges: t('Challenges'), ...programmeWidgetLabels() },
     },
   }
 }

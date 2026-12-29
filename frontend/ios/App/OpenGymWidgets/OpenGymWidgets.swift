@@ -17,6 +17,7 @@ struct OpenGymWidgets: WidgetBundle {
         TodayWidget()
         StreakWidget()
         ConfigurableWidget()
+        VitalProgrammeDashboardWidget()
         WorkoutLiveActivity()
     }
 }
@@ -114,6 +115,10 @@ extension GymWidgetKind: AppEnum {
         .records: DisplayRepresentation(title: "Records", image: .init(systemName: "trophy.fill")),
         .volume: DisplayRepresentation(title: "Volume", image: .init(systemName: "chart.bar.fill")),
         .challenges: DisplayRepresentation(title: "Challenges", image: .init(systemName: "rosette")),
+        .programme: DisplayRepresentation(title: "Programme progress", image: .init(systemName: "calendar")),
+        .programmeAdherence: DisplayRepresentation(title: "Programme adherence", image: .init(systemName: "checkmark.circle.fill")),
+        .programmeNext: DisplayRepresentation(title: "Next programme session", image: .init(systemName: "dumbbell.fill")),
+        .programmeActivity: DisplayRepresentation(title: "Programme activity", image: .init(systemName: "chart.bar.fill")),
     ]
 }
 
@@ -171,8 +176,8 @@ struct ConfigurableWidget: Widget {
         AppIntentConfiguration(kind: "OpenGymPick", intent: GymWidgetIntent.self, provider: GymProvider()) { entry in
             ConfigurableWidgetView(entry: entry)
         }
-        .configurationDisplayName("openGym")
-        .description("Your streak, weight goal, week, next workout, records or volume. You pick.")
+        .configurationDisplayName("VITAL")
+        .description("Choose programme progress, adherence, next session, activity or other training metrics.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -189,6 +194,30 @@ struct ConfigurableWidgetView: View {
                 } else {
                     Color.clear
                 }
+            }
+    }
+}
+
+// One larger widget shows the programme dashboard without configuring individual blocks.
+struct VitalProgrammeDashboardWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "VitalProgrammeDashboard", provider: SnapshotProvider()) { entry in
+            VitalProgrammeWidgetEntry(entry: entry)
+        }
+        .configurationDisplayName("VITAL Programme")
+        .description("Track programme weeks, completed sessions, next workout and training activity.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+private struct VitalProgrammeWidgetEntry: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var scheme
+    let entry: SnapshotEntry
+    var body: some View {
+        ProgrammeWidgetDashboardView(model: WidgetModel(snap: entry.snapshot, date: entry.date), large: family == .systemLarge)
+            .containerBackground(for: .widget) {
+                scheme == .dark ? Color(hex: "#101827")! : Color(hex: "#f6f2e9")!
             }
     }
 }

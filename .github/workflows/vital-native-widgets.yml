@@ -1,0 +1,125 @@
+name: VITAL native programme widgets
+on:
+  push:
+    branches: [feature/vital-native-programme-widgets]
+    paths: ['frontend/**', '.github/workflows/vital-native-widgets.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vital-native-widgets-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        with:
+          cache-read-only: true
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: frontend
+      - name: Widget snapshot and routing tests
+        working-directory: frontend
+        run: npx vitest run src/lib/widgets.test.js src/lib/widget-links.test.js src/lib/vital-programme-tracking.test.js
+      - name: Isolate test identity from the installed personal app
+        working-directory: frontend
+        run: |
+          sed -i 's/openGym Test/VITAL Widgets/g' android/app/src/debug/res/values/strings.xml
+          node -e 'const fs=require("fs"); const f="capacitor.config.json"; const c=JSON.parse(fs.readFileSync(f)); c.appId="com.kumarpint00.vital.widgets"; c.appName="VITAL Widgets"; fs.writeFileSync(f,JSON.stringify(c,null,2))'
+      - name: Build mobile bundle
+        working-directory: frontend
+        env:
+          VITE_SUPABASE_URL: 'https://cdarzccmpvqptpblalkr.supabase.co'
+          VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_4_f9uDy6Bw8gZFEeAuyLRg_jc1ex0TI'
+          VITE_UPDATE_REPO: 'kumarPint00/openGym'
+        run: npm run build:mobile
+      - name: Compile and run native Android tests
+        working-directory: frontend/android
+        run: ./gradlew --no-daemon -PvitalWidgetTest :app:testPlayDebugUnitTest :app:assemblePlayDebug
+      - name: Verify APK and widget provider
+        working-directory: frontend/android
+        run: |
+          mkdir -p ../../vital-native-artifacts
+          cp app/build/outputs/apk/play/debug/*.apk ../../vital-native-artifacts/VITAL-Widgets-test.apk
+          tools_dir=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)
+          "$tools_dir/apksigner" verify --verbose ../../vital-native-artifacts/VITAL-Widgets-test.apk
+          "$tools_dir/aapt" dump badging ../../vital-native-artifacts/VITAL-Widgets-test.apk | grep -F "package: name='com.kumarpint00.vital.widgets.test'"
+          "$tools_dir/aapt" dump xmltree ../../vital-native-artifacts/VITAL-Widgets-test.apk AndroidManifest.xml | grep -F OpenGymWidgetProvider
+          (cd ../../vital-native-artifacts && sha256sum VITAL-Widgets-test.apk > VITAL-Widgets-test.apk.sha256)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: VITAL-Widgets-Android-APK
+          path: vital-native-artifacts/
+          retention-days: 14
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Build mobile bundle
+        working-directory: frontend
+        env:
+          VITE_SUPABASE_URL: 'https://cdarzccmpvqptpblalkr.supabase.co'
+          VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_4_f9uDy6Bw8gZFEeAuyLRg_jc1ex0TI'
+          VITE_UPDATE_REPO: 'kumarPint00/openGym'
+        run: |
+          node -e 'const fs=require("fs"); const f="capacitor.config.json"; const c=JSON.parse(fs.readFileSync(f)); c.appId="com.kumarpint00.vital.personal"; c.appName="VITAL"; fs.writeFileSync(f,JSON.stringify(c,null,2))'
+          for i in 1 2 3; do npm run build:mobile && break; [ "$i" = 3 ] && exit 1; sleep 30; done
+      - run: ruby ios/ci/add-asset-downloader.rb
+        working-directory: frontend
+      - run: ruby ios/ci/add-watch-app.rb
+        working-directory: frontend
+      - run: ruby ios/ci/add-widgets.rb
+        working-directory: frontend
+      - run: ruby ios/ci/add-garmin.rb
+        working-directory: frontend
+      - name: VITAL personal bundle and App Group
+        working-directory: frontend
+        run: node ios/ci/configure-vital-identity.mjs
+      - name: Archive for iOS devices (unsigned — signing requires personal team credentials)
+        working-directory: frontend/ios/App
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/VITAL.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive \
+            | tee build/archive.log
+          app=build/VITAL.xcarchive/Products/Applications/App.app
+          test -d "$app"
+          test -f "$app/PlugIns/OpenGymWidgets.appex/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" | grep -Fx com.kumarpint00.vital.personal
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/PlugIns/OpenGymWidgets.appex/Info.plist" | grep -Fx com.kumarpint00.vital.personal.widgets
+          mkdir -p build/Payload
+          cp -R "$app" build/Payload/
+          (cd build && zip -qry VITAL-Widgets-unsigned.ipa Payload && shasum -a 256 VITAL-Widgets-unsigned.ipa > VITAL-Widgets-unsigned.ipa.sha256)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: VITAL-Widgets-iOS-unsigned
+          path: |
+            frontend/ios/App/build/VITAL-Widgets-unsigned.ipa
+            frontend/ios/App/build/VITAL-Widgets-unsigned.ipa.sha256
+            frontend/ios/App/build/archive.log
+          retention-days: 14

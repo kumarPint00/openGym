@@ -9,6 +9,7 @@ android {
     defaultConfig {
         // The stable personal build coexists with the legacy .test package.
         applicationId (project.hasProperty("vitalStable") ? "com.kumarpint00.vital.personal" :
+            project.hasProperty("vitalWidgetTest") ? "com.kumarpint00.vital.widgets" :
             project.hasProperty("vitalBuild") ? "com.kumarpint00.vital" : "ch.duartesantos.opengym")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion

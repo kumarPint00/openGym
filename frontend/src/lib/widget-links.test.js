@@ -13,6 +13,13 @@ describe('parseWidgetLink', () => {
     expect(parseWidgetLink('opengym://start')).toEqual({ action: 'start', ids: [] })
   })
 
+  it('opens programme screens and validates date-only links', () => {
+    expect(parseWidgetLink('opengym://programmes')).toEqual({ to: '/plan/programmes' })
+    expect(parseWidgetLink('opengym://schedule?date=2026-12-30')).toEqual({ to: '/workout?date=2026-12-30' })
+    expect(parseWidgetLink('opengym://schedule?date=2026-02-30')).toEqual({ to: '/workout' })
+    expect(parseWidgetLink('opengym://schedule?date=https://example.org')).toEqual({ to: '/workout' })
+  })
+
   it('ignores anything else', () => {
     for (const u of [null, 42, '', 'https://opengym.ch/stats', 'opengym://settings', 'opengym://stats/../admin', 'javascript:alert(1)']) {
       expect(parseWidgetLink(u), String(u)).toBeNull()
