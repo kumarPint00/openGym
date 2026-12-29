@@ -84,6 +84,6 @@ export function programmeTracking(S, today = todayISO()) {
     }
     volume += sessionVolume(w, S)
   }
-  return {status, scheduled, mode, progress, next, activity: {count, timed, ms, volume}, from, today, until,
+  return {status, scheduled, mode, progress, next, activity: {count, timed, ms, volume}, from, week, today, until,
     hasPlan: !!status || !!scheduled || !!progress?.total || !!next}
 }

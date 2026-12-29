@@ -24,6 +24,7 @@ export default function VitalProgrammeTracker({ S, today = todayISO(), programme
   const nav = useNavigate()
   const m = useMemo(() => programmeTracking(S, today), [S, today])
   const { status: st, progress: p, next, activity: a, scheduled } = m
+  const partialWeek = m.from > m.week
   const inactive = st?.paused || st?.done
   const title = st ? st.programme.name || t('Programme') : t('Training programme')
   const manage = () => nav('/plan/programmes')
@@ -59,13 +60,13 @@ export default function VitalProgrammeTracker({ S, today = todayISO(), programme
           <Tile icon="calendar" label={t('Next session')}>
             <strong className="vpt-next">{ongoing ? t('In progress') : next ? names(next.ids) || t('Planned workout') : t('No upcoming session')}</strong>
             <div className="vpt-meta">{next?.iso ? next.iso === today ? t('Today') : dateLabel(next.iso) : next?.rotation ? t('Next in rotation') : t('Check your plan')}</div>
-            <button className="vpt-inline" type="button" onClick={() => nav(next ? '/workout' : '/plan')}>{next ? t('Open workout') : t('Open plan')} <Icon name="chevronRight" /></button>
+            <button className="vpt-inline" type="button" onClick={() => nav(next ? '/workout' + (next.iso && next.iso !== today ? '?date=' + next.iso : '') : '/plan')}>{next ? next.iso && next.iso !== today ? t('View session') : t('Open workout') : t('Open plan')} <Icon name="chevronRight" /></button>
           </Tile>
           <Tile icon="chart" label={t('Matching workout logs')} wide>
             <div className="vpt-activity"><div><strong>{fmtNum(a.count)}</strong><span>{t('Workouts')}</span></div><div><strong>{a.count && !a.timed ? '—' : fmtNum(Math.round(a.ms / 60000))}</strong><span>{t('Minutes logged')}</span></div><div><strong>{fmtVol(Math.round(a.volume), S.unit === 'lb' ? 'lb' : 'kg')}</strong><span>{t('Total volume')}</span></div></div>
             <div className="vpt-meta">{t('This week · logs matching plan routines')}{a.timed < a.count ? ' · ' + t('Some durations missing') : ''}</div>
           </Tile>
-          {p?.type === 'week' && p.total > 0 && <div className="vpt-note">{t('Adherence uses your current plan and matching routine logs. Unrelated workouts do not count.')}</div>}
+          {p?.type === 'week' && p.total > 0 && <div className="vpt-note">{partialWeek ? t('Tracking from {0}, the programme start week.', dateLabel(m.from)) + ' ' : ''}{t('Adherence uses your current plan and matching routine logs. Unrelated workouts do not count.')}</div>}
         </>}
         {inactive && <div className="vpt-note vpt-wide">{st.paused ? t('Your programme is paused. Resume it to track upcoming sessions.') : t('The scheduled block has ended. Review, repeat or finish it in Programmes.')}</div>}
         {scheduled && <Tile icon="calendar" label={t('Scheduled programme')} wide>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { t, tn } from '../lib/i18n.js'
-import { DAYN, DAYS, fmtDate, fmtDateRange, fmtNum, fmtVol, todayISO, exerciseNameText } from '../lib/format.ts'
+import { DAYN, DAYS, fmtDate, fmtDateRange, fmtNum, fmtVol, todayISO, exerciseNameText, weekKey, weekStartOf } from '../lib/format.ts'
+import { isProgrammeStartDate } from '../lib/programme-start-date.js'
 import { exOr } from '../lib/exercises.ts'
 import { daySessionsStatus, nextSessionIds } from '../lib/day-sessions.js'
 import { previewWeek, shiftDay } from '../lib/vital-week-preview.js'
@@ -50,8 +51,13 @@ export function VitalWeeklySummary({ S, today = todayISO(), action, title = t('T
 export default function VitalTrainingDesk({ S, onFreestyle, children }) {
   const nav = useNavigate()
   const today = todayISO()
-  const [offset, setOffset] = useState(0)
-  const [selected, setSelected] = useState(today)
+  const [params] = useSearchParams()
+  const requested = params.get('date')
+  const initialDate = isProgrammeStartDate(requested) ? requested : today
+  const ws = weekStartOf(S)
+  const initialOffset = Math.round((Date.parse(weekKey(initialDate, ws)) - Date.parse(weekKey(today, ws))) / 604800000)
+  const [offset, setOffset] = useState(initialOffset)
+  const [selected, setSelected] = useState(initialDate)
   const days = useMemo(() => previewWeek(S, today, offset), [S, today, offset])
   const day = days.find(d => d.iso === selected) || days[0]
   const date = new Date(day.iso + 'T12:00:00')
