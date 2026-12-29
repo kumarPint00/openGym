@@ -8,6 +8,7 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { DAYS, DAYN, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import VitalProgrammeTracker from '../components/VitalProgrammeTracker.jsx'
 import { Thumb } from '../components/Media.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
@@ -213,6 +214,7 @@ export default function Programmes() {
       <Button variant="primary" icon="sparkles" onClick={() => nav('/plan/build')}>{t('Build my plan')}</Button>
     </div>
     <RunningCard S={S} nav={nav} />
+    {runningId && <VitalProgrammeTracker S={S} programmePage />}
     <Section title={t('Your programmes')}>
       {list.length ? list.map(p => <Row key={p.id} icon="calendar" title={p.name || t('Programme')} accessory="chevron"
         subtitle={tn('{0} week', '{0} weeks', p.weeks.length) + (p.id === runningId ? ' · ' + t('running') : scheduledStartOf(p) ? ' · ' + t('Start date: {0}', scheduledStartOf(p)) : '')}

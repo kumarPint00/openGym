@@ -1,5 +1,6 @@
 import TrainerNotice from '../components/TrainerNotice.jsx'
 import VitalOverview from '../components/VitalOverview.jsx'
+import VitalProgrammeTracker from '../components/VitalProgrammeTracker.jsx'
 import { VitalWeeklySummary } from './VitalTrainingDesk.jsx'
 import { lookOnStart } from '../components/WhatsNew.jsx'
 import { useEffect, useMemo, useState } from 'react'
@@ -34,7 +35,6 @@ import { activityDays } from '../lib/activities.js'
 import { recoveryDays } from '../lib/recovery-sessions.js'
 import { weighInAt } from '../lib/bodyweight.js'
 import WeightRate from '../components/WeightRate.jsx'
-import { programmeChip } from '../lib/programmes.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { WrappedHomeCard } from '../components/WrappedEntry.jsx'
 import { DeloadCard } from '../components/DeloadCard.jsx'
@@ -149,7 +149,6 @@ export default function Home() {
   }
   // A chip on the coach week's progress row starts that one routine, in any order. A session
   // already in progress wins, as on the today row — starting another would overwrite it.
-  const progChip = programmeChip(S)
   const onQueueStart = id => { if (S.active) nav('/workout'); else startOrPreview([id]) }
   // A weekday trained separately (#908): each of its sessions gets a row of its own below, with
   // its own Start and its own Done. Only while nothing runs; a running one is the row above.
@@ -225,11 +224,10 @@ export default function Home() {
       <Button size="sm" variant="ghost" icon="chart" onClick={() => nav('/you')}>{t('You')}</Button>
       <Button size="sm" variant="ghost" icon="folder" onClick={() => nav('/saved')}>{t('Your library')}</Button>
     </div>
+    <VitalProgrammeTracker S={S} />
     <VitalWeeklySummary S={S} action={<Button size="sm" variant="ghost" icon="calendar" onClick={() => nav('/workout')}>{t('Workout calendar')}</Button>} />
 
     <div className="card">
-      {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
-      {progChip && <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
       {/* A coach week runs by order, not by weekday, so its progress row stands in for the
           seven dots (components/QueueRow.jsx). The hero's today row still uses the queue's
           next session through effectiveRoutineIds like any planned routine. */}
