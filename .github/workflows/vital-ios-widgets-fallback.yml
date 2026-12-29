@@ -1,0 +1,76 @@
+name: VITAL iOS widget archive (Intel fallback)
+on:
+  push:
+    branches: [feature/vital-native-programme-widgets]
+    paths: ['.github/workflows/vital-ios-widgets-fallback.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vital-native-widgets-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios:
+    runs-on: macos-26-intel
+    timeout-minutes: 55
+    steps:
+      - name: Xcode and SDK diagnostics
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          uname -m
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Build mobile bundle
+        working-directory: frontend
+        env:
+          VITE_SUPABASE_URL: 'https://cdarzccmpvqptpblalkr.supabase.co'
+          VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_4_f9uDy6Bw8gZFEeAuyLRg_jc1ex0TI'
+          VITE_UPDATE_REPO: 'kumarPint00/openGym'
+        run: |
+          node -e 'const fs=require("fs"); const f="capacitor.config.json"; const c=JSON.parse(fs.readFileSync(f)); c.appId="com.kumarpint00.vital.personal"; c.appName="VITAL"; fs.writeFileSync(f,JSON.stringify(c,null,2))'
+          for i in 1 2 3; do npm run build:mobile && break; [ "$i" = 3 ] && exit 1; sleep 30; done
+      - run: ruby ios/ci/add-asset-downloader.rb
+        working-directory: frontend
+      - run: ruby ios/ci/add-watch-app.rb
+        working-directory: frontend
+      - run: ruby ios/ci/add-widgets.rb
+        working-directory: frontend
+      - run: ruby ios/ci/add-garmin.rb
+        working-directory: frontend
+      - name: VITAL personal bundle and App Group
+        working-directory: frontend
+        run: node ios/ci/configure-vital-identity.mjs
+      - name: Archive for iOS devices (unsigned — signing requires personal team credentials)
+        working-directory: frontend/ios/App
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/VITAL.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive \
+            | tee build/archive.log
+          app=build/VITAL.xcarchive/Products/Applications/App.app
+          test -d "$app"
+          test -f "$app/PlugIns/OpenGymWidgets.appex/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" | grep -Fx com.kumarpint00.vital.personal
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/PlugIns/OpenGymWidgets.appex/Info.plist" | grep -Fx com.kumarpint00.vital.personal.widgets
+          mkdir -p build/Payload
+          cp -R "$app" build/Payload/
+          (cd build && zip -qry VITAL-Widgets-unsigned.ipa Payload && shasum -a 256 VITAL-Widgets-unsigned.ipa > VITAL-Widgets-unsigned.ipa.sha256)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: VITAL-Widgets-iOS-unsigned
+          path: |
+            frontend/ios/App/build/VITAL-Widgets-unsigned.ipa
+            frontend/ios/App/build/VITAL-Widgets-unsigned.ipa.sha256
+            frontend/ios/App/build/archive.log
+          retention-days: 14
