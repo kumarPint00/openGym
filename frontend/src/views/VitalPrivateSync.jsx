@@ -7,6 +7,8 @@ import { t } from '../lib/i18n.js'
 import { ServerSyncSection, connectServer } from '../components/ServerSync.jsx'
 import { Button } from '../components/ui.jsx'
 
+import VitalAssistantMirror from './VitalAssistantMirror.jsx'
+
 const PUBLIC_HOSTED = import.meta.env.VITE_VITAL_HOSTED === '1'
 
 export default function VitalPrivateSync() {
@@ -40,6 +42,7 @@ export default function VitalPrivateSync() {
       </>}
       <Link className="btn ghost" to="/settings/data">{t('Data & backup')}</Link>
     </div>}
+    <VitalAssistantMirror />
     <div className="card">
       <h2>{t('What syncs')}</h2>
       <p>{t('Training history, routines and programmes sync with the selected account. Media depends on your server’s settings. Wellness is not sent by training sync. If your server enables private wellness transfer, send or retrieve individual dates from Wellness.')}</p>
@@ -47,3 +50,4 @@ export default function VitalPrivateSync() {
     </div>
   </div>
 }
+

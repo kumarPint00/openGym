@@ -157,11 +157,14 @@ function applyPrefs(theme, accent) {
   if (MOBILE) { setSystemBarsLight(de.dataset.theme === 'light'); setSystemAccent(accent) }
 }
 
+import { startAssistantSync } from './lib/vital-assistant-sync.js'
+
 function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
   const navType = useNavigationType()
   const { S, user, ready } = useStore()
+  useEffect(() => startAssistantSync(useStore), [])
   // First foreground opening on/after the selected local day. Recheck against
   // the latest state before applying, and never write just to poll.
   useEffect(() => {
@@ -681,3 +684,4 @@ export default function App() {
   }, [])
   return <HashRouter><Shell /></HashRouter>
 }
+
