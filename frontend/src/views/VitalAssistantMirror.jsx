@@ -14,6 +14,7 @@ export default function VitalAssistantMirror(){
     <p role="status">{state.status}</p>{error&&<p role="alert">{error}</p>}
     {linked?<p>Automatic mirror is paused for a linked training profile. Use the device-local profile.</p>:null}
     {!state.session?<form onSubmit={e=>{e.preventDefault();run(async()=>{await assistantSignIn(email,password);setPassword('')})}}>
+      <p className="small dim">If you do not have a cloud account, create one in Wellness → Optional private cloud first.</p>
       <label>VITAL cloud email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email"/></label>
       <label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label>
       <button type="submit" disabled={busy}>Sign in to cloud</button>

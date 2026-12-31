@@ -100,6 +100,7 @@ export async function assistantSignIn(email,password) {
 export function enableAssistant(health) {
   if(!session?.user?.id||store?.getState().user||!store?.getState().ready)throw new Error('Use a signed-in cloud account and the local VITAL profile.')
   const uid=session.user.id
+  if(prefs && prefs.uid!==uid)throw new Error('A mirror from another account exists on this device. Sign in to that account and delete its mirror first.')
   const device=prefs?.uid===uid?prefs.device:crypto.randomUUID()
   // Changing scope is explicit; an existing token must be revoked before scope changes.
   if(prefs?.uid===uid && (!prefs.enabled || prefs.health!==!!health))throw new Error('Disconnect and delete the old mirror before changing health permissions.')

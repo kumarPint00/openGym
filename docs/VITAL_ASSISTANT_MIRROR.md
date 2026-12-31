@@ -19,3 +19,10 @@ This preview supports bearer-configurable MCP clients. ChatGPT's custom plugin U
 node --test tests/vital-assistant.test.mjs
 ```
 Also run the existing frontend tests, build/typecheck and device smoke test. Test Health Connect with permission granted and revoked, network loss and recovery, sign-out, local reset, token rotation and expiry, revocation, and two separate accounts. Do not upload real workout data in automated fixtures.
+
+### Preview verification (2026-12-31)
+- 6 standalone snapshot and MCP tests, 3 frontend sync/consent tests, 117 existing VITAL/health regression tests passed.
+- TypeScript typecheck and mobile Vite bundle passed (not a signed APK build).
+- Real local backup replay: all 19 exercise references resolved and aggregate totals matched, with no personal-data upload.
+- Live Supabase RLS/anonymous grant check, rollback-only cross-account fixture, no security advisor findings.
+- Live MCP health smoke with temporary synthetic data: initialize/list/read, unknown write method rejection, invalid and revoked key rejection. Fixture was deleted; zero snapshot/key rows remained.
