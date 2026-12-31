@@ -119,6 +119,7 @@ export default function VitalYou() {
     <VitalSharing />
     <section className="vital-you-links" aria-label={t('Progress tools')}>
       {links.map(([path,label,sub]) => <Link className="card vital-you-link" to={path} key={path}><strong>{label}</strong><span>{sub}</span></Link>)}
+      <a className="card vital-you-link" href="/learn/performance/index.html"><strong>{t('Performance science')}</strong><span>{t('Explore exercise physiology, adaptation and recovery lessons.')}</span></a>
     </section>
     {isOn(S,'health') && <section className="card vital-you-overview" aria-labelledby="vital-you-recovery">
       <h2 id="vital-you-recovery">{t('Recovery')}</h2>
@@ -127,3 +128,4 @@ export default function VitalYou() {
     </section>}
   </main>
 }
+
